@@ -97,7 +97,7 @@ const FloatingNavigation = () => {
             transition={{ type: 'spring', stiffness: 350, damping: 30 }}
             onMouseEnter={() => { setIsHovered(true); setIsVisible(true); }}
             onMouseLeave={() => { setIsHovered(false); setHoveredPath(null); }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 select-none animate-dock-float"
+            className="fixed bottom-6 left-4 sm:left-6 md:left-8 z-40 select-none animate-dock-float"
           >
             {/* Ambient Breathing Neon Glow Layer */}
             <motion.div
@@ -229,7 +229,7 @@ const FloatingNavigation = () => {
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             onClick={() => setIsVisible(true)}
-            className="fixed bottom-4 right-4 z-40 p-3 rounded-full liquid-glass-elevated text-white/90 hover:text-white sm:hidden shadow-2xl border border-white/20"
+            className="fixed bottom-4 left-4 sm:left-6 z-40 p-3 rounded-full liquid-glass-elevated text-white/90 hover:text-white sm:hidden shadow-2xl border border-white/20"
             style={{ borderColor: activeItem.accent }}
             aria-label="Reveal Navigation Dock"
           >
