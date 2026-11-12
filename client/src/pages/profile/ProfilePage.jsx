@@ -91,7 +91,7 @@ const ProfilePage = () => {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen pb-36 w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-8 space-y-10">
+    <div className="min-h-screen pb-36 w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-24 sm:pt-28 space-y-10">
       {/* USER PROFILE HEADER CARD */}
       <div className="liquid-glass-elevated rounded-3xl p-6 sm:p-8 border border-white/15 relative overflow-hidden">
         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
