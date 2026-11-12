@@ -71,6 +71,13 @@ Every entertainment section features its own exact three-color design system wit
 
 ## ⚡ Quick Start
 
+### Option A: One-Click Windows Launchers (Recommended)
+- **`start-vibe.bat`**: Double-click [start-vibe.bat](file:///d:/Vibe/start-vibe.bat). It verifies Node.js and MongoDB, starts the Backend API in one window, starts the Frontend in another window, and automatically opens [http://localhost:5173](http://localhost:5173) in your default browser.
+- **`run.bat`**: Double-click [run.bat](file:///d:/Vibe/run.bat) to launch both Frontend and Backend concurrently in a single unified terminal window with colored logs.
+
+---
+
+### Option B: Terminal Commands
 ```bash
 # 1. Install root, client, and server dependencies
 npm install
@@ -82,11 +89,14 @@ cd ../server
 node scripts/seed.js
 
 # 3. Start development servers
-# Terminal 1: Backend API (port 5000)
-cd server && node server.js
+# Option 3a: Run both concurrently from the root directory
+npm run dev
 
+# Option 3b: Or run each server in its own terminal
+# Terminal 1: Backend API (port 5000)
+npm run server
 # Terminal 2: Frontend Client (port 5173)
-cd client && npm run dev
+npm run client
 ```
 
 Visit [http://localhost:5173](http://localhost:5173) to experience VIBE.
