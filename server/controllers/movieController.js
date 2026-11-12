@@ -1,0 +1,153 @@
+import Movie from '../models/Movie.js';
+import { logAdminActivity } from '../utils/logger.js';
+
+// @desc    Get all movies with filters & pagination
+// @route   GET /api/movies
+export const getMovies = async (req, res, next) => {
+  try {
+    const { genre, search, sort, page = 1, limit = 12, featured } = req.query;
+    const query = { isPublished: true };
+
+    if (genre && genre !== 'All') {
+      query.genres = { $in: [new RegExp(genre, 'i')] };
+    }
+
+    if (featured === 'true') {
+      query.featured = true;
+    }
+
+    if (search) {
+      query.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { director: { $regex: search, $options: 'i' } },
+        { cast: { $elemMatch: { $regex: search, $options: 'i' } } }
+      ];
+    }
+
+    let sortOption = { createdAt: -1 };
+    if (sort === 'rating') sortOption = { rating: -1 };
+    if (sort === 'trending') sortOption = { views: -1, rating: -1 };
+    if (sort === 'year') sortOption = { releaseYear: -1 };
+    if (sort === 'title') sortOption = { title: 1 };
+
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const total = await Movie.countDocuments(query);
+    const movies = await Movie.find(query).sort(sortOption).skip(skip).limit(parseInt(limit));
+
+    res.json({
+      success: true,
+      count: movies.length,
+      total,
+      page: parseInt(page),
+      pages: Math.ceil(total / parseInt(limit)),
+      data: movies
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get single movie by ID
+// @route   GET /api/movies/:id
+export const getMovieById = async (req, res, next) => {
+  try {
+    const movie = await Movie.findById(req.params.id);
+    if (!movie) {
+      return res.status(404).json({ success: false, message: 'Movie not found' });
+    }
+
+    // Increment views atomically
+    movie.views = (movie.views || 0) + 1;
+    await movie.save();
+
+    // Find similar movies by matching genres
+    const similar = await Movie.find({
+      _id: { $ne: movie._id },
+      isPublished: true,
+      genres: { $in: movie.genres }
+    }).limit(6);
+
+    res.json({
+      success: true,
+      data: movie,
+      similar
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Create new movie (Admin)
+// @route   POST /api/movies
+export const createMovie = async (req, res, next) => {
+  try {
+    const movie = await Movie.create(req.body);
+
+    await logAdminActivity({
+      adminId: req.user._id,
+      action: 'CREATE_MOVIE',
+      targetType: 'Movie',
+      targetId: movie._id,
+      details: { title: movie.title },
+      req
+    });
+
+    res.status(201).json({ success: true, data: movie });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update movie (Admin)
+// @route   PUT /api/movies/:id
+export const updateMovie = async (req, res, next) => {
+  try {
+    const movie = await Movie.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true
+    });
+
+    if (!movie) {
+      return res.status(404).json({ success: false, message: 'Movie not found' });
+    }
+
+    await logAdminActivity({
+      adminId: req.user._id,
+      action: 'UPDATE_MOVIE',
+      targetType: 'Movie',
+      targetId: movie._id,
+      details: { title: movie.title },
+      req
+    });
+
+    res.json({ success: true, data: movie });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete movie (Admin)
+// @route   DELETE /api/movies/:id
+export const deleteMovie = async (req, res, next) => {
+  try {
+    const movie = await Movie.findById(req.params.id);
+    if (!movie) {
+      return res.status(404).json({ success: false, message: 'Movie not found' });
+    }
+
+    await movie.deleteOne();
+
+    await logAdminActivity({
+      adminId: req.user._id,
+      action: 'DELETE_MOVIE',
+      targetType: 'Movie',
+      targetId: req.params.id,
+      details: { title: movie.title },
+      req
+    });
+
+    res.json({ success: true, message: 'Movie deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+};

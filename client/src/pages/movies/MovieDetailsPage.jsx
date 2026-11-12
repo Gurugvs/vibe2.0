@@ -1,0 +1,203 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { Play, Bookmark, Star, Clock, Calendar, Users, Award, ArrowLeft } from 'lucide-react';
+import API from '../../services/api';
+import { useLibrary } from '../../context/LibraryContext';
+import MovieCard from '../../components/cards/MovieCard';
+import MediaPlayer from '../../components/players/MediaPlayer';
+import { BannerSkeleton } from '../../components/common/LoadingSkeleton';
+
+const MovieDetailsPage = () => {
+  const { id } = useParams();
+  const { isSaved, toggleSave } = useLibrary();
+
+  const [movie, setMovie] = useState(null);
+  const [similar, setSimilar] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [isPlayerOpen, setIsPlayerOpen] = useState(false);
+
+  useEffect(() => {
+    const fetchMovie = async () => {
+      try {
+        setLoading(true);
+        const res = await API.get(`/movies/${id}`);
+        if (res.data.success) {
+          setMovie(res.data.data);
+          setSimilar(res.data.similar || []);
+        }
+      } catch (err) {
+        console.error('[Movie Details Error]', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchMovie();
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <BannerSkeleton />
+      </div>
+    );
+  }
+
+  if (!movie) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-6">
+        <h2 className="text-2xl font-bold text-white mb-2">Movie Not Found</h2>
+        <Link to="/movies" className="text-sm font-semibold text-[#D21319] hover:underline">
+          &larr; Back to Movies
+        </Link>
+      </div>
+    );
+  }
+
+  const saved = isSaved('movie', movie._id);
+
+  return (
+    <div className="min-h-screen pb-32">
+      {/* CINEMATIC BACKDROP HERO */}
+      <section className="relative w-full min-h-[75vh] flex items-end">
+        {/* Full-width backdrop */}
+        <div className="absolute inset-0">
+          <img
+            src={movie.backdropUrl}
+            alt={movie.title}
+            className="w-full h-full object-cover object-top"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#1B1E4A] via-[#1B1E4A]/70 to-black/30" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#1B1E4A] via-[#1B1E4A]/60 to-transparent" />
+        </div>
+
+        {/* Back Link */}
+        <Link
+          to="/movies"
+          className="absolute top-6 left-6 z-20 flex items-center gap-1.5 px-4 py-2 rounded-xl liquid-glass text-xs font-semibold text-white/80 hover:text-white"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>All Movies</span>
+        </Link>
+
+        {/* Content Container */}
+        <div className="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 z-10">
+          <div className="flex flex-col md:flex-row gap-8 items-start">
+            {/* Poster Card */}
+            <div className="w-48 sm:w-60 flex-shrink-0 rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl">
+              <img
+                src={movie.posterUrl}
+                alt={movie.title}
+                className="w-full aspect-[2/3] object-cover"
+              />
+            </div>
+
+            {/* Info Column */}
+            <div className="flex-1 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {movie.genres?.map((g) => (
+                  <span
+                    key={g}
+                    className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-[#AFAEA2] border border-white/10"
+                  >
+                    {g}
+                  </span>
+                ))}
+              </div>
+
+              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+                {movie.title}
+              </h1>
+
+              {/* Meta stats */}
+              <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[#AFAEA2]">
+                <div className="flex items-center gap-1 text-amber-400 font-bold">
+                  <Star className="w-4 h-4 fill-amber-400" />
+                  <span>{movie.rating}</span>
+                  <span className="text-white/40 font-normal">({movie.ratingSource || 'IMDb'})</span>
+                </div>
+                <span>•</span>
+                <div className="flex items-center gap-1">
+                  <Clock className="w-4 h-4" />
+                  <span>{movie.duration}</span>
+                </div>
+                <span>•</span>
+                <div className="flex items-center gap-1">
+                  <Calendar className="w-4 h-4" />
+                  <span>{movie.releaseYear}</span>
+                </div>
+              </div>
+
+              {/* Description */}
+              <p className="text-sm sm:text-base text-[#AFAEA2] leading-relaxed max-w-3xl">
+                {movie.description}
+              </p>
+
+              {/* Cast & Director */}
+              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#AFAEA2] max-w-2xl">
+                <div>
+                  <span className="font-bold text-white block mb-0.5">DIRECTOR</span>
+                  <span>{movie.director || 'N/A'}</span>
+                </div>
+                <div>
+                  <span className="font-bold text-white block mb-0.5">STARRING</span>
+                  <span>{movie.cast?.join(', ') || 'N/A'}</span>
+                </div>
+              </div>
+
+              {/* CTA Actions */}
+              <div className="flex items-center gap-4 pt-4">
+                <button
+                  onClick={() => setIsPlayerOpen(true)}
+                  className="px-7 py-3.5 rounded-2xl bg-[#D21319] hover:bg-[#e41c22] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-xl transition-all active:scale-95"
+                >
+                  <Play className="w-5 h-5 fill-white" />
+                  <span>Watch Now</span>
+                </button>
+
+                <button
+                  onClick={() => toggleSave('movie', movie)}
+                  className={`px-5 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border transition-all active:scale-95 ${
+                    saved
+                      ? 'border-[#D21319] text-[#D21319] bg-[#D21319]/10'
+                      : 'border-white/20 text-white hover:bg-white/10'
+                  }`}
+                >
+                  <Bookmark className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
+                  <span>{saved ? 'In Watchlist' : 'Add to Watchlist'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SIMILAR MOVIES SECTION */}
+      {similar.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+          <h3 className="text-xl sm:text-2xl font-bold text-white mb-6">
+            Similar Movies
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            {similar.map((m) => (
+              <MovieCard key={m._id} movie={m} className="w-full" />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Player Modal */}
+      <MediaPlayer
+        isOpen={isPlayerOpen}
+        onClose={() => setIsPlayerOpen(false)}
+        title={movie.title}
+        subtitle={`${movie.releaseYear} • ${movie.duration}`}
+        videoUrl={movie.videoUrl}
+        itemType="movie"
+        itemId={movie._id}
+      />
+    </div>
+  );
+};
+
+export default MovieDetailsPage;

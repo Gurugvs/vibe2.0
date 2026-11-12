@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* HOME – Golden Theme */
+  --home-bg: #08090B;
+  --home-text: #F5F3EF;
+  --home-accent: #FFC900;
+
+  /* ADMIN – Emerald Theme */
+  --admin-bg: #000000;
+  --admin-surface: #6D8F63;
+  --admin-accent: #39FF88;
+
+  /* ANIME – Crimson Theme */
+  --anime-bg: #080808;
+  --anime-text: #CDCBCA;
+  --anime-accent: #D41514;
+
+  /* GAMES – Forest Theme */
+  --games-bg: #171717;
+  --games-surface: #06110C;
+  --games-accent: #A31C1B;
+
+  /* MUSIC – Signal Theme */
+  --music-bg: #2A2A2A;
+  --music-text: #C0C0C0;
+  --music-accent: #E10600;
+
+  /* MOVIES – Cinematic Theme */
+  --movies-bg: #1B1E4A;
+  --movies-surface: #AFAEA2;
+  --movies-accent: #D21319;
+
+  /* Default Active Theme (Home) */
+  --theme-bg: var(--home-bg);
+  --theme-text: var(--home-text);
+  --theme-accent: var(--home-accent);
+  --theme-surface: rgba(255, 255, 255, 0.05);
+  --theme-border: rgba(255, 255, 255, 0.12);
+  --theme-glow: rgba(255, 201, 0, 0.35);
+}
+
+[data-theme="home"] {
+  --theme-bg: #08090B;
+  --theme-text: #F5F3EF;
+  --theme-accent: #FFC900;
+  --theme-surface: rgba(255, 255, 255, 0.05);
+  --theme-border: rgba(255, 255, 255, 0.12);
+  --theme-glow: rgba(255, 201, 0, 0.35);
+}
+
+[data-theme="admin"] {
+  --theme-bg: #000000;
+  --theme-text: #F5F3EF;
+  --theme-surface: rgba(109, 143, 99, 0.15);
+  --theme-accent: #39FF88;
+  --theme-border: rgba(109, 143, 99, 0.4);
+  --theme-glow: rgba(57, 255, 136, 0.35);
+}
+
+[data-theme="anime"] {
+  --theme-bg: #080808;
+  --theme-text: #CDCBCA;
+  --theme-accent: #D41514;
+  --theme-surface: rgba(205, 203, 202, 0.06);
+  --theme-border: rgba(205, 203, 202, 0.18);
+  --theme-glow: rgba(212, 21, 20, 0.35);
+}
+
+[data-theme="games"] {
+  --theme-bg: #171717;
+  --theme-text: #F5F3EF;
+  --theme-surface: rgba(6, 17, 12, 0.7);
+  --theme-accent: #A31C1B;
+  --theme-border: rgba(163, 28, 27, 0.3);
+  --theme-glow: rgba(163, 28, 27, 0.35);
+}
+
+[data-theme="music"] {
+  --theme-bg: #2A2A2A;
+  --theme-text: #C0C0C0;
+  --theme-accent: #E10600;
+  --theme-surface: rgba(192, 192, 192, 0.08);
+  --theme-border: rgba(192, 192, 192, 0.2);
+  --theme-glow: rgba(225, 6, 0, 0.35);
+}
+
+[data-theme="movies"] {
+  --theme-bg: #1B1E4A;
+  --theme-text: #F5F3EF;
+  --theme-surface: rgba(175, 174, 162, 0.1);
+  --theme-accent: #D21319;
+  --theme-border: rgba(175, 174, 162, 0.25);
+  --theme-glow: rgba(210, 19, 25, 0.35);
+}
+
+/* Base Body Styles */
+body {
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  overflow-x: hidden;
+  transition: background-color 0.4s ease, color 0.4s ease;
+  min-height: 100vh;
+}
+
+/* Glassmorphism custom classes */
+.liquid-glass {
+  background: var(--theme-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--theme-border);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.liquid-glass-elevated {
+  background: var(--theme-surface);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--theme-border);
+  box-shadow: 0 16px 40px 0 rgba(0, 0, 0, 0.55), 0 0 20px -5px var(--theme-glow);
+}
+
+.liquid-glass-subtle {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--theme-accent);
+}
+
+/* Equalizer bar animation */
+@keyframes eqBounce {
+  0%, 100% { height: 4px; }
+  50% { height: 18px; }
+}
+
+.animate-eq-1 { animation: eqBounce 0.8s ease-in-out infinite; }
+.animate-eq-2 { animation: eqBounce 0.6s ease-in-out infinite 0.2s; }
+.animate-eq-3 { animation: eqBounce 1.0s ease-in-out infinite 0.4s; }
+.animate-eq-4 { animation: eqBounce 0.7s ease-in-out infinite 0.1s; }

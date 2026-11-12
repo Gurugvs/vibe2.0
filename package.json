@@ -1,0 +1,16 @@
+{
+  "name": "vibe-platform",
+  "version": "1.0.0",
+  "description": "VIBE - One platform. Every vibe. All-in-one entertainment ecosystem",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "client": "npm run dev --prefix client",
+    "server": "npm run dev --prefix server",
+    "seed": "npm run seed --prefix server",
+    "build": "npm run build --prefix client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.5"
+  }
+}

@@ -1,0 +1,155 @@
+import Anime from '../models/Anime.js';
+import { logAdminActivity } from '../utils/logger.js';
+
+// @desc    Get all anime with filters & pagination
+// @route   GET /api/anime
+export const getAnime = async (req, res, next) => {
+  try {
+    const { genre, status, search, sort, page = 1, limit = 12, featured } = req.query;
+    const query = { isPublished: true };
+
+    if (genre && genre !== 'All') {
+      query.genres = { $in: [new RegExp(genre, 'i')] };
+    }
+
+    if (status && status !== 'All') {
+      query.status = status;
+    }
+
+    if (featured === 'true') {
+      query.featured = true;
+    }
+
+    if (search) {
+      query.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { altTitle: { $regex: search, $options: 'i' } },
+        { synopsis: { $regex: search, $options: 'i' } }
+      ];
+    }
+
+    let sortOption = { createdAt: -1 };
+    if (sort === 'rating') sortOption = { rating: -1 };
+    if (sort === 'trending') sortOption = { views: -1, rating: -1 };
+    if (sort === 'episodes') sortOption = { totalEpisodes: -1 };
+    if (sort === 'title') sortOption = { title: 1 };
+
+    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const total = await Anime.countDocuments(query);
+    const animes = await Anime.find(query).sort(sortOption).skip(skip).limit(parseInt(limit));
+
+    res.json({
+      success: true,
+      count: animes.length,
+      total,
+      page: parseInt(page),
+      pages: Math.ceil(total / parseInt(limit)),
+      data: animes
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Get single anime by ID
+// @route   GET /api/anime/:id
+export const getAnimeById = async (req, res, next) => {
+  try {
+    const anime = await Anime.findById(req.params.id);
+    if (!anime) {
+      return res.status(404).json({ success: false, message: 'Anime not found' });
+    }
+
+    anime.views = (anime.views || 0) + 1;
+    await anime.save();
+
+    const related = await Anime.find({
+      _id: { $ne: anime._id },
+      isPublished: true,
+      genres: { $in: anime.genres }
+    }).limit(6);
+
+    res.json({
+      success: true,
+      data: anime,
+      related
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Create anime (Admin)
+// @route   POST /api/anime
+export const createAnime = async (req, res, next) => {
+  try {
+    const anime = await Anime.create(req.body);
+
+    await logAdminActivity({
+      adminId: req.user._id,
+      action: 'CREATE_ANIME',
+      targetType: 'Anime',
+      targetId: anime._id,
+      details: { title: anime.title },
+      req
+    });
+
+    res.status(201).json({ success: true, data: anime });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Update anime (Admin)
+// @route   PUT /api/anime/:id
+export const updateAnime = async (req, res, next) => {
+  try {
+    const anime = await Anime.findByIdAndUpdate(req.params.id, req.body, {
+      new: true,
+      runValidators: true
+    });
+
+    if (!anime) {
+      return res.status(404).json({ success: false, message: 'Anime not found' });
+    }
+
+    await logAdminActivity({
+      adminId: req.user._id,
+      action: 'UPDATE_ANIME',
+      targetType: 'Anime',
+      targetId: anime._id,
+      details: { title: anime.title },
+      req
+    });
+
+    res.json({ success: true, data: anime });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Delete anime (Admin)
+// @route   DELETE /api/anime/:id
+export const deleteAnime = async (req, res, next) => {
+  try {
+    const anime = await Anime.findById(req.params.id);
+    if (!anime) {
+      return res.status(404).json({ success: false, message: 'Anime not found' });
+    }
+
+    await anime.deleteOne();
+
+    await logAdminActivity({
+      adminId: req.user._id,
+      action: 'DELETE_ANIME',
+      targetType: 'Anime',
+      targetId: req.params.id,
+      details: { title: anime.title },
+      req
+    });
+
+    res.json({ success: true, message: 'Anime deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+};

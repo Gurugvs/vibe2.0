@@ -1,0 +1,284 @@
+import React, { useState, useEffect } from 'react';
+import { useParams, Link } from 'react-router-dom';
+import { Play, Bookmark, Star, Calendar, Layers, Clock, ArrowLeft } from 'lucide-react';
+import API from '../../services/api';
+import { useLibrary } from '../../context/LibraryContext';
+import AnimeCard from '../../components/cards/AnimeCard';
+import MediaPlayer from '../../components/players/MediaPlayer';
+import { BannerSkeleton } from '../../components/common/LoadingSkeleton';
+
+const AnimeDetailsPage = () => {
+  const { id } = useParams();
+  const { isSaved, toggleSave } = useLibrary();
+
+  const [anime, setAnime] = useState(null);
+  const [related, setRelated] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedSeasonIdx, setSelectedSeasonIdx] = useState(0);
+  const [activeEpisode, setActiveEpisode] = useState(null);
+
+  useEffect(() => {
+    const fetchAnime = async () => {
+      try {
+        setLoading(true);
+        const res = await API.get(`/anime/${id}`);
+        if (res.data.success) {
+          setAnime(res.data.data);
+          setRelated(res.data.related || []);
+        }
+      } catch (err) {
+        console.error('[Anime Details Error]', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAnime();
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  if (loading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <BannerSkeleton />
+      </div>
+    );
+  }
+
+  if (!anime) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-6">
+        <h2 className="text-2xl font-bold text-white mb-2">Anime Not Found</h2>
+        <Link to="/anime" className="text-sm font-semibold text-[#D41514] hover:underline">
+          &larr; Back to Anime
+        </Link>
+      </div>
+    );
+  }
+
+  const saved = isSaved('anime', anime._id);
+  const seasons = anime.seasons && anime.seasons.length > 0 ? anime.seasons : [
+    {
+      seasonNumber: 1,
+      title: 'Season 1',
+      episodes: [
+        { episodeNumber: 1, title: 'Episode 1: Awakening', duration: '24 min', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4' },
+        { episodeNumber: 2, title: 'Episode 2: Confrontation', duration: '24 min', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' },
+        { episodeNumber: 3, title: 'Episode 3: The Crimson Oath', duration: '24 min', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4' }
+      ]
+    }
+  ];
+
+  const currentSeason = seasons[selectedSeasonIdx] || seasons[0];
+  const firstEp = currentSeason.episodes?.[0];
+
+  return (
+    <div className="min-h-screen pb-32">
+      {/* CINEMATIC BACKDROP HERO */}
+      <section className="relative w-full min-h-[75vh] flex items-end">
+        <div className="absolute inset-0">
+          <img
+            src={anime.backdropUrl}
+            alt={anime.title}
+            className="w-full h-full object-cover object-top"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/75 to-black/30" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#080808] via-[#080808]/60 to-transparent" />
+        </div>
+
+        {/* Back Link */}
+        <Link
+          to="/anime"
+          className="absolute top-6 left-6 z-20 flex items-center gap-1.5 px-4 py-2 rounded-xl liquid-glass text-xs font-semibold text-white/80 hover:text-white"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Anime Zone</span>
+        </Link>
+
+        {/* Info Container */}
+        <div className="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 z-10">
+          <div className="flex flex-col md:flex-row gap-8 items-start">
+            <div className="w-48 sm:w-60 flex-shrink-0 rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl">
+              <img
+                src={anime.posterUrl}
+                alt={anime.title}
+                className="w-full aspect-[2/3] object-cover"
+              />
+            </div>
+
+            <div className="flex-1 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                {anime.genres?.map((g) => (
+                  <span
+                    key={g}
+                    className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-[#CDCBCA] border border-white/10"
+                  >
+                    {g}
+                  </span>
+                ))}
+              </div>
+
+              <div>
+                <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+                  {anime.title}
+                </h1>
+                {anime.altTitle && (
+                  <p className="text-base text-[#CDCBCA]/60 font-light mt-1">
+                    {anime.altTitle}
+                  </p>
+                )}
+              </div>
+
+              {/* Meta stats */}
+              <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[#CDCBCA]">
+                <div className="flex items-center gap-1 text-amber-400 font-bold">
+                  <Star className="w-4 h-4 fill-amber-400" />
+                  <span>{anime.rating}</span>
+                </div>
+                <span>•</span>
+                <span className="font-bold text-[#D41514]">{anime.status}</span>
+                <span>•</span>
+                <div className="flex items-center gap-1">
+                  <Calendar className="w-4 h-4" />
+                  <span>{anime.releaseYear}</span>
+                </div>
+                <span>•</span>
+                <div className="flex items-center gap-1">
+                  <Layers className="w-4 h-4" />
+                  <span>{anime.totalEpisodes} Episodes</span>
+                </div>
+              </div>
+
+              <p className="text-sm sm:text-base text-[#CDCBCA] leading-relaxed max-w-3xl">
+                {anime.synopsis}
+              </p>
+
+              {/* CTA Actions */}
+              <div className="flex items-center gap-4 pt-4">
+                <button
+                  onClick={() => setActiveEpisode(firstEp)}
+                  className="px-7 py-3.5 rounded-2xl bg-[#D41514] hover:bg-[#e6201f] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-glow-crimson transition-all active:scale-95"
+                >
+                  <Play className="w-5 h-5 fill-white" />
+                  <span>Watch Episode 1</span>
+                </button>
+
+                <button
+                  onClick={() => toggleSave('anime', anime)}
+                  className={`px-5 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border transition-all active:scale-95 ${
+                    saved
+                      ? 'border-[#D41514] text-[#D41514] bg-[#D41514]/10'
+                      : 'border-white/20 text-white hover:bg-white/10'
+                  }`}
+                >
+                  <Bookmark className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
+                  <span>{saved ? 'In Anime List' : 'Add to Anime List'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* EPISODE LIST SECTION */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
+        <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
+          <h3 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+            <span>Episodes</span>
+            <span className="text-sm font-normal text-white/50">({currentSeason.episodes?.length || 0})</span>
+          </h3>
+
+          {/* Season Selector tabs */}
+          {seasons.length > 1 && (
+            <div className="flex items-center gap-2">
+              {seasons.map((s, idx) => (
+                <button
+                  key={s.seasonNumber || idx}
+                  onClick={() => setSelectedSeasonIdx(idx)}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                    idx === selectedSeasonIdx
+                      ? 'bg-[#D41514] text-white shadow'
+                      : 'liquid-glass text-white/70 hover:text-white'
+                  }`}
+                >
+                  {s.title || `Season ${s.seasonNumber}`}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Episode Cards Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          {currentSeason.episodes?.map((ep) => (
+            <div
+              key={ep.episodeNumber}
+              onClick={() => setActiveEpisode(ep)}
+              className="group liquid-glass rounded-2xl p-3 border border-white/10 hover:border-[#D41514]/60 cursor-pointer transition-all hover:-translate-y-1"
+            >
+              <div className="relative aspect-video rounded-xl overflow-hidden bg-black/50 mb-3">
+                <img
+                  src={ep.thumbnail || anime.backdropUrl}
+                  alt={ep.title}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="w-10 h-10 rounded-full bg-[#D41514] text-white flex items-center justify-center shadow-lg">
+                    <Play className="w-5 h-5 ml-0.5 fill-white" />
+                  </div>
+                </div>
+                <span className="absolute bottom-2 right-2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/80 text-white">
+                  {ep.duration}
+                </span>
+              </div>
+
+              <div>
+                <div className="text-[11px] font-bold text-[#D41514] mb-0.5">
+                  Episode {ep.episodeNumber}
+                </div>
+                <h4 className="text-sm font-bold text-white truncate group-hover:text-[#D41514] transition-colors">
+                  {ep.title}
+                </h4>
+                {ep.synopsis && (
+                  <p className="text-xs text-[#CDCBCA]/60 line-clamp-2 mt-1">
+                    {ep.synopsis}
+                  </p>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* RELATED ANIME */}
+      {related.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
+          <h3 className="text-xl sm:text-2xl font-bold text-white mb-6">
+            Related & Recommended Anime
+          </h3>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            {related.map((a) => (
+              <AnimeCard key={a._id} anime={a} className="w-full" />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Episode Video Player */}
+      {activeEpisode && (
+        <MediaPlayer
+          isOpen={!!activeEpisode}
+          onClose={() => setActiveEpisode(null)}
+          title={`${anime.title} — Episode ${activeEpisode.episodeNumber}`}
+          subtitle={activeEpisode.title}
+          videoUrl={activeEpisode.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'}
+          itemType="anime"
+          itemId={anime._id}
+          seasonNumber={currentSeason.seasonNumber}
+          episodeNumber={activeEpisode.episodeNumber}
+        />
+      )}
+    </div>
+  );
+};
+
+export default AnimeDetailsPage;
