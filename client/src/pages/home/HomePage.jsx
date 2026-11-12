@@ -12,6 +12,7 @@ import GameCard from '../../components/cards/GameCard';
 import MediaPlayer from '../../components/players/MediaPlayer';
 import PlayableGameModal from '../../components/games/PlayableGameModal';
 import { BannerSkeleton } from '../../components/common/LoadingSkeleton';
+import SafeImage from '../../components/common/SafeImage';
 
 const HomePage = () => {
   const { user } = useAuth();
@@ -52,7 +53,7 @@ const HomePage = () => {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-8 space-y-8">
         <BannerSkeleton />
       </div>
     );
@@ -62,37 +63,47 @@ const HomePage = () => {
   const currentBanner = banners[activeBannerIdx] || banners[0];
 
   return (
-    <div className="min-h-screen pb-32">
+    <div className="min-h-screen pb-32 w-full">
       {/* SECTION 1: CINEMATIC HERO BANNER (Golden Theme Highlights) */}
-      <section className="relative w-full h-[70vh] sm:h-[80vh] overflow-hidden">
-        {/* Backdrop Image with gradient overlay */}
-        <div className="absolute inset-0">
-          <img
-            src={currentBanner?.backdropUrl}
-            alt={currentBanner?.title}
-            className="w-full h-full object-cover object-center transition-all duration-1000 scale-100 hover:scale-105"
-          />
-          {/* Multi-layered cinematic gradient */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#08090B] via-[#08090B]/60 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#08090B] via-[#08090B]/40 to-transparent" />
+      <section className="relative w-full h-[58vh] sm:h-[65vh] min-h-[460px] max-h-[660px] overflow-hidden flex items-center bg-[#08090B]">
+        {/* Ambient Glowing Backdrop (Ensures zero black void even when offline) */}
+        <div className="absolute inset-0 bg-gradient-to-br from-[#08090B] via-[#1c1602] to-[#08090B] overflow-hidden">
+          <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-30 bg-[#FFC900] -top-32 -left-20" />
+          <div className="absolute w-[500px] h-[500px] rounded-full blur-3xl opacity-20 bg-[#FFC900] -bottom-32 right-10" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,201,0,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
         </div>
 
-        {/* Hero Content */}
-        <div className="relative max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex flex-col justify-end pb-16 sm:pb-20 z-10">
-          <div className="max-w-2xl space-y-4">
+        {/* Backdrop Image with gradient overlay */}
+        {currentBanner?.backdropUrl && (
+          <div className="absolute inset-0">
+            <img
+              src={currentBanner.backdropUrl}
+              alt={currentBanner?.title || 'Featured'}
+              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+              className="w-full h-full object-cover object-center transition-all duration-1000 scale-100 hover:scale-105"
+            />
+            {/* Multi-layered cinematic gradient blending with golden theme */}
+            <div className="absolute inset-0 bg-gradient-to-t from-[#08090B] via-[#08090B]/60 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#08090B] via-[#08090B]/40 to-transparent" />
+          </div>
+        )}
+
+        {/* Hero Content (Positioned elegantly in view) */}
+        <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 flex flex-col justify-center pt-8 pb-4 z-10">
+          <div className="max-w-3xl space-y-4">
             {/* Tag */}
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#FFC900]/40 text-[#FFC900] text-xs font-bold tracking-wider uppercase">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#FFC900]/40 text-[#FFC900] text-xs font-bold tracking-wider uppercase shadow-glow-gold">
               <Sparkles className="w-3.5 h-3.5" />
               <span>{currentBanner?.tag || 'FEATURED PREMIERE'}</span>
             </div>
 
             {/* Dynamic Heading */}
-            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#F5F3EF] leading-tight">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#F5F3EF] leading-tight drop-shadow-md">
               {currentBanner?.title}
             </h1>
 
             {/* Subtitle / Description */}
-            <p className="text-sm sm:text-base text-[#F5F3EF]/70 line-clamp-3 max-w-xl font-normal leading-relaxed">
+            <p className="text-sm sm:text-base text-[#F5F3EF]/80 line-clamp-3 max-w-2xl font-normal leading-relaxed drop-shadow">
               {currentBanner?.subtitle}
             </p>
 
@@ -124,7 +135,7 @@ const HomePage = () => {
 
           {/* Banner Dots indicator */}
           {banners.length > 1 && (
-            <div className="flex items-center gap-2 mt-8">
+            <div className="flex items-center gap-2 mt-6">
               {banners.map((b, i) => (
                 <button
                   key={b._id || i}
@@ -140,8 +151,8 @@ const HomePage = () => {
         </div>
       </section>
 
-      {/* MAIN CONTAINER FOR CAROUSELS & SECTIONS */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 -mt-6 relative z-20">
+      {/* MAIN CONTAINER FOR CAROUSELS & SECTIONS (Full Browser Width) */}
+      <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 space-y-12 mt-4 relative z-20">
 
         {/* SECTION 6: CONTINUE WATCHING (Logged-in users) */}
         {user && continueWatching && continueWatching.length > 0 && (
@@ -169,9 +180,10 @@ const HomePage = () => {
                   className="group relative flex-shrink-0 w-60 rounded-2xl liquid-glass overflow-hidden cursor-pointer hover:-translate-y-1 transition-all border border-white/15"
                 >
                   <div className="relative aspect-video w-full overflow-hidden bg-black/40">
-                    <img
+                    <SafeImage
                       src={content.backdropUrl || content.posterUrl || content.thumbnail}
                       alt={content.title}
+                      type={item.itemType || 'default'}
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">

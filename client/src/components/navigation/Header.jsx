@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Search, User, Shield, LogOut, Bookmark, Play, X, ChevronDown } from 'lucide-react';
+import { Search, User, Shield, LogOut, Bookmark, Play, X, ChevronDown, Maximize, Minimize } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../themes/ThemeContext';
 import API from '../../services/api';
@@ -15,8 +15,30 @@ const Header = () => {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const searchRef = useRef(null);
   const profileRef = useRef(null);
+
+  // Sync fullscreen state
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(err => {
+        console.warn('[VIBE Fullscreen Notice]', err.message);
+      });
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(err => console.warn(err));
+      }
+    }
+  };
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -74,7 +96,7 @@ const Header = () => {
 
   return (
     <header className="sticky top-0 inset-x-0 z-40 transition-all duration-300 liquid-glass-subtle backdrop-blur-xl border-b border-white/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 h-16 sm:h-20 flex items-center justify-between gap-4">
         {/* Brand & Section Identity */}
         <div className="flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2 group">
@@ -177,6 +199,21 @@ const Header = () => {
 
         {/* User Profile & Actions */}
         <div className="flex items-center gap-2 sm:gap-3">
+          {/* Full Screen Toggle Button */}
+          <button
+            onClick={toggleFullscreen}
+            className="flex items-center gap-1.5 px-3 py-1.5 sm:py-2 rounded-xl liquid-glass border border-white/10 hover:border-white/30 text-white/80 hover:text-white transition-all text-xs font-semibold group"
+            title={isFullscreen ? 'Exit Full Screen' : 'Enter Full Screen of Browser'}
+            aria-label="Toggle Full Screen"
+          >
+            {isFullscreen ? (
+              <Minimize className="w-4 h-4 text-[#FFC900] group-hover:scale-110 transition-transform" />
+            ) : (
+              <Maximize className="w-4 h-4 group-hover:scale-110 transition-transform" />
+            )}
+            <span className="hidden lg:inline">{isFullscreen ? 'Exit Fullscreen' : 'Full Screen'}</span>
+          </button>
+
           {user ? (
             <div ref={profileRef} className="relative">
               <button

@@ -52,7 +52,7 @@ const SearchResultsPage = () => {
   };
 
   return (
-    <div className="min-h-screen pb-36 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 space-y-8">
+    <div className="min-h-screen pb-36 w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-8 space-y-8">
       {/* Search Header */}
       <div className="liquid-glass-elevated rounded-3xl p-6 sm:p-8 border border-white/15">
         <form onSubmit={handleSearchSubmit} className="relative max-w-2xl mx-auto">

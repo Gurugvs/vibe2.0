@@ -6,6 +6,7 @@ import { useLibrary } from '../../context/LibraryContext';
 import AnimeCard from '../../components/cards/AnimeCard';
 import MediaPlayer from '../../components/players/MediaPlayer';
 import { BannerSkeleton } from '../../components/common/LoadingSkeleton';
+import SafeImage from '../../components/common/SafeImage';
 
 const AnimeDetailsPage = () => {
   const { id } = useParams();
@@ -95,12 +96,13 @@ const AnimeDetailsPage = () => {
         </Link>
 
         {/* Info Container */}
-        <div className="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 z-10">
+        <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-12 z-10">
           <div className="flex flex-col md:flex-row gap-8 items-start">
             <div className="w-48 sm:w-60 flex-shrink-0 rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl">
-              <img
+              <SafeImage
                 src={anime.posterUrl}
                 alt={anime.title}
+                type="anime"
                 className="w-full aspect-[2/3] object-cover"
               />
             </div>
@@ -180,7 +182,7 @@ const AnimeDetailsPage = () => {
       </section>
 
       {/* EPISODE LIST SECTION */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
+      <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-10">
         <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
           <h3 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
             <span>Episodes</span>
@@ -251,7 +253,7 @@ const AnimeDetailsPage = () => {
 
       {/* RELATED ANIME */}
       {related.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
+        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-14">
           <h3 className="text-xl sm:text-2xl font-bold text-white mb-6">
             Related & Recommended Anime
           </h3>

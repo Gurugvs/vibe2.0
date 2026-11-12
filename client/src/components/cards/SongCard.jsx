@@ -2,6 +2,7 @@ import React from 'react';
 import { Play, Pause, Plus, Bookmark } from 'lucide-react';
 import { useMusicPlayer } from '../../context/MusicPlayerContext';
 import { useLibrary } from '../../context/LibraryContext';
+import SafeImage from '../common/SafeImage';
 
 const SongCard = ({ song, playlistContext = null, className = '' }) => {
   const { currentTrack, isPlaying, playTrack, togglePlay } = useMusicPlayer();
@@ -29,10 +30,10 @@ const SongCard = ({ song, playlistContext = null, className = '' }) => {
     <div className={`group relative flex-shrink-0 w-40 sm:w-48 rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl border border-white/10 hover:border-[#E10600]/60 ${className}`}>
       {/* Artwork */}
       <div className="relative aspect-square w-full overflow-hidden bg-black/40">
-        <img
+        <SafeImage
           src={song.coverUrl}
           alt={song.title}
-          loading="lazy"
+          type="music"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 

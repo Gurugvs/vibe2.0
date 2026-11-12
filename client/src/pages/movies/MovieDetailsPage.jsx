@@ -6,6 +6,7 @@ import { useLibrary } from '../../context/LibraryContext';
 import MovieCard from '../../components/cards/MovieCard';
 import MediaPlayer from '../../components/players/MediaPlayer';
 import { BannerSkeleton } from '../../components/common/LoadingSkeleton';
+import SafeImage from '../../components/common/SafeImage';
 
 const MovieDetailsPage = () => {
   const { id } = useParams();
@@ -81,13 +82,14 @@ const MovieDetailsPage = () => {
         </Link>
 
         {/* Content Container */}
-        <div className="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 z-10">
+        <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-12 z-10">
           <div className="flex flex-col md:flex-row gap-8 items-start">
             {/* Poster Card */}
             <div className="w-48 sm:w-60 flex-shrink-0 rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl">
-              <img
+              <SafeImage
                 src={movie.posterUrl}
                 alt={movie.title}
+                type="movie"
                 className="w-full aspect-[2/3] object-cover"
               />
             </div>
@@ -174,7 +176,7 @@ const MovieDetailsPage = () => {
 
       {/* SIMILAR MOVIES SECTION */}
       {similar.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-12">
           <h3 className="text-xl sm:text-2xl font-bold text-white mb-6">
             Similar Movies
           </h3>

@@ -59,23 +59,35 @@ const MoviesPage = () => {
     <div className="min-h-screen pb-32">
       {/* CINEMATIC HERO BANNER (Midnight Navy & Crimson Red #D21319) */}
       {featuredMovie && (
-        <section className="relative w-full h-[65vh] sm:h-[75vh] overflow-hidden">
-          <img
-            src={featuredMovie.backdropUrl}
-            alt={featuredMovie.title}
-            className="w-full h-full object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1B1E4A] via-[#1B1E4A]/60 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#1B1E4A] via-[#1B1E4A]/50 to-transparent" />
+        <section className="relative w-full h-[56vh] sm:h-[64vh] min-h-[460px] max-h-[660px] overflow-hidden flex items-center bg-[#1B1E4A]">
+          {/* Ambient Glowing Fallback */}
+          <div className="absolute inset-0 bg-gradient-to-br from-[#1B1E4A] via-[#101230] to-[#1B1E4A] overflow-hidden">
+            <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-30 bg-[#D21319] -top-32 -left-20" />
+            <div className="absolute w-[500px] h-[500px] rounded-full blur-3xl opacity-20 bg-[#D21319] -bottom-32 right-10" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(210,19,25,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
+          </div>
 
-          <div className="relative max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex flex-col justify-end pb-14 z-10">
+          {featuredMovie.backdropUrl && (
+            <div className="absolute inset-0">
+              <img
+                src={featuredMovie.backdropUrl}
+                alt={featuredMovie.title}
+                onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                className="w-full h-full object-cover object-center"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#1B1E4A] via-[#1B1E4A]/60 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#1B1E4A] via-[#1B1E4A]/50 to-transparent" />
+            </div>
+          )}
+
+          <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 flex flex-col justify-center pt-8 pb-4 z-10">
             <div className="max-w-2xl space-y-3">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#D21319]/40 text-[#D21319] text-xs font-bold tracking-wider uppercase">
                 <Film className="w-3.5 h-3.5" />
                 <span>CINEMATIC PREMIERE</span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
+              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight drop-shadow-md">
                 {featuredMovie.title}
               </h1>
 
@@ -110,8 +122,8 @@ const MoviesPage = () => {
         </section>
       )}
 
-      {/* FILTER & DISCOVERY BAR */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 mt-6">
+      {/* FILTER & DISCOVERY BAR (Full Browser Width) */}
+      <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 space-y-8 mt-6">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
           <CategoryFilter
             categories={MOVIE_GENRES}

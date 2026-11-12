@@ -6,6 +6,7 @@ import { useLibrary } from '../../context/LibraryContext';
 import GameCard from '../../components/cards/GameCard';
 import PlayableGameModal from '../../components/games/PlayableGameModal';
 import { BannerSkeleton } from '../../components/common/LoadingSkeleton';
+import SafeImage from '../../components/common/SafeImage';
 
 const GameDetailsPage = () => {
   const { id } = useParams();
@@ -80,12 +81,13 @@ const GameDetailsPage = () => {
         </Link>
 
         {/* Content */}
-        <div className="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-12 z-10">
+        <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-12 z-10">
           <div className="flex flex-col md:flex-row gap-8 items-start">
             <div className="w-52 sm:w-64 flex-shrink-0 rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl">
-              <img
+              <SafeImage
                 src={game.thumbnail}
                 alt={game.title}
+                type="game"
                 className="w-full aspect-video object-cover"
               />
             </div>
@@ -202,7 +204,7 @@ const GameDetailsPage = () => {
 
       {/* SIMILAR GAMES */}
       {similar.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
+        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-14">
           <h3 className="text-xl sm:text-2xl font-bold text-white mb-6">
             More {game.genre} Games
           </h3>

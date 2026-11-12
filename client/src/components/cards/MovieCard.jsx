@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Star, Bookmark, Play } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
+import SafeImage from '../common/SafeImage';
 
 const MovieCard = ({ movie, className = '' }) => {
   const { isSaved, toggleSave } = useLibrary();
@@ -17,22 +18,22 @@ const MovieCard = ({ movie, className = '' }) => {
     <div className={`group relative flex-shrink-0 w-44 sm:w-52 rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border border-white/10 hover:border-[#D21319]/50 ${className}`}>
       {/* Poster */}
       <Link to={`/movies/${movie._id}`} className="block relative aspect-[2/3] w-full overflow-hidden bg-black/40">
-        <img
+        <SafeImage
           src={movie.posterUrl}
           alt={movie.title}
-          loading="lazy"
+          type="movie"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
         {/* Hover Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
           <div className="w-12 h-12 rounded-full bg-[#D21319] text-white flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition-transform duration-300">
             <Play className="w-5 h-5 ml-0.5 fill-white" />
           </div>
         </div>
 
         {/* Top Badges */}
-        <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between pointer-events-none">
+        <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between pointer-events-none z-10">
           <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[11px] font-bold text-amber-400 border border-white/10">
             <Star className="w-3 h-3 fill-amber-400" />
             <span>{movie.rating ? movie.rating.toFixed(1) : '8.5'}</span>
@@ -53,7 +54,7 @@ const MovieCard = ({ movie, className = '' }) => {
 
         {/* Duration badge at bottom poster */}
         {movie.duration && (
-          <span className="absolute bottom-2 right-2 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-sm text-white/80">
+          <span className="absolute bottom-2 right-2 z-10 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/70 backdrop-blur-sm text-white/80">
             {movie.duration}
           </span>
         )}

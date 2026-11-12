@@ -7,6 +7,7 @@ import SongCard from '../../components/cards/SongCard';
 import CategoryFilter from '../../components/common/CategoryFilter';
 import ContentCarousel from '../../components/common/ContentCarousel';
 import { CardSkeleton } from '../../components/common/LoadingSkeleton';
+import SafeImage from '../../components/common/SafeImage';
 
 const MUSIC_GENRES = [
   'Tamil', 'English', 'Hindi', 'Hip-Hop', 'Pop',
@@ -75,34 +76,45 @@ const MusicPage = () => {
   const isTopSongPlaying = currentTrack && topSong && currentTrack._id === topSong._id && isPlaying;
 
   return (
-    <div className="min-h-screen pb-36">
+    <div className="min-h-screen pb-36 w-full">
       {/* MUSIC HERO SECTION (Charcoal Grey & Signal Red #E10600) */}
       {topSong && (
-        <section className="relative w-full h-[60vh] sm:h-[68vh] overflow-hidden">
-          <img
-            src={topSong.coverUrl}
-            alt={topSong.title}
-            className="w-full h-full object-cover object-center blur-md opacity-30 scale-105"
-          />
+        <section className="relative w-full h-[54vh] sm:h-[62vh] min-h-[440px] max-h-[640px] overflow-hidden flex items-center bg-[#2A2A2A]">
+          {/* Ambient Glowing Fallback */}
+          <div className="absolute inset-0 bg-gradient-to-br from-[#2A2A2A] via-[#1c1212] to-[#2A2A2A] overflow-hidden">
+            <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-30 bg-[#E10600] -top-32 -left-20" />
+            <div className="absolute w-[500px] h-[500px] rounded-full blur-3xl opacity-20 bg-[#E10600] -bottom-32 right-10" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(225,6,0,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
+          </div>
+
+          {topSong.coverUrl && (
+            <img
+              src={topSong.coverUrl}
+              alt={topSong.title}
+              onError={(e) => { e.currentTarget.style.display = 'none'; }}
+              className="absolute inset-0 w-full h-full object-cover object-center blur-md opacity-25 scale-105"
+            />
+          )}
           <div className="absolute inset-0 bg-gradient-to-t from-[#2A2A2A] via-[#2A2A2A]/80 to-transparent" />
 
-          <div className="relative max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex flex-col justify-end pb-12 z-10">
-            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-6">
-              <div className="w-40 sm:w-52 aspect-square rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl flex-shrink-0">
-                <img
+          <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 flex flex-col justify-center pt-6 pb-4 z-10">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
+              <div className="w-36 sm:w-48 aspect-square rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl flex-shrink-0">
+                <SafeImage
                   src={topSong.coverUrl}
                   alt={topSong.title}
+                  type="music"
                   className="w-full h-full object-cover"
                 />
               </div>
 
               <div className="space-y-3 max-w-xl">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#E10600]/40 text-[#E10600] text-xs font-bold tracking-wider uppercase">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#E10600]/40 text-[#E10600] text-xs font-bold tracking-wider uppercase shadow-glow-signal">
                   <Radio className="w-3.5 h-3.5" />
                   <span>SPOTLIGHT STREAM</span>
                 </div>
 
-                <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+                <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight drop-shadow-md">
                   {topSong.title}
                 </h1>
 
@@ -140,8 +152,8 @@ const MusicPage = () => {
         </section>
       )}
 
-      {/* FILTER & DISCOVERY BAR */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8 mt-6">
+      {/* FILTER & DISCOVERY BAR (Full Browser Width) */}
+      <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 space-y-8 mt-6">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
           <CategoryFilter
             categories={MUSIC_GENRES}

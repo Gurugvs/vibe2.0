@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Star, Gamepad2, Bookmark, ExternalLink } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
+import SafeImage from '../common/SafeImage';
 
 const GameCard = ({ game, onPlayLaunch, className = '' }) => {
   const { isSaved, toggleSave } = useLibrary();
@@ -24,10 +25,10 @@ const GameCard = ({ game, onPlayLaunch, className = '' }) => {
     <div className={`group relative flex-shrink-0 w-52 sm:w-60 rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border border-white/10 hover:border-[#A31C1B]/60 ${className}`}>
       {/* Thumbnail */}
       <Link to={`/games/${game._id}`} className="block relative aspect-video w-full overflow-hidden bg-[#06110C]">
-        <img
+        <SafeImage
           src={game.thumbnail}
           alt={game.title}
-          loading="lazy"
+          type="game"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
 
