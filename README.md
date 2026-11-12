@@ -40,15 +40,22 @@ Every entertainment section features its own exact three-color design system wit
 - Header search bar with live debounced suggestions dropdown.
 - Full results page grouped by Movies, Anime, Music, and Games with filters.
 
-### 5. Full Admin Dashboard (`/admin`)
-- **Overview**: Real database counts, live system health (MongoDB status, memory resident, uptime, Node version), top viewed content, recent audit activity.
-- **User Management**: Search, filter by role, assign roles (`super_admin` protection guard), suspend/reactivate accounts.
-- **Content Management**: Full CRUD for Movies, Anime, Songs, and Games with image URLs, stream URLs, and metadata.
-- **Homepage & Banners**: Manage rotating hero banners and toggle homepage section visibility.
-- **Categories**: Full taxonomy and category management across all 4 entertainment sectors.
-- **Platform Analytics**: Total views, audio plays, and top genre distribution.
-- **Audit Logs**: Immutable log of administrative mutations.
-- **Settings**: Site name, tagline, registration toggle, maintenance mode, and protected API credentials.
+### 5. Dedicated Admin Control Portal (`/admin`)
+- **Strict Visual & Functional Isolation**: Rendered entirely in the Emerald Theme (`#000000` Jet Black, `#6D8F63` Muted Moss Green, `#39FF88` Neon Emerald Green). All consumer navigation docks and consumer audio players are suppressed.
+- **Dedicated In-Portal Authentication**: Direct admin gatekeeper with 1-click Super Admin credentials.
+- **12 Full Platform Controls**:
+  1. **Overview (`/admin`)**: Real-time database telemetry, system hardware metrics (Node uptime, RSS memory, OS arch/platform), top viewed content, recent audit trail.
+  2. **Users & Accounts (`/admin/users`)**: Search, filter by role/status, role mutation (`super_admin` protection guard), account suspension & reactivation.
+  3. **Movies Management (`/admin/movies`)**: Full CRUD for cinema titles, poster/backdrop URLs, streaming sources, duration, maturity ratings, and tags.
+  4. **Anime Management (`/admin/anime`)**: Full CRUD for Japanese anime series, episode management, studio/season metadata, and streaming endpoints.
+  5. **Music Management (`/admin/music`)**: Audio library control, tracks, artists, albums, release dates, and direct audio stream URLs.
+  6. **Games Management (`/admin/games`)**: Interactive games repository, platform categories, instant playable status, and launch URLs.
+  7. **Homepage & Banners (`/admin/homepage`)**: Live hero carousel management and visibility toggles for homepage entertainment sections.
+  8. **Category Taxonomy (`/admin/categories`)**: Universal classification engine across Movies, Anime, Music, and Games with slug generation.
+  9. **Third-Party Sources & APIs (`/admin/sources`)**: Ingestion provider health and API connection toggles (YouTube Data API, TMDB, AniList, RAWG).
+  10. **Platform Analytics (`/admin/analytics`)**: Content distribution, total view counters, audio stream events, and top genres.
+  11. **Roles & Permissions (`/admin/roles`)**: RBAC matrix definition across Super Admin, Content Manager, and Support Agent roles.
+  12. **Audit Logs & System Settings (`/admin/activity`, `/admin/settings`)**: Immutable administrative activity log, site branding, maintenance mode toggle, and API secret key configuration.
 
 ---
 
@@ -69,15 +76,21 @@ Every entertainment section features its own exact three-color design system wit
 
 ---
 
-## ⚡ Quick Start
+## ⚡ Quick Start (Single Launcher)
 
-### Option A: One-Click Windows Launchers (Recommended)
-- **`start-vibe.bat`**: Double-click [start-vibe.bat](file:///d:/Vibe/start-vibe.bat). It verifies Node.js and MongoDB, starts the Backend API in one window, starts the Frontend in another window, and automatically opens [http://localhost:5173](http://localhost:5173) in your default browser.
-- **`run.bat`**: Double-click [run.bat](file:///d:/Vibe/run.bat) to launch both Frontend and Backend concurrently in a single unified terminal window with colored logs.
+### Single Windows Launcher (`run.bat`)
+Double-click [run.bat](file:///d:/Vibe/run.bat). 
+
+This is the **sole batch file** for the entire project. It will automatically:
+1. Verify that **Node.js** is installed.
+2. Check that the local **MongoDB** service is active.
+3. Automatically install missing `node_modules` if needed.
+4. Concurrently run both the **Backend API** (port `5000`) and the **Frontend Client** (port `5173`) in one unified terminal with colored prefixes (`[BACKEND]` in green, `[FRONTEND]` in cyan).
+5. Automatically open the VIBE Web Application in your default browser at [http://localhost:5173](http://localhost:5173).
 
 ---
 
-### Option B: Terminal Commands
+### Manual Terminal Commands (Alternative)
 ```bash
 # 1. Install root, client, and server dependencies
 npm install
@@ -89,14 +102,12 @@ cd ../server
 node scripts/seed.js
 
 # 3. Start development servers
-# Option 3a: Run both concurrently from the root directory
+# Concurrently from root:
 npm run dev
 
-# Option 3b: Or run each server in its own terminal
-# Terminal 1: Backend API (port 5000)
-npm run server
-# Terminal 2: Frontend Client (port 5173)
-npm run client
+# Or independently:
+npm run server    # Backend API on http://localhost:5000
+npm run client    # Frontend on http://localhost:5173
 ```
 
 Visit [http://localhost:5173](http://localhost:5173) to experience VIBE.

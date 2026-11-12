@@ -28,14 +28,19 @@ import RegisterPage from './pages/auth/RegisterPage';
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
 import ResetPasswordPage from './pages/auth/ResetPasswordPage';
 
-// Admin Pages
+// Admin Control Pages (All 12 Platform Sections)
 import AdminLayout from './pages/admin/AdminLayout';
 import AdminOverview from './pages/admin/AdminOverview';
 import AdminUsers from './pages/admin/AdminUsers';
-import AdminContent from './pages/admin/AdminContent';
+import AdminMovies from './pages/admin/AdminMovies';
+import AdminAnime from './pages/admin/AdminAnime';
+import AdminMusic from './pages/admin/AdminMusic';
+import AdminGames from './pages/admin/AdminGames';
 import AdminHomepage from './pages/admin/AdminHomepage';
 import AdminCategories from './pages/admin/AdminCategories';
+import AdminSources from './pages/admin/AdminSources';
 import AdminAnalytics from './pages/admin/AdminAnalytics';
+import AdminRoles from './pages/admin/AdminRoles';
 import AdminActivity from './pages/admin/AdminActivity';
 import AdminSettings from './pages/admin/AdminSettings';
 
@@ -70,16 +75,21 @@ function App() {
                   <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
 
-                  {/* Admin Control Dashboard */}
+                  {/* Admin Control Dashboard (All 12 Platform Control Sections) */}
                   <Route path="/admin" element={<AdminLayout />}>
                     <Route index element={<AdminOverview />} />
                     <Route path="users" element={<AdminUsers />} />
-                    <Route path="content" element={<AdminContent />} />
+                    <Route path="movies" element={<AdminMovies />} />
+                    <Route path="anime" element={<AdminAnime />} />
+                    <Route path="music" element={<AdminMusic />} />
+                    <Route path="games" element={<AdminGames />} />
                     <Route path="homepage" element={<AdminHomepage />} />
                     <Route path="categories" element={<AdminCategories />} />
+                    <Route path="sources" element={<AdminSources />} />
                     <Route path="analytics" element={<AdminAnalytics />} />
-                    <Route path="activity" element={<AdminActivity />} />
+                    <Route path="roles" element={<AdminRoles />} />
                     <Route path="settings" element={<AdminSettings />} />
+                    <Route path="activity" element={<AdminActivity />} />
                   </Route>
 
                   {/* 404 Fallback */}

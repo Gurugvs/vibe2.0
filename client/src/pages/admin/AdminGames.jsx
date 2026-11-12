@@ -1,0 +1,419 @@
+import React, { useState, useEffect } from 'react';
+import { Gamepad2, Plus, Edit, Trash2, Search, ExternalLink, Play } from 'lucide-react';
+import API from '../../services/api';
+import GlassModal from '../../components/common/GlassModal';
+import GlassButton from '../../components/common/GlassButton';
+
+const AdminGames = () => {
+  const [games, setGames] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [search, setSearch] = useState('');
+  const [genreFilter, setGenreFilter] = useState('All');
+  const [loading, setLoading] = useState(true);
+
+  // Modal
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingGame, setEditingGame] = useState(null);
+  const [formData, setFormData] = useState({
+    title: '',
+    description: '',
+    genre: 'Action',
+    platform: 'Web, PC',
+    developer: '',
+    publisher: '',
+    releaseYear: 2024,
+    rating: 9.0,
+    thumbnail: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80',
+    banner: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1920&q=80',
+    launchUrl: '',
+    isEmbedded: true,
+    gameType: 'playable_2048',
+    isPublished: true,
+    featured: false
+  });
+  const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    fetchGames();
+  }, [genreFilter]);
+
+  const fetchGames = async () => {
+    try {
+      setLoading(true);
+      const params = new URLSearchParams();
+      if (genreFilter !== 'All') params.append('genre', genreFilter);
+      if (search) params.append('search', search);
+      params.append('limit', '50');
+
+      const res = await API.get(`/games?${params.toString()}`);
+      if (res.data.success) {
+        setGames(res.data.data);
+        setTotal(res.data.total);
+      }
+    } catch (err) {
+      console.error('[Admin Games Error]', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    fetchGames();
+  };
+
+  const handleOpenAdd = () => {
+    setEditingGame(null);
+    setFormData({
+      title: '',
+      description: '',
+      genre: 'Action',
+      platform: 'Web, PC',
+      developer: 'VIBE Studios',
+      publisher: 'VIBE Media',
+      releaseYear: 2024,
+      rating: 9.0,
+      thumbnail: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80',
+      banner: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1920&q=80',
+      launchUrl: '',
+      isEmbedded: true,
+      gameType: 'playable_2048',
+      isPublished: true,
+      featured: false
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEdit = (game) => {
+    setEditingGame(game);
+    setFormData({
+      ...game,
+      platform: Array.isArray(game.platform) ? game.platform.join(', ') : game.platform
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleTogglePublish = async (game) => {
+    try {
+      await API.put(`/games/${game._id}`, { isPublished: !game.isPublished });
+      fetchGames();
+    } catch (err) {
+      alert('Could not update status');
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Delete this game title?')) return;
+    try {
+      await API.delete(`/games/${id}`);
+      fetchGames();
+    } catch (err) {
+      alert('Delete failed');
+    }
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    setActionLoading(true);
+    try {
+      const payload = {
+        ...formData,
+        platform: typeof formData.platform === 'string'
+          ? formData.platform.split(',').map(s => s.trim()).filter(Boolean)
+          : formData.platform,
+        releaseYear: parseInt(formData.releaseYear) || 2024,
+        rating: parseFloat(formData.rating) || 9.0
+      };
+
+      if (editingGame) {
+        await API.put(`/games/${editingGame._id}`, payload);
+      } else {
+        await API.post('/games', payload);
+      }
+
+      setIsModalOpen(false);
+      fetchGames();
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to save game');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-4 border-b border-[#6D8F63]/25">
+        <div>
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <Gamepad2 className="w-5 h-5 text-[#39FF88]" />
+            <span>Games Management ({total})</span>
+          </h2>
+          <p className="text-xs text-[#6D8F63]">Playable web browser games, official external launchers, and system requirement specs</p>
+        </div>
+
+        <button
+          onClick={handleOpenAdd}
+          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#39FF88] text-black text-xs font-bold shadow-glow-emerald hover:bg-[#52ff97] transition-all"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Game</span>
+        </button>
+      </div>
+
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <form onSubmit={handleSearchSubmit} className="relative sm:w-72">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+          <input
+            type="text"
+            placeholder="Search game title or developer..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-black border border-[#6D8F63]/30 text-xs text-white placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-[#39FF88]"
+          />
+        </form>
+
+        <select
+          value={genreFilter}
+          onChange={(e) => setGenreFilter(e.target.value)}
+          className="px-3 py-1.5 rounded-xl bg-black border border-[#6D8F63]/30 text-xs text-white focus:outline-none"
+        >
+          <option value="All">All Categories</option>
+          <option value="Puzzle">Puzzle</option>
+          <option value="Arcade">Arcade</option>
+          <option value="RPG">RPG</option>
+          <option value="Action">Action</option>
+          <option value="Racing">Racing</option>
+        </select>
+      </div>
+
+      {/* Table */}
+      <div className="rounded-2xl border border-[#6D8F63]/30 overflow-hidden bg-black shadow-xl">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-[#6D8F63]/10 border-b border-[#6D8F63]/20 text-[#39FF88] uppercase tracking-wider font-mono">
+              <tr>
+                <th className="py-3 px-4">Game & Genre</th>
+                <th className="py-3 px-4">Platforms</th>
+                <th className="py-3 px-4">Engine / Launcher</th>
+                <th className="py-3 px-4">Rating & Plays</th>
+                <th className="py-3 px-4">Publish State</th>
+                <th className="py-3 px-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {games.map((g) => (
+                <tr key={g._id} className="hover:bg-white/5 transition-colors">
+                  <td className="py-3 px-4 flex items-center gap-3">
+                    <img
+                      src={g.thumbnail}
+                      alt={g.title}
+                      className="w-12 h-8 object-cover rounded-md bg-white/5 flex-shrink-0"
+                    />
+                    <div>
+                      <p className="font-bold text-white max-w-[200px] truncate">{g.title}</p>
+                      <p className="text-[11px] text-[#39FF88]">{g.genre}</p>
+                    </div>
+                  </td>
+                  <td className="py-3 px-4 text-white/60">
+                    {g.platform?.slice(0, 2).join(', ')}
+                  </td>
+                  <td className="py-3 px-4 font-mono">
+                    {g.isEmbedded ? (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-[#39FF88] text-[10px] font-bold">
+                        Browser Playable ({g.gameType})
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full bg-white/10 text-white/70 text-[10px]">
+                        External Launch
+                      </span>
+                    )}
+                  </td>
+                  <td className="py-3 px-4 font-mono">
+                    <span className="font-bold text-amber-400">{g.rating} ★</span>
+                    <span className="text-white/40 block text-[10px]">{g.plays?.toLocaleString() || 0} plays</span>
+                  </td>
+                  <td className="py-3 px-4">
+                    <button
+                      onClick={() => handleTogglePublish(g)}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold font-mono ${
+                        g.isPublished
+                          ? 'bg-[#39FF88]/20 text-[#39FF88] border border-[#39FF88]/40'
+                          : 'bg-red-500/20 text-red-400 border border-red-500/30'
+                      }`}
+                    >
+                      {g.isPublished ? 'PUBLISHED' : 'DRAFT'}
+                    </button>
+                  </td>
+                  <td className="py-3 px-4 text-right space-x-2">
+                    <button
+                      onClick={() => handleOpenEdit(g)}
+                      className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white"
+                      title="Edit"
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(g._id)}
+                      className="p-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30"
+                      title="Delete"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Modal */}
+      <GlassModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        title={editingGame ? `Edit Game: ${editingGame.title}` : 'Add New Game'}
+      >
+        <form onSubmit={handleSave} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-white/70 mb-1">Game Title</label>
+            <input
+              type="text"
+              required
+              value={formData.title}
+              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-white/70 mb-1">Category / Genre</label>
+              <input
+                type="text"
+                value={formData.genre}
+                onChange={(e) => setFormData({ ...formData, genre: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-white/70 mb-1">Platforms (comma separated)</label>
+              <input
+                type="text"
+                value={formData.platform}
+                onChange={(e) => setFormData({ ...formData, platform: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-white/70 mb-1">Rating</label>
+              <input
+                type="number"
+                step="0.1"
+                value={formData.rating}
+                onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-white/70 mb-1">Thumbnail Cover URL</label>
+              <input
+                type="url"
+                required
+                value={formData.thumbnail}
+                onChange={(e) => setFormData({ ...formData, thumbnail: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-white/70 mb-1">Banner Artwork URL</label>
+              <input
+                type="url"
+                required
+                value={formData.banner}
+                onChange={(e) => setFormData({ ...formData, banner: e.target.value })}
+                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-white/70 mb-1">Execution Mode</label>
+              <select
+                value={formData.isEmbedded ? 'embedded' : 'external'}
+                onChange={(e) => setFormData({ ...formData, isEmbedded: e.target.value === 'embedded' })}
+                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              >
+                <option value="embedded">Browser Playable (Embedded Engine)</option>
+                <option value="external">External Official Launcher</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-white/70 mb-1">
+                {formData.isEmbedded ? 'Select Browser Game Engine' : 'Official Portal Launch URL'}
+              </label>
+              {formData.isEmbedded ? (
+                <select
+                  value={formData.gameType}
+                  onChange={(e) => setFormData({ ...formData, gameType: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                >
+                  <option value="playable_2048">Cyber 2048 (Glass Slide Engine)</option>
+                  <option value="playable_space_shooter">AeroStrike Space Defender (Canvas Combat)</option>
+                </select>
+              ) : (
+                <input
+                  type="url"
+                  placeholder="https://official-game-site.com"
+                  value={formData.launchUrl}
+                  onChange={(e) => setFormData({ ...formData, launchUrl: e.target.value })}
+                  className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                />
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-white/70 mb-1">Description</label>
+            <textarea
+              rows={3}
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+            />
+          </div>
+
+          <div className="flex items-center gap-6 pt-1">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-white">
+              <input
+                type="checkbox"
+                checked={formData.isPublished}
+                onChange={(e) => setFormData({ ...formData, isPublished: e.target.checked })}
+                className="rounded border-[#6D8F63] bg-black text-[#39FF88]"
+              />
+              <span>Published Immediately</span>
+            </label>
+          </div>
+
+          <div className="flex justify-end gap-3 pt-3">
+            <button
+              type="button"
+              onClick={() => setIsModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-white/10 text-xs font-semibold text-white"
+            >
+              Cancel
+            </button>
+            <GlassButton type="submit" loading={actionLoading} size="sm">
+              Save Game
+            </GlassButton>
+          </div>
+        </form>
+      </GlassModal>
+    </div>
+  );
+};
+
+export default AdminGames;

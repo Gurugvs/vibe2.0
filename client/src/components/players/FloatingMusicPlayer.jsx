@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import {
   Play,
   Pause,
@@ -16,6 +17,7 @@ import {
 import { useMusicPlayer } from '../../context/MusicPlayerContext';
 
 const FloatingMusicPlayer = () => {
+  const location = useLocation();
   const {
     currentTrack,
     isPlaying,
@@ -40,6 +42,11 @@ const FloatingMusicPlayer = () => {
 
   const [showQueue, setShowQueue] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
+
+  // Strictly hide consumer music player inside the Admin Dashboard
+  if (location.pathname.startsWith('/admin')) {
+    return null;
+  }
 
   if (!currentTrack) return null;
 
