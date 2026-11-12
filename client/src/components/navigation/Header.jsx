@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { Search, User, Shield, LogOut, Bookmark, Play, X, ChevronDown, Maximize, Minimize } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../themes/ThemeContext';
@@ -16,8 +17,63 @@ const Header = () => {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const [isHeaderHovered, setIsHeaderHovered] = useState(false);
+
   const searchRef = useRef(null);
   const profileRef = useRef(null);
+  const lastScrollY = useRef(0);
+
+  // Auto-close / hide header on scroll down, reveal on scroll up
+  useEffect(() => {
+    if (isAdmin) return;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+
+      // Always show at top of page
+      if (currentScrollY <= 30) {
+        setIsHeaderVisible(true);
+        lastScrollY.current = currentScrollY;
+        return;
+      }
+
+      // Do not auto-close if search suggestions or profile menu is actively open, or header is hovered
+      if (showSuggestions || profileOpen || isHeaderHovered) {
+        setIsHeaderVisible(true);
+        lastScrollY.current = currentScrollY;
+        return;
+      }
+
+      const diff = currentScrollY - lastScrollY.current;
+
+      // Scrolling down: auto-close header with animation
+      if (diff > 12 && currentScrollY > 70) {
+        setIsHeaderVisible(false);
+      }
+      // Scrolling up: reveal header smoothly
+      else if (diff < -12) {
+        setIsHeaderVisible(true);
+      }
+
+      lastScrollY.current = currentScrollY;
+    };
+
+    const handleMouseMove = (e) => {
+      // Auto-reveal when cursor touches top 35px
+      if (e.clientY < 35) {
+        setIsHeaderVisible(true);
+      }
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    window.addEventListener('mousemove', handleMouseMove);
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('mousemove', handleMouseMove);
+    };
+  }, [showSuggestions, profileOpen, isHeaderHovered, isAdmin]);
 
   // Sync fullscreen state
   useEffect(() => {
@@ -95,8 +151,32 @@ const Header = () => {
   }
 
   return (
-    <header className="sticky top-0 inset-x-0 z-40 transition-all duration-300 liquid-glass-subtle backdrop-blur-xl border-b border-white/10">
-      <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 h-16 sm:h-20 flex items-center justify-between gap-4">
+    <>
+      {/* Invisible Top Hover Sensor Zone */}
+      <div
+        className="fixed top-0 inset-x-0 h-3 z-40 pointer-events-auto"
+        onMouseEnter={() => setIsHeaderVisible(true)}
+      />
+
+      <motion.header
+        onMouseEnter={() => setIsHeaderHovered(true)}
+        onMouseLeave={() => setIsHeaderHovered(false)}
+        initial={false}
+        animate={{
+          y: isHeaderVisible ? 0 : -95,
+          opacity: isHeaderVisible ? 1 : 0
+        }}
+        transition={{
+          type: 'spring',
+          stiffness: 380,
+          damping: 32,
+          mass: 0.8
+        }}
+        className={`sticky top-0 inset-x-0 z-40 liquid-glass-subtle backdrop-blur-xl border-b border-white/10 ${
+          !isHeaderVisible ? 'pointer-events-none' : ''
+        }`}
+      >
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 h-16 sm:h-20 flex items-center justify-between gap-4">
         {/* Brand & Section Identity */}
         <div className="flex items-center gap-3">
           <Link to="/" className="flex items-center gap-2 group">
@@ -305,8 +385,9 @@ const Header = () => {
           )}
         </div>
       </div>
-    </header>
-  );
+    </motion.header>
+  </>
+);
 };
 
 export default Header;
