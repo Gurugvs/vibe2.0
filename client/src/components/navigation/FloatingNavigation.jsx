@@ -1,46 +1,86 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Home, Film, Tv, Music, Gamepad2, ChevronUp, Volume2 } from 'lucide-react';
+import {
+  Home,
+  Film,
+  Tv,
+  Music,
+  Gamepad2,
+  MoreHorizontal,
+  User,
+  Bookmark,
+  ListMusic,
+  Clock,
+  Settings,
+  HelpCircle,
+  X,
+  ChevronUp
+} from 'lucide-react';
 import { useTheme } from '../../themes/ThemeContext';
-import { useMusicPlayer } from '../../context/MusicPlayerContext';
 
 const NAV_ITEMS = [
-  { path: '/', label: 'Home', icon: Home, accent: '#FFC900', textColor: '#08090B' },
-  { path: '/movies', label: 'Movies', icon: Film, accent: '#D21319', textColor: '#FFFFFF' },
-  { path: '/anime', label: 'Anime', icon: Tv, accent: '#D41514', textColor: '#FFFFFF' },
-  { path: '/music', label: 'Music', icon: Music, accent: '#E10600', textColor: '#FFFFFF' },
-  { path: '/games', label: 'Games', icon: Gamepad2, accent: '#A31C1B', textColor: '#FFFFFF' },
+  { path: '/', label: 'Home', icon: Home },
+  { path: '/movies', label: 'Movies', icon: Film },
+  { path: '/anime', label: 'Anime', icon: Tv },
+  { path: '/music', label: 'Music', icon: Music },
+  { path: '/games', label: 'Games', icon: Gamepad2 },
+];
+
+const MENU_ITEMS = [
+  { label: 'Profile', icon: User, path: '/profile' },
+  { label: 'My Library', icon: Bookmark, path: '/profile' },
+  { label: 'Playlists', icon: ListMusic, path: '/profile' },
+  { label: 'Watch History', icon: Clock, path: '/profile' },
+  { label: 'Settings', icon: Settings, path: '/profile' },
+  { label: 'Help & Support', icon: HelpCircle, action: 'help' },
 ];
 
 const FloatingNavigation = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { currentTheme } = useTheme();
-  const { currentTrack, isPlaying } = useMusicPlayer();
 
   const [isVisible, setIsVisible] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
   const [hoveredPath, setHoveredPath] = useState(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
 
+  const dockRef = useRef(null);
+  const menuRef = useRef(null);
   const lastScrollY = useRef(0);
   const hideTimeoutRef = useRef(null);
 
-  // If in admin dashboard, suppress consumer dock
+  // Suppress dock if inside admin dashboard
   const isAdmin = location.pathname.startsWith('/admin');
 
+  // Close overflow menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Auto-hide behavior on scroll down, reveal on scroll up
   useEffect(() => {
     if (isAdmin) return;
 
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
 
-      if (isHovered) {
+      // Keep dock visible if hovered or menu is open
+      if (isHovered || menuOpen) {
         setIsVisible(true);
         return;
       }
 
-      // Hide on scroll down past 160px, reveal on scroll up
-      if (currentScrollY > lastScrollY.current && currentScrollY > 160) {
+      // Hide on scroll down past 150px, reveal on scroll up
+      if (currentScrollY > lastScrollY.current && currentScrollY > 150) {
         setIsVisible(false);
       } else {
         setIsVisible(true);
@@ -48,18 +88,18 @@ const FloatingNavigation = () => {
 
       lastScrollY.current = currentScrollY;
 
-      // Inactivity hide after 6 seconds on desktop unless hovered
+      // Inactivity auto-hide after 6 seconds on desktop unless hovered/menu open
       clearTimeout(hideTimeoutRef.current);
       hideTimeoutRef.current = setTimeout(() => {
-        if (!isHovered && window.scrollY > 300) {
+        if (!isHovered && !menuOpen && window.scrollY > 300) {
           setIsVisible(false);
         }
       }, 6000);
     };
 
     const handleMouseMove = (e) => {
-      // Reveal dock when mouse approaches bottom-left edge of screen
-      if (window.innerHeight - e.clientY < 90 && e.clientX < 450) {
+      // Reveal dock when mouse approaches bottom 80px
+      if (window.innerHeight - e.clientY < 80) {
         setIsVisible(true);
       }
     };
@@ -72,53 +112,56 @@ const FloatingNavigation = () => {
       window.removeEventListener('mousemove', handleMouseMove);
       clearTimeout(hideTimeoutRef.current);
     };
-  }, [isHovered, isAdmin]);
+  }, [isHovered, menuOpen, isAdmin]);
 
   if (isAdmin) return null;
 
-  // Determine current active item
-  const activeItem = NAV_ITEMS.find((item) =>
-    item.path === '/'
-      ? location.pathname === '/'
-      : location.pathname.startsWith(item.path)
-  ) || NAV_ITEMS[0];
-
   return (
     <>
-      {/* Invisible Hover Trigger Zone at bottom-left */}
+      {/* Invisible Hover Trigger Zone at bottom center */}
       <div
-        className="fixed bottom-0 left-0 w-80 h-10 z-30 pointer-events-auto"
+        className="fixed bottom-0 inset-x-0 h-8 z-30 pointer-events-auto"
         onMouseEnter={() => setIsVisible(true)}
       />
 
-      {/* DYNAMIC ISLAND NAVIGATION CAPSULE (TIGHT-FITTING OLED BLACK PILL) */}
+      {/* DYNAMIC ISLAND FLOATING NAVIGATION PILL (BOTTOM CENTER) */}
       <AnimatePresence>
         {isVisible && (
           <motion.nav
+            ref={dockRef}
             initial={{ y: 60, opacity: 0, scale: 0.95 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 60, opacity: 0, scale: 0.95 }}
             transition={{
               type: 'spring',
-              stiffness: 400,
+              stiffness: 420,
               damping: 30,
               mass: 0.8
             }}
             onMouseEnter={() => { setIsHovered(true); setIsVisible(true); }}
             onMouseLeave={() => { setIsHovered(false); setHoveredPath(null); }}
-            className="fixed bottom-6 left-4 sm:left-6 md:left-8 z-40 select-none"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 select-none"
           >
-            {/* Dynamic Island Capsule Shell */}
+            {/* Ambient Subtle Glow Halo Behind the Island */}
             <div
+              className="absolute -inset-0.5 rounded-full blur-lg opacity-25 pointer-events-none transition-all duration-500"
+              style={{ backgroundColor: '#FFC900' }}
+            />
+
+            {/* Dynamic Island Black Glass Capsule */}
+            <motion.div
+              layout
               className="
-                relative inline-flex items-center gap-1 sm:gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5
-                bg-[#000000]/95 backdrop-blur-2xl rounded-full
-                border border-white/15 shadow-[0_16px_45px_rgba(0,0,0,0.9)]
+                relative inline-flex items-center gap-1 sm:gap-1.5 md:gap-2
+                px-2.5 py-2 sm:px-3.5 sm:py-2.5
+                bg-[#000000]/92 backdrop-blur-2xl rounded-full
+                border border-white/12 shadow-[0_16px_45px_rgba(0,0,0,0.85)]
               "
               style={{
-                boxShadow: `0 16px 45px rgba(0, 0, 0, 0.9), 0 0 15px -3px ${activeItem.accent}40, inset 0 1px 1px rgba(255, 255, 255, 0.15)`
+                boxShadow: '0 16px 45px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.15)'
               }}
             >
+              {/* NAVIGATION ITEMS */}
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 const isActive = item.path === '/'
@@ -130,27 +173,23 @@ const FloatingNavigation = () => {
                     key={item.path}
                     to={item.path}
                     onMouseEnter={() => setHoveredPath(item.path)}
-                    className="relative flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold select-none group"
+                    className="relative flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold select-none group"
                   >
-                    {/* Dynamic Island Active Glowing Pill (Liquid Spring) */}
+                    {/* Active Yellow Capsule with Rounded Corners (Framer Motion Spring) */}
                     {isActive && (
                       <motion.div
                         layoutId="dynamicIslandActivePill"
                         transition={{
                           type: 'spring',
-                          stiffness: 420,
+                          stiffness: 440,
                           damping: 32,
                           mass: 0.8
                         }}
-                        className="absolute inset-0 rounded-full"
-                        style={{
-                          backgroundColor: item.accent,
-                          boxShadow: `0 0 16px 2px ${item.accent}90, inset 0 1px 1px rgba(255, 255, 255, 0.45)`
-                        }}
+                        className="absolute inset-0 rounded-full bg-[#FFC900] shadow-[0_0_16px_rgba(255,201,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.4)]"
                       />
                     )}
 
-                    {/* Hover Pill Follower */}
+                    {/* Inactive Hover Indicator */}
                     {hoveredPath === item.path && !isActive && (
                       <motion.div
                         layoutId="dynamicIslandHoverPill"
@@ -163,29 +202,35 @@ const FloatingNavigation = () => {
                       />
                     )}
 
-                    {/* Icon */}
-                    <Icon
-                      className="w-4 h-4 sm:w-4.5 sm:h-4.5 relative z-10 transition-transform duration-200 group-hover:scale-110"
-                      style={{
-                        color: isActive
-                          ? item.textColor
-                          : hoveredPath === item.path
-                          ? '#FFFFFF'
-                          : 'rgba(255, 255, 255, 0.7)'
-                      }}
-                    />
+                    {/* Icon with Tactile Micro-Scale */}
+                    <motion.div
+                      whileHover={{ scale: 1.15 }}
+                      whileTap={{ scale: 0.92 }}
+                      className="relative z-10 flex items-center justify-center"
+                    >
+                      <Icon
+                        className="w-4 h-4 sm:w-4.5 sm:h-4.5 transition-colors duration-200"
+                        style={{
+                          color: isActive
+                            ? '#08090B'
+                            : hoveredPath === item.path
+                            ? '#FFFFFF'
+                            : 'rgba(255, 255, 255, 0.75)'
+                        }}
+                      />
+                    </motion.div>
 
-                    {/* Label */}
+                    {/* Small Text Label */}
                     <span
                       className={`relative z-10 text-xs sm:text-sm transition-colors duration-200 ${
-                        isActive ? 'font-bold' : 'font-medium'
+                        isActive ? 'font-black text-[#08090B]' : 'font-medium text-white/75 group-hover:text-white hidden xs:inline sm:inline'
                       }`}
                       style={{
                         color: isActive
-                          ? item.textColor
+                          ? '#08090B'
                           : hoveredPath === item.path
                           ? '#FFFFFF'
-                          : 'rgba(255, 255, 255, 0.7)'
+                          : 'rgba(255, 255, 255, 0.75)'
                       }}
                     >
                       {item.label}
@@ -194,18 +239,80 @@ const FloatingNavigation = () => {
                 );
               })}
 
-              {/* Dynamic Island Live Music Activity Equalizer (Visible when audio is playing) */}
-              {currentTrack && isPlaying && (
-                <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 ml-0.5">
-                  <Volume2 className="w-3.5 h-3.5 text-[#E10600] animate-pulse" />
-                  <div className="flex items-center gap-0.5">
-                    <span className="w-0.5 h-2.5 bg-[#E10600] animate-eq-1 rounded-full" />
-                    <span className="w-0.5 h-3.5 bg-[#E10600] animate-eq-2 rounded-full" />
-                    <span className="w-0.5 h-2 bg-[#E10600] animate-eq-3 rounded-full" />
-                  </div>
-                </div>
-              )}
-            </div>
+              {/* THREE-DOT OVERFLOW MENU BUTTON (⋯) AT RIGHT END */}
+              <div ref={menuRef} className="relative flex items-center pl-0.5 sm:pl-1 border-l border-white/10">
+                <motion.button
+                  whileHover={{ scale: 1.12 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => setMenuOpen(!menuOpen)}
+                  className={`
+                    p-2 sm:p-2.5 rounded-full flex items-center justify-center transition-all duration-200
+                    ${menuOpen ? 'bg-white/20 text-[#FFC900]' : 'text-white/75 hover:text-white hover:bg-white/10'}
+                  `}
+                  title="More Options"
+                  aria-label="More Navigation Options"
+                >
+                  <MoreHorizontal className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
+                </motion.button>
+
+                {/* FLOATING GLASSMORPHISM DROPDOWN MENU (OPENS ABOVE THE PILL) */}
+                <AnimatePresence>
+                  {menuOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.88, y: 12 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.88, y: 12 }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 420,
+                        damping: 28,
+                        mass: 0.7
+                      }}
+                      style={{ transformOrigin: 'bottom right' }}
+                      className="
+                        absolute bottom-full mb-3 right-0
+                        w-52 sm:w-56 p-1.5 sm:p-2
+                        bg-[#000000]/95 backdrop-blur-3xl rounded-2xl
+                        border border-white/15
+                        shadow-[0_20px_50px_rgba(0,0,0,0.95)] z-50
+                      "
+                    >
+                      <div className="text-[10px] font-bold tracking-wider text-white/40 uppercase px-3 py-1.5 border-b border-white/10 mb-1">
+                        Navigation Menu
+                      </div>
+
+                      <div className="space-y-0.5">
+                        {MENU_ITEMS.map((menuItem) => {
+                          const MenuIcon = menuItem.icon;
+
+                          return (
+                            <button
+                              key={menuItem.label}
+                              onClick={() => {
+                                setMenuOpen(false);
+                                if (menuItem.action === 'help') {
+                                  setHelpOpen(true);
+                                } else if (menuItem.path) {
+                                  navigate(menuItem.path);
+                                }
+                              }}
+                              className="
+                                w-full flex items-center gap-3 px-3 py-2 rounded-xl
+                                text-xs sm:text-sm font-medium text-white/80 hover:text-white
+                                hover:bg-white/10 active:scale-95 transition-all text-left group
+                              "
+                            >
+                              <MenuIcon className="w-4 h-4 text-white/60 group-hover:text-[#FFC900] transition-colors" />
+                              <span>{menuItem.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </motion.div>
           </motion.nav>
         )}
       </AnimatePresence>
@@ -220,12 +327,64 @@ const FloatingNavigation = () => {
             whileHover={{ scale: 1.1 }}
             whileTap={{ scale: 0.9 }}
             onClick={() => setIsVisible(true)}
-            className="fixed bottom-4 left-4 sm:left-6 z-40 p-3 rounded-full bg-black/90 text-white/90 hover:text-white sm:hidden shadow-2xl border border-white/20"
-            style={{ borderColor: activeItem.accent }}
-            aria-label="Reveal Navigation Dock"
+            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 p-3 rounded-full bg-black/95 text-[#FFC900] hover:text-white shadow-2xl border border-white/20"
+            aria-label="Reveal Navigation Pill"
           >
             <ChevronUp className="w-5 h-5" />
           </motion.button>
+        )}
+      </AnimatePresence>
+
+      {/* HELP & SUPPORT FLOATING MODAL */}
+      <AnimatePresence>
+        {helpOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+            <div className="fixed inset-0" onClick={() => setHelpOpen(false)} />
+            <motion.div
+              initial={{ scale: 0.92, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.92, opacity: 0, y: 20 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 28 }}
+              className="relative w-full max-w-md bg-[#000000]/95 backdrop-blur-3xl rounded-3xl p-6 border border-white/15 shadow-2xl z-10 space-y-4"
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-white/10">
+                <div className="flex items-center gap-2">
+                  <HelpCircle className="w-5 h-5 text-[#FFC900]" />
+                  <h3 className="text-base font-bold text-white">Help & Support</h3>
+                </div>
+                <button
+                  onClick={() => setHelpOpen(false)}
+                  className="p-1 rounded-lg text-white/50 hover:text-white hover:bg-white/10"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs sm:text-sm text-white/70 leading-relaxed">
+                <p>
+                  Welcome to <strong className="text-white">VIBE</strong> — One platform. Every vibe.
+                </p>
+                <div className="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-1.5">
+                  <p className="font-bold text-white">Quick Keyboard Shortcuts:</p>
+                  <ul className="list-disc pl-4 space-y-1 text-white/60">
+                    <li><kbd className="px-1.5 py-0.5 rounded bg-black border border-white/20 text-white font-mono text-[10px]">F11</kbd> — Enter / Exit Fullscreen</li>
+                    <li><kbd className="px-1.5 py-0.5 rounded bg-black border border-white/20 text-white font-mono text-[10px]">Space</kbd> — Play / Pause active media</li>
+                    <li>Scroll down to auto-close bars, scroll up to reveal</li>
+                  </ul>
+                </div>
+                <p className="text-[11px] text-white/40">
+                  For support inquiries or administrator access, contact admin@vibe.io.
+                </p>
+              </div>
+
+              <button
+                onClick={() => setHelpOpen(false)}
+                className="w-full py-2.5 rounded-xl bg-[#FFC900] text-[#08090B] font-bold text-xs hover:bg-[#ffd429] transition-all"
+              >
+                Close
+              </button>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </>
