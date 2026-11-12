@@ -159,32 +159,3 @@ body {
 .animate-eq-2 { animation: eqBounce 0.6s ease-in-out infinite 0.2s; }
 .animate-eq-3 { animation: eqBounce 1.0s ease-in-out infinite 0.4s; }
 .animate-eq-4 { animation: eqBounce 0.7s ease-in-out infinite 0.1s; }
-
-/* Floating dock ambient levitation & glow animations */
-@keyframes dockFloat {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
-}
-
-.animate-dock-float {
-  animation: dockFloat 4s ease-in-out infinite;
-}
-
-@keyframes dockGlowPulse {
-  0%, 100% {
-    opacity: 0.25;
-    filter: blur(14px);
-  }
-  50% {
-    opacity: 0.65;
-    filter: blur(22px);
-  }
-}
-
-.animate-dock-glow {
-  animation: dockGlowPulse 3s ease-in-out infinite;
-}
