@@ -238,8 +238,13 @@ const FloatingNavigation = () => {
                       <NavLink
                         key={item.path}
                         to={item.path}
+                        title={item.label}
                         onMouseEnter={() => setHoveredPath(item.path)}
-                        className="relative flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold select-none group"
+                        className={`
+                          relative flex items-center justify-center rounded-full select-none group
+                          transition-all duration-300
+                          ${isHovered ? 'gap-1.5 px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold' : 'w-8 h-8 sm:w-9 sm:h-9 p-0'}
+                        `}
                       >
                         {/* Active Capsule with Smooth Spring Glide */}
                         {isActive && (
@@ -275,10 +280,10 @@ const FloatingNavigation = () => {
 
                         {/* Minimal Icon with Scale */}
                         <motion.div
-                          whileHover={{ scale: 1.1 }}
+                          whileHover={{ scale: 1.15 }}
                           whileTap={{ scale: 0.92 }}
                           transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-                          className="relative z-10 flex items-center justify-center"
+                          className="relative z-10 flex items-center justify-center flex-shrink-0"
                         >
                           <Icon
                             className="w-4 h-4 transition-colors duration-200"
@@ -292,23 +297,31 @@ const FloatingNavigation = () => {
                           />
                         </motion.div>
 
-                        {/* Small Text Label (Responsive) */}
-                        <span
-                          className={`relative z-10 text-xs sm:text-sm transition-colors duration-200 ${
-                            isActive
-                              ? 'font-black text-[#08090B] inline'
-                              : 'font-medium text-white/75 group-hover:text-white hidden md:inline'
-                          }`}
-                          style={{
-                            color: isActive
-                              ? '#08090B'
-                              : hoveredPath === item.path
-                              ? '#FFFFFF'
-                              : 'rgba(255, 255, 255, 0.75)'
-                          }}
-                        >
-                          {item.label}
-                        </span>
+                        {/* Text Label: Hidden initially (icon only), expands when mouse moves in */}
+                        <AnimatePresence>
+                          {isHovered && (
+                            <motion.span
+                              initial={{ opacity: 0, width: 0, x: -6 }}
+                              animate={{ opacity: 1, width: 'auto', x: 0 }}
+                              exit={{ opacity: 0, width: 0, x: -6 }}
+                              transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                              className={`relative z-10 text-xs sm:text-sm whitespace-nowrap overflow-hidden ${
+                                isActive
+                                  ? 'font-black text-[#08090B]'
+                                  : 'font-semibold text-white/75 group-hover:text-white'
+                              }`}
+                              style={{
+                                color: isActive
+                                  ? '#08090B'
+                                  : hoveredPath === item.path
+                                  ? '#FFFFFF'
+                                  : 'rgba(255, 255, 255, 0.75)'
+                              }}
+                            >
+                              {item.label}
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
                       </NavLink>
                     );
                   })}
@@ -322,16 +335,16 @@ const FloatingNavigation = () => {
                         animate={{ opacity: 1, scale: 1, x: 0, width: 'auto' }}
                         exit={{ opacity: 0, scale: 0.85, x: 15, width: 0 }}
                         transition={{ type: 'spring', stiffness: 340, damping: 28 }}
-                        className="flex items-center gap-1.5 sm:gap-2 pl-1 pr-1.5 flex-shrink-0 overflow-hidden"
+                        className="flex items-center gap-1.5 sm:gap-2 pl-1 pr-1 flex-shrink-0 overflow-hidden"
                       >
                         {/* Seamless Glass Divider */}
-                        <div className="w-px h-6 bg-white/20 mx-1 flex-shrink-0" />
+                        <div className="w-px h-6 bg-white/20 mx-0.5 sm:mx-1 flex-shrink-0" />
 
                         {/* Mini Album Cover with Equalizer Pulse */}
                         <div
                           onClick={() => setMusicExpanded(!musicExpanded)}
                           className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden flex-shrink-0 bg-neutral-900 border border-white/20 cursor-pointer shadow-md group"
-                          title="Click to expand music player"
+                          title={`Now Playing: ${currentTrack.title} — ${currentTrack.artist} (Click to expand)`}
                         >
                           <img
                             src={currentTrack.coverUrl}
@@ -347,59 +360,72 @@ const FloatingNavigation = () => {
                           )}
                         </div>
 
-                        {/* Track Title & Artist (Click to expand) */}
-                        <div
-                          onClick={() => setMusicExpanded(!musicExpanded)}
-                          className="min-w-0 max-w-[80px] xs:max-w-[110px] sm:max-w-[140px] cursor-pointer text-left select-none"
-                          title="Click to view full player controls"
-                        >
-                          <p className="text-xs font-bold text-white truncate hover:text-[#A855F7] transition-colors leading-tight">
-                            {currentTrack.title}
-                          </p>
-                          <div className="flex items-center gap-1 mt-0.5">
-                            <p className="text-[10px] text-white/50 truncate">
-                              {currentTrack.artist}
-                            </p>
-                            {isYouTube && (
-                              <span className="px-1 py-0.2 rounded text-[8px] font-bold font-mono bg-red-600/30 text-red-400 border border-red-500/30 flex-shrink-0">
-                                YT
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                        {/* Track Details & Quick Controls only expand when mouse moves in (isHovered) */}
+                        <AnimatePresence>
+                          {isHovered && (
+                            <motion.div
+                              initial={{ opacity: 0, width: 0 }}
+                              animate={{ opacity: 1, width: 'auto' }}
+                              exit={{ opacity: 0, width: 0 }}
+                              transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                              className="flex items-center gap-1.5 overflow-hidden"
+                            >
+                              {/* Track Title & Artist (Click to expand) */}
+                              <div
+                                onClick={() => setMusicExpanded(!musicExpanded)}
+                                className="min-w-0 max-w-[80px] xs:max-w-[110px] sm:max-w-[140px] cursor-pointer text-left select-none"
+                                title="Click to view full player controls"
+                              >
+                                <p className="text-xs font-bold text-white truncate hover:text-[#A855F7] transition-colors leading-tight">
+                                  {currentTrack.title}
+                                </p>
+                                <div className="flex items-center gap-1 mt-0.5">
+                                  <p className="text-[10px] text-white/50 truncate">
+                                    {currentTrack.artist}
+                                  </p>
+                                  {isYouTube && (
+                                    <span className="px-1 py-0.2 rounded text-[8px] font-bold font-mono bg-red-600/30 text-red-400 border border-red-500/30 flex-shrink-0">
+                                      YT
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
 
-                        {/* Quick Compact Controls */}
-                        <div className="flex items-center gap-1">
-                          <motion.button
-                            whileTap={{ scale: 0.88 }}
-                            onClick={togglePlay}
-                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-black hover:bg-neutral-200 flex items-center justify-center transition-transform shadow-md"
-                            aria-label={isPlaying ? 'Pause' : 'Play'}
-                          >
-                            {isPlaying ? (
-                              <Pause className="w-3.5 h-3.5 fill-current" />
-                            ) : (
-                              <Play className="w-3.5 h-3.5 ml-0.5 fill-current" />
-                            )}
-                          </motion.button>
+                              {/* Quick Compact Controls */}
+                              <div className="flex items-center gap-1">
+                                <motion.button
+                                  whileTap={{ scale: 0.88 }}
+                                  onClick={togglePlay}
+                                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-black hover:bg-neutral-200 flex items-center justify-center transition-transform shadow-md"
+                                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                                >
+                                  {isPlaying ? (
+                                    <Pause className="w-3.5 h-3.5 fill-current" />
+                                  ) : (
+                                    <Play className="w-3.5 h-3.5 ml-0.5 fill-current" />
+                                  )}
+                                </motion.button>
 
-                          <motion.button
-                            whileTap={{ scale: 0.88 }}
-                            onClick={handleNext}
-                            className="p-1 text-white/60 hover:text-white transition-colors hidden xs:block sm:block"
-                            title="Next Track"
-                          >
-                            <SkipForward className="w-3.5 h-3.5 fill-current" />
-                          </motion.button>
+                                <motion.button
+                                  whileTap={{ scale: 0.88 }}
+                                  onClick={handleNext}
+                                  className="p-1 text-white/60 hover:text-white transition-colors hidden xs:block sm:block"
+                                  title="Next Track"
+                                >
+                                  <SkipForward className="w-3.5 h-3.5 fill-current" />
+                                </motion.button>
 
-                          <button
-                            onClick={() => setMusicExpanded(!musicExpanded)}
-                            className="p-1 text-white/50 hover:text-white transition-colors"
-                            title={musicExpanded ? 'Collapse Player' : 'Expand Player Controls'}
-                          >
-                            <ChevronUp className={`w-3.5 h-3.5 transition-transform duration-300 ${musicExpanded ? 'rotate-180 text-[#A855F7]' : ''}`} />
-                          </button>
-                        </div>
+                                <button
+                                  onClick={() => setMusicExpanded(!musicExpanded)}
+                                  className="p-1 text-white/50 hover:text-white transition-colors"
+                                  title={musicExpanded ? 'Collapse Player' : 'Expand Player Controls'}
+                                >
+                                  <ChevronUp className={`w-3.5 h-3.5 transition-transform duration-300 ${musicExpanded ? 'rotate-180 text-[#A855F7]' : ''}`} />
+                                </button>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </motion.div>
                     )}
                   </AnimatePresence>
