@@ -125,42 +125,62 @@ const FloatingNavigation = () => {
       />
 
       {/* DYNAMIC ISLAND FLOATING NAVIGATION PILL (BOTTOM CENTER) */}
-      <AnimatePresence>
-        {isVisible && (
-          <motion.nav
-            ref={dockRef}
-            initial={{ y: 60, opacity: 0, scale: 0.95 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 60, opacity: 0, scale: 0.95 }}
-            transition={{
-              type: 'spring',
-              stiffness: 420,
-              damping: 30,
-              mass: 0.8
-            }}
-            onMouseEnter={() => { setIsHovered(true); setIsVisible(true); }}
-            onMouseLeave={() => { setIsHovered(false); setHoveredPath(null); }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 select-none"
-          >
-            {/* Ambient Subtle Glow Halo Behind the Island */}
-            <div
-              className="absolute -inset-0.5 rounded-full blur-lg opacity-25 pointer-events-none transition-all duration-500"
-              style={{ backgroundColor: '#FFC900' }}
-            />
-
-            {/* Dynamic Island Black Glass Capsule */}
-            <motion.div
-              layout
-              className="
-                relative inline-flex items-center gap-1 sm:gap-1.5 md:gap-2
-                px-2.5 py-2 sm:px-3.5 sm:py-2.5
-                bg-[#000000]/92 backdrop-blur-2xl rounded-full
-                shadow-[0_16px_45px_rgba(0,0,0,0.85)]
-              "
-              style={{
-                boxShadow: '0 16px 45px rgba(0, 0, 0, 0.85)'
+      <div className="fixed bottom-6 inset-x-0 flex justify-center items-center pointer-events-none z-40 px-4">
+        <AnimatePresence>
+          {isVisible && (
+            <motion.nav
+              ref={dockRef}
+              initial={{ y: 70, opacity: 0, scale: 0.92 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 70, opacity: 0, scale: 0.92 }}
+              transition={{
+                type: 'spring',
+                stiffness: 400,
+                damping: 28,
+                mass: 0.7
               }}
+              onMouseEnter={() => { setIsHovered(true); setIsVisible(true); }}
+              onMouseLeave={() => { setIsHovered(false); setHoveredPath(null); }}
+              className="relative pointer-events-auto select-none"
             >
+              {/* Ambient Pulsing Glow Halo Behind the Island */}
+              <motion.div
+                animate={{
+                  scale: isHovered ? [1, 1.08, 1] : [1, 1.03, 1],
+                  opacity: isHovered ? [0.35, 0.5, 0.35] : [0.18, 0.28, 0.18]
+                }}
+                transition={{
+                  repeat: Infinity,
+                  duration: 3.5,
+                  ease: 'easeInOut'
+                }}
+                className="absolute -inset-1 rounded-full blur-xl pointer-events-none transition-colors duration-500"
+                style={{ backgroundColor: '#FFC900' }}
+              />
+
+              {/* Dynamic Island Black Glass Capsule */}
+              <motion.div
+                layout
+                whileHover={{ scale: 1.025 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 420,
+                  damping: 26,
+                  mass: 0.6
+                }}
+                className="
+                  relative inline-flex items-center justify-center gap-1 sm:gap-1.5 md:gap-2
+                  px-3 py-2 sm:px-4 sm:py-2.5
+                  bg-[#000000]/92 backdrop-blur-3xl rounded-full
+                  shadow-[0_20px_50px_rgba(0,0,0,0.85)]
+                "
+                style={{
+                  boxShadow: '0 20px 50px rgba(0, 0, 0, 0.85)'
+                }}
+              >
+                {/* Centered Navigation Tabs */}
+                <div className="flex items-center justify-center gap-1 sm:gap-1.5 md:gap-2">
               {/* NAVIGATION ITEMS */}
               {NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
@@ -202,10 +222,12 @@ const FloatingNavigation = () => {
                       />
                     )}
 
-                    {/* Icon with Tactile Micro-Scale */}
+                    {/* Icon with Tactile Micro-Scale & Dynamic Bounce */}
                     <motion.div
+                      animate={isActive ? { scale: [1, 1.2, 1], y: [0, -1, 0] } : { scale: 1, y: 0 }}
+                      transition={{ duration: 0.35, ease: 'easeOut' }}
                       whileHover={{ scale: 1.15 }}
-                      whileTap={{ scale: 0.92 }}
+                      whileTap={{ scale: 0.88 }}
                       className="relative z-10 flex items-center justify-center"
                     >
                       <Icon
@@ -221,7 +243,8 @@ const FloatingNavigation = () => {
                     </motion.div>
 
                     {/* Small Text Label */}
-                    <span
+                    <motion.span
+                      layout
                       className={`relative z-10 text-xs sm:text-sm transition-colors duration-200 ${
                         isActive ? 'font-black text-[#08090B]' : 'font-medium text-white/75 group-hover:text-white hidden xs:inline sm:inline'
                       }`}
@@ -234,48 +257,55 @@ const FloatingNavigation = () => {
                       }}
                     >
                       {item.label}
-                    </span>
+                    </motion.span>
                   </NavLink>
                 );
               })}
+            </div>
 
-              {/* THREE-DOT OVERFLOW MENU BUTTON (⋯) AT RIGHT END */}
-              <div ref={menuRef} className="relative flex items-center pl-0.5 sm:pl-1">
-                <motion.button
-                  whileHover={{ scale: 1.12 }}
-                  whileTap={{ scale: 0.9 }}
-                  onClick={() => setMenuOpen(!menuOpen)}
-                  className={`
-                    p-2 sm:p-2.5 rounded-full flex items-center justify-center transition-all duration-200
-                    ${menuOpen ? 'bg-white/20 text-[#FFC900]' : 'text-white/75 hover:text-white hover:bg-white/10'}
-                  `}
-                  title="More Options"
-                  aria-label="More Navigation Options"
+            {/* THREE-DOT OVERFLOW MENU BUTTON (⋯) AT RIGHT END */}
+            <div ref={menuRef} className="relative flex items-center pl-1 sm:pl-1.5">
+              <motion.button
+                whileHover={{ scale: 1.15 }}
+                whileTap={{ scale: 0.88 }}
+                onClick={() => setMenuOpen(!menuOpen)}
+                className={`
+                  p-2 sm:p-2.5 rounded-full flex items-center justify-center transition-all duration-200
+                  ${menuOpen ? 'bg-white/20 text-[#FFC900]' : 'text-white/75 hover:text-white hover:bg-white/10'}
+                `}
+                title="More Options"
+                aria-label="More Navigation Options"
+              >
+                <motion.div
+                  animate={{ rotate: menuOpen ? 90 : 0 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                  className="flex items-center justify-center"
                 >
                   <MoreHorizontal className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                </motion.button>
+                </motion.div>
+              </motion.button>
 
-                {/* FLOATING GLASSMORPHISM DROPDOWN MENU (OPENS ABOVE THE PILL) */}
-                <AnimatePresence>
-                  {menuOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, scale: 0.88, y: 12 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.88, y: 12 }}
-                      transition={{
-                        type: 'spring',
-                        stiffness: 420,
-                        damping: 28,
-                        mass: 0.7
-                      }}
-                      style={{ transformOrigin: 'bottom right' }}
-                      className="
-                        absolute bottom-full mb-3 right-0
-                        w-52 sm:w-56 p-1.5 sm:p-2
-                        bg-[#000000]/95 backdrop-blur-3xl rounded-2xl
-                        border border-white/15
-                        shadow-[0_20px_50px_rgba(0,0,0,0.95)] z-50
-                      "
+              {/* FLOATING GLASSMORPHISM DROPDOWN MENU (OPENS ABOVE THE PILL) */}
+              <AnimatePresence>
+                {menuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.85, y: 15 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.85, y: 15 }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 420,
+                      damping: 26,
+                      mass: 0.6
+                    }}
+                    style={{ transformOrigin: 'bottom right' }}
+                    className="
+                      absolute bottom-full mb-3 right-0
+                      w-52 sm:w-56 p-1.5 sm:p-2
+                      bg-[#000000]/95 backdrop-blur-3xl rounded-2xl
+                      border border-white/15
+                      shadow-[0_20px_50px_rgba(0,0,0,0.95)] z-50
+                    "
                     >
                       <div className="text-[10px] font-bold tracking-wider text-white/40 uppercase px-3 py-1.5 border-b border-white/10 mb-1">
                         Navigation Menu
@@ -316,24 +346,27 @@ const FloatingNavigation = () => {
           </motion.nav>
         )}
       </AnimatePresence>
+    </div>
 
       {/* Floating reveal button when hidden on mobile */}
-      <AnimatePresence>
-        {!isVisible && (
-          <motion.button
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0, opacity: 0 }}
-            whileHover={{ scale: 1.1 }}
-            whileTap={{ scale: 0.9 }}
-            onClick={() => setIsVisible(true)}
-            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 p-3 rounded-full bg-black/95 text-[#FFC900] hover:text-white shadow-2xl border border-white/20"
-            aria-label="Reveal Navigation Pill"
-          >
-            <ChevronUp className="w-5 h-5" />
-          </motion.button>
-        )}
-      </AnimatePresence>
+      <div className="fixed bottom-4 inset-x-0 flex justify-center pointer-events-none z-40">
+        <AnimatePresence>
+          {!isVisible && (
+            <motion.button
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0, opacity: 0 }}
+              whileHover={{ scale: 1.1 }}
+              whileTap={{ scale: 0.9 }}
+              onClick={() => setIsVisible(true)}
+              className="pointer-events-auto p-3 rounded-full bg-black/95 text-[#FFC900] hover:text-white shadow-2xl border border-white/20"
+              aria-label="Reveal Navigation Pill"
+            >
+              <ChevronUp className="w-5 h-5" />
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* HELP & SUPPORT FLOATING MODAL */}
       <AnimatePresence>

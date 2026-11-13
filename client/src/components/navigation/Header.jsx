@@ -204,25 +204,26 @@ const Header = () => {
       />
 
       {/* TOP DYNAMIC ISLAND CAPSULE HEADER */}
-      <motion.header
-        onMouseEnter={() => setIsHeaderHovered(true)}
-        onMouseLeave={() => setIsHeaderHovered(false)}
-        initial={false}
-        animate={{
-          y: isHeaderVisible ? 0 : -90,
-          opacity: isHeaderVisible ? 1 : 0,
-          scale: isScrolled ? 0.98 : 1
-        }}
-        transition={{
-          type: 'spring',
-          stiffness: 420,
-          damping: 32,
-          mass: 0.8
-        }}
-        className={`fixed top-3 sm:top-4 left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-5xl select-none ${
-          !isHeaderVisible ? 'pointer-events-none' : ''
-        }`}
-      >
+      <div className="fixed top-3 sm:top-4 inset-x-0 flex justify-center z-50 pointer-events-none px-3">
+        <motion.header
+          onMouseEnter={() => setIsHeaderHovered(true)}
+          onMouseLeave={() => setIsHeaderHovered(false)}
+          initial={false}
+          animate={{
+            y: isHeaderVisible ? 0 : -90,
+            opacity: isHeaderVisible ? 1 : 0,
+            scale: isScrolled ? 0.98 : 1
+          }}
+          transition={{
+            type: 'spring',
+            stiffness: 420,
+            damping: 32,
+            mass: 0.8
+          }}
+          className={`pointer-events-auto relative w-full max-w-5xl select-none ${
+            !isHeaderVisible ? 'pointer-events-none' : ''
+          }`}
+        >
         {/* Dynamic Island Ambient Halo Glow */}
         <div
           className="absolute -inset-0.5 rounded-full blur-xl opacity-35 pointer-events-none transition-all duration-500"
@@ -410,7 +411,8 @@ const Header = () => {
           </div>
         </div>
       </motion.header>
-    </>
+    </div>
+  </>
   );
 };
 
