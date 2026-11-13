@@ -77,14 +77,14 @@ const MusicPage = () => {
 
   return (
     <div className="min-h-screen pb-36 w-full">
-      {/* MUSIC HERO SECTION (Charcoal Grey & Signal Red #E10600) */}
+      {/* MUSIC HERO SECTION (Deep Violet & Purple #A855F7) */}
       {topSong && (
-        <section className="relative w-full h-[54vh] sm:h-[62vh] min-h-[440px] max-h-[640px] overflow-hidden flex items-center bg-[#2A2A2A]">
+        <section className="relative w-full h-[54vh] sm:h-[62vh] min-h-[440px] max-h-[640px] overflow-hidden flex items-center bg-[#0E0B14]">
           {/* Ambient Glowing Fallback */}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#2A2A2A] via-[#1c1212] to-[#2A2A2A] overflow-hidden">
-            <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-30 bg-[#E10600] -top-32 -left-20" />
-            <div className="absolute w-[500px] h-[500px] rounded-full blur-3xl opacity-20 bg-[#E10600] -bottom-32 right-10" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(225,6,0,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#0E0B14] via-[#1a0f28] to-[#0E0B14] overflow-hidden">
+            <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-30 bg-[#A855F7] -top-32 -left-20" />
+            <div className="absolute w-[500px] h-[500px] rounded-full blur-3xl opacity-20 bg-[#A855F7] -bottom-32 right-10" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
           </div>
 
           {topSong.coverUrl && (
@@ -95,7 +95,7 @@ const MusicPage = () => {
               className="absolute inset-0 w-full h-full object-cover object-center blur-md opacity-25 scale-105"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#2A2A2A] via-[#2A2A2A]/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0E0B14] via-[#0E0B14]/80 to-transparent" />
 
           <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 flex flex-col justify-center pt-6 pb-4 z-10">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
@@ -109,7 +109,7 @@ const MusicPage = () => {
               </div>
 
               <div className="space-y-3 max-w-xl">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#E10600]/40 text-[#E10600] text-xs font-bold tracking-wider uppercase shadow-glow-signal">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#A855F7]/40 text-[#A855F7] text-xs font-bold tracking-wider uppercase">
                   <Radio className="w-3.5 h-3.5" />
                   <span>SPOTLIGHT STREAM</span>
                 </div>
@@ -118,7 +118,7 @@ const MusicPage = () => {
                   {topSong.title}
                 </h1>
 
-                <p className="text-base sm:text-lg font-bold text-[#C0C0C0]">
+                <p className="text-base sm:text-lg font-bold text-white/70">
                   {topSong.artist} • <span className="font-normal text-white/50">{topSong.album}</span>
                 </p>
 
@@ -131,7 +131,7 @@ const MusicPage = () => {
                         playTrack(topSong, songs);
                       }
                     }}
-                    className="px-6 py-3 rounded-2xl bg-[#E10600] hover:bg-[#f5140e] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 shadow-glow-signal transition-all active:scale-95"
+                    className="px-6 py-3 rounded-2xl bg-[#A855F7] hover:bg-[#B96DF8] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 shadow-lg transition-all active:scale-95"
                   >
                     {isTopSongPlaying ? (
                       <>

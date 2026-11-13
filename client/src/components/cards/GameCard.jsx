@@ -22,9 +22,9 @@ const GameCard = ({ game, onPlayLaunch, className = '' }) => {
   };
 
   return (
-    <div className={`group relative flex-shrink-0 w-52 sm:w-60 rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border border-white/10 hover:border-[#A31C1B]/60 ${className}`}>
+    <div className={`group relative flex-shrink-0 w-52 sm:w-60 rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border border-white/10 hover:border-[#22D3EE]/60 ${className}`}>
       {/* Thumbnail */}
-      <Link to={`/games/${game._id}`} className="block relative aspect-video w-full overflow-hidden bg-[#06110C]">
+      <Link to={`/games/${game._id}`} className="block relative aspect-video w-full overflow-hidden bg-[#080F0A]">
         <SafeImage
           src={game.thumbnail}
           alt={game.title}
@@ -36,7 +36,7 @@ const GameCard = ({ game, onPlayLaunch, className = '' }) => {
         <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-2 p-2">
           <button
             onClick={handleActionClick}
-            className="px-3 py-1.5 rounded-xl bg-[#A31C1B] text-white text-xs font-bold flex items-center gap-1.5 shadow-lg hover:bg-[#b82221] transition-transform transform scale-90 group-hover:scale-100"
+            className="px-3 py-1.5 rounded-xl bg-[#22D3EE] text-[#080F0A] text-xs font-bold flex items-center gap-1.5 shadow-lg hover:bg-[#45DCF2] transition-transform transform scale-90 group-hover:scale-100"
           >
             {game.isEmbedded ? (
               <>
@@ -63,12 +63,12 @@ const GameCard = ({ game, onPlayLaunch, className = '' }) => {
             onClick={handleSaveClick}
             className={`p-1.5 rounded-md backdrop-blur-md transition-colors pointer-events-auto ${
               saved
-                ? 'bg-[#A31C1B] text-white'
+                ? 'bg-[#22D3EE] text-[#080F0A]'
                 : 'bg-black/70 text-white/70 hover:text-white hover:bg-black/90'
             }`}
             title={saved ? 'Remove from My Games' : 'Save to Library'}
           >
-            <Bookmark className={`w-3.5 h-3.5 ${saved ? 'fill-white' : ''}`} />
+            <Bookmark className={`w-3.5 h-3.5 ${saved ? 'fill-[#080F0A]' : ''}`} />
           </button>
         </div>
 
@@ -83,12 +83,12 @@ const GameCard = ({ game, onPlayLaunch, className = '' }) => {
       {/* Info Content */}
       <div className="p-3.5">
         <div className="flex items-center justify-between text-[11px] text-white/40 mb-1">
-          <span className="uppercase tracking-wider font-semibold text-[#A31C1B]">{game.genre}</span>
+          <span className="uppercase tracking-wider font-semibold text-[#22D3EE]">{game.genre}</span>
           <span>{game.releaseYear}</span>
         </div>
 
         <Link to={`/games/${game._id}`}>
-          <h3 className="text-sm font-bold text-white truncate hover:text-[#A31C1B] transition-colors" title={game.title}>
+          <h3 className="text-sm font-bold text-white truncate hover:text-[#22D3EE] transition-colors" title={game.title}>
             {game.title}
           </h3>
         </Link>

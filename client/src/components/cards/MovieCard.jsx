@@ -15,7 +15,7 @@ const MovieCard = ({ movie, className = '' }) => {
   };
 
   return (
-    <div className={`group relative flex-shrink-0 w-44 sm:w-52 rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border border-white/10 hover:border-[#D21319]/50 ${className}`}>
+    <div className={`group relative flex-shrink-0 w-44 sm:w-52 rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border border-white/10 hover:border-[#6366F1]/50 ${className}`}>
       {/* Poster */}
       <Link to={`/movies/${movie._id}`} className="block relative aspect-[2/3] w-full overflow-hidden bg-black/40">
         <SafeImage
@@ -27,7 +27,7 @@ const MovieCard = ({ movie, className = '' }) => {
 
         {/* Hover Gradient Overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
-          <div className="w-12 h-12 rounded-full bg-[#D21319] text-white flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition-transform duration-300">
+          <div className="w-12 h-12 rounded-full bg-[#6366F1] text-white flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition-transform duration-300">
             <Play className="w-5 h-5 ml-0.5 fill-white" />
           </div>
         </div>
@@ -43,7 +43,7 @@ const MovieCard = ({ movie, className = '' }) => {
             onClick={handleWatchlistClick}
             className={`p-1.5 rounded-md backdrop-blur-md transition-colors pointer-events-auto ${
               saved
-                ? 'bg-[#D21319] text-white'
+                ? 'bg-[#6366F1] text-white'
                 : 'bg-black/60 text-white/70 hover:text-white hover:bg-black/80'
             }`}
             title={saved ? 'Remove from Watchlist' : 'Add to Watchlist'}

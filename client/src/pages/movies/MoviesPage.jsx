@@ -57,14 +57,14 @@ const MoviesPage = () => {
 
   return (
     <div className="min-h-screen pb-32">
-      {/* CINEMATIC HERO BANNER (Midnight Navy & Crimson Red #D21319) */}
+      {/* CINEMATIC HERO BANNER (Deep Navy & Indigo #6366F1) */}
       {featuredMovie && (
-        <section className="relative w-full h-[56vh] sm:h-[64vh] min-h-[460px] max-h-[660px] overflow-hidden flex items-center bg-[#1B1E4A]">
+        <section className="relative w-full h-[56vh] sm:h-[64vh] min-h-[460px] max-h-[660px] overflow-hidden flex items-center bg-[#0C0E1A]">
           {/* Ambient Glowing Fallback */}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#1B1E4A] via-[#101230] to-[#1B1E4A] overflow-hidden">
-            <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-30 bg-[#D21319] -top-32 -left-20" />
-            <div className="absolute w-[500px] h-[500px] rounded-full blur-3xl opacity-20 bg-[#D21319] -bottom-32 right-10" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(210,19,25,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#0C0E1A] via-[#12102e] to-[#0C0E1A] overflow-hidden">
+            <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-30 bg-[#6366F1] -top-32 -left-20" />
+            <div className="absolute w-[500px] h-[500px] rounded-full blur-3xl opacity-20 bg-[#6366F1] -bottom-32 right-10" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
           </div>
 
           {featuredMovie.backdropUrl && (
@@ -75,14 +75,14 @@ const MoviesPage = () => {
                 onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 className="w-full h-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#1B1E4A] via-[#1B1E4A]/60 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#1B1E4A] via-[#1B1E4A]/50 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0C0E1A] via-[#0C0E1A]/60 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0C0E1A] via-[#0C0E1A]/50 to-transparent" />
             </div>
           )}
 
           <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 flex flex-col justify-center pt-8 pb-4 z-10">
             <div className="max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#D21319]/40 text-[#D21319] text-xs font-bold tracking-wider uppercase">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#6366F1]/40 text-[#6366F1] text-xs font-bold tracking-wider uppercase">
                 <Film className="w-3.5 h-3.5" />
                 <span>CINEMATIC PREMIERE</span>
               </div>
@@ -91,7 +91,7 @@ const MoviesPage = () => {
                 {featuredMovie.title}
               </h1>
 
-              <div className="flex items-center gap-3 text-xs sm:text-sm text-[#AFAEA2]">
+              <div className="flex items-center gap-3 text-xs sm:text-sm text-white/60">
                 <span className="flex items-center gap-1 font-bold text-amber-400">
                   <Star className="w-4 h-4 fill-amber-400" />
                   {featuredMovie.rating}
@@ -104,14 +104,14 @@ const MoviesPage = () => {
                 <span>{featuredMovie.genres?.join(', ')}</span>
               </div>
 
-              <p className="text-xs sm:text-sm text-[#AFAEA2] line-clamp-3 max-w-xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-white/60 line-clamp-3 max-w-xl leading-relaxed">
                 {featuredMovie.description}
               </p>
 
               <div className="flex items-center gap-3 pt-2">
                 <button
                   onClick={() => setActivePlayer(featuredMovie)}
-                  className="px-6 py-3 rounded-2xl bg-[#D21319] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 hover:bg-[#e41c22] transition-all shadow-lg active:scale-95"
+                  className="px-6 py-3 rounded-2xl bg-[#6366F1] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 hover:bg-[#7577F5] transition-all shadow-lg active:scale-95"
                 >
                   <Play className="w-5 h-5 fill-white" />
                   <span>Watch Movie</span>

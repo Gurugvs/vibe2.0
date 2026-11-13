@@ -54,14 +54,14 @@ const GamesPage = () => {
 
   return (
     <div className="min-h-screen pb-32">
-      {/* GAMES HERO BANNER (Charcoal Black #171717 & Forest Green #06110C) */}
+      {/* GAMES HERO BANNER (Forest Night #080F0A & Neon Cyan #22D3EE) */}
       {featuredGame && (
-        <section className="relative w-full h-[56vh] sm:h-[64vh] min-h-[460px] max-h-[660px] overflow-hidden flex items-center bg-[#171717]">
+        <section className="relative w-full h-[56vh] sm:h-[64vh] min-h-[460px] max-h-[660px] overflow-hidden flex items-center bg-[#080F0A]">
           {/* Ambient Glowing Fallback */}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#171717] via-[#06110C] to-[#171717] overflow-hidden">
-            <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-35 bg-[#A31C1B] -top-32 -left-20" />
-            <div className="absolute w-[500px] h-[500px] rounded-full blur-3xl opacity-20 bg-[#A31C1B] -bottom-32 right-10" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(163,28,27,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#080F0A] via-[#071410] to-[#080F0A] overflow-hidden">
+            <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-30 bg-[#22D3EE] -top-32 -left-20" />
+            <div className="absolute w-[500px] h-[500px] rounded-full blur-3xl opacity-20 bg-[#22D3EE] -bottom-32 right-10" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(34,211,238,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
           </div>
 
           {featuredGame.banner && (
@@ -72,14 +72,14 @@ const GamesPage = () => {
                 onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 className="w-full h-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#171717] via-[#06110C]/80 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#06110C] via-[#06110C]/70 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#080F0A] via-[#080F0A]/80 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#080F0A] via-[#080F0A]/70 to-transparent" />
             </div>
           )}
 
           <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 flex flex-col justify-center pt-8 pb-4 z-10">
             <div className="max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#A31C1B]/40 text-[#A31C1B] text-xs font-bold tracking-wider uppercase shadow-xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#22D3EE]/40 text-[#22D3EE] text-xs font-bold tracking-wider uppercase shadow-xl">
                 <Gamepad2 className="w-3.5 h-3.5" />
                 <span>FEATURED GAME SPOTLIGHT</span>
               </div>
@@ -94,7 +94,7 @@ const GamesPage = () => {
                   {featuredGame.rating}
                 </span>
                 <span>•</span>
-                <span className="font-semibold text-[#A31C1B]">{featuredGame.genre}</span>
+                <span className="font-semibold text-[#22D3EE]">{featuredGame.genre}</span>
                 <span>•</span>
                 <span>{featuredGame.platform?.join(', ')}</span>
               </div>
@@ -106,7 +106,7 @@ const GamesPage = () => {
               <div className="flex items-center gap-3 pt-2">
                 <button
                   onClick={() => setActivePlayableGame(featuredGame)}
-                  className="px-6 py-3 rounded-2xl bg-[#A31C1B] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 hover:bg-[#b82221] transition-all shadow-xl active:scale-95"
+                  className="px-6 py-3 rounded-2xl bg-[#22D3EE] text-[#080F0A] font-extrabold text-sm sm:text-base flex items-center gap-2 hover:bg-[#45DCF2] transition-all shadow-xl active:scale-95"
                 >
                   {featuredGame.isEmbedded ? (
                     <>

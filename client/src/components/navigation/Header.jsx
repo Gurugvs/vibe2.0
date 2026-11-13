@@ -257,20 +257,6 @@ const Header = () => {
                 }}
               />
             </Link>
-
-            {/* Current Section Tag Pill (As seen in the screenshot) */}
-            <div className="flex items-center">
-              <span className="text-white/20 mx-1.5 text-xs font-light">|</span>
-              <span
-                className="text-[10px] sm:text-[11px] font-bold tracking-wider uppercase px-2.5 py-0.5 rounded-full border border-white/10 bg-white/5 transition-all"
-                style={{
-                  color: 'var(--theme-accent)',
-                  borderColor: 'var(--theme-border)'
-                }}
-              >
-                {themeConfig.tag}
-              </span>
-            </div>
           </div>
 
           {/* CENTER: Interactive Search Bar inside the Dynamic Island */}

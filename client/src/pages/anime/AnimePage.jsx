@@ -59,14 +59,14 @@ const AnimePage = () => {
 
   return (
     <div className="min-h-screen pb-32">
-      {/* ANIME HERO BANNER (Obsidian Black & Laser Crimson #D41514) */}
+      {/* ANIME HERO BANNER (Void Black & Rose #F43F5E) */}
       {featuredAnime && (
-        <section className="relative w-full h-[56vh] sm:h-[64vh] min-h-[460px] max-h-[660px] overflow-hidden flex items-center bg-[#080808]">
+        <section className="relative w-full h-[56vh] sm:h-[64vh] min-h-[460px] max-h-[660px] overflow-hidden flex items-center bg-[#0A0A0F]">
           {/* Ambient Glowing Fallback */}
-          <div className="absolute inset-0 bg-gradient-to-br from-[#080808] via-[#1a0505] to-[#080808] overflow-hidden">
-            <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-35 bg-[#D41514] -top-32 -left-20" />
-            <div className="absolute w-[500px] h-[500px] rounded-full blur-3xl opacity-20 bg-[#D41514] -bottom-32 right-10" />
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(212,21,20,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#0A0A0F] via-[#150810] to-[#0A0A0F] overflow-hidden">
+            <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-35 bg-[#F43F5E] -top-32 -left-20" />
+            <div className="absolute w-[500px] h-[500px] rounded-full blur-3xl opacity-20 bg-[#F43F5E] -bottom-32 right-10" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(244,63,94,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
           </div>
 
           {featuredAnime.backdropUrl && (
@@ -77,16 +77,16 @@ const AnimePage = () => {
                 onError={(e) => { e.currentTarget.style.display = 'none'; }}
                 className="w-full h-full object-cover object-center"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/70 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#080808] via-[#080808]/60 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0F] via-[#0A0A0F]/70 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0F] via-[#0A0A0F]/60 to-transparent" />
             </div>
           )}
 
           <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 flex flex-col justify-center pt-8 pb-4 z-10">
             <div className="max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#D41514]/40 text-[#D41514] text-xs font-bold tracking-wider uppercase shadow-glow-crimson">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#F43F5E]/40 text-[#F43F5E] text-xs font-bold tracking-wider uppercase">
                 <Tv className="w-3.5 h-3.5" />
-                <span>CRIMSON ANIME REALM</span>
+                <span>ANIME SPOTLIGHT</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight drop-shadow-md">
@@ -94,12 +94,12 @@ const AnimePage = () => {
               </h1>
 
               {featuredAnime.altTitle && (
-                <p className="text-sm text-[#CDCBCA]/70 font-mono">
+                <p className="text-sm text-white/50 font-mono">
                   {featuredAnime.altTitle}
                 </p>
               )}
 
-              <div className="flex items-center gap-3 text-xs sm:text-sm text-[#CDCBCA]">
+              <div className="flex items-center gap-3 text-xs sm:text-sm text-white/60">
                 <span className="flex items-center gap-1 font-bold text-amber-400">
                   <Star className="w-4 h-4 fill-amber-400" />
                   {featuredAnime.rating}
@@ -107,19 +107,19 @@ const AnimePage = () => {
                 <span>•</span>
                 <span>{featuredAnime.releaseYear}</span>
                 <span>•</span>
-                <span className="text-[#D41514] font-semibold">{featuredAnime.status}</span>
+                <span className="text-[#F43F5E] font-semibold">{featuredAnime.status}</span>
                 <span>•</span>
                 <span>{featuredAnime.totalEpisodes} Episodes</span>
               </div>
 
-              <p className="text-xs sm:text-sm text-[#CDCBCA] line-clamp-3 max-w-xl leading-relaxed">
+              <p className="text-xs sm:text-sm text-white/60 line-clamp-3 max-w-xl leading-relaxed">
                 {featuredAnime.synopsis}
               </p>
 
               <div className="flex items-center gap-3 pt-2">
                 <button
                   onClick={() => setActivePlayer(featuredAnime)}
-                  className="px-6 py-3 rounded-2xl bg-[#D41514] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 hover:bg-[#e6201f] transition-all shadow-glow-crimson active:scale-95"
+                  className="px-6 py-3 rounded-2xl bg-[#F43F5E] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 hover:bg-[#F7596F] transition-all shadow-lg active:scale-95"
                 >
                   <Play className="w-5 h-5 fill-white" />
                   <span>Watch Series</span>
