@@ -516,8 +516,8 @@ const FloatingNavigation = () => {
                     exit={{ opacity: 0, y: 15, scale: 0.95 }}
                     transition={{ type: 'spring', stiffness: 350, damping: 28 }}
                     className="
-                      absolute bottom-full left-0 sm:left-auto sm:right-0 mb-3
-                      w-80 sm:w-96 p-4 rounded-3xl
+                      absolute bottom-full left-0 mb-3
+                      w-80 sm:w-96 max-w-[calc(100vw-2rem)] p-4 rounded-3xl
                       bg-[#000000]/95 backdrop-blur-3xl
                       border border-white/15
                       shadow-[0_25px_60px_rgba(0,0,0,0.95)]
