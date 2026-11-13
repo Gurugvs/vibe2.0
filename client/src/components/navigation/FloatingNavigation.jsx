@@ -29,11 +29,11 @@ import { useTheme } from '../../themes/ThemeContext';
 import { useMusicPlayer } from '../../context/MusicPlayerContext';
 
 const NAV_ITEMS = [
-  { path: '/', label: 'Home', icon: Home, color: '#FFC900' },
   { path: '/movies', label: 'Movies', icon: Film, color: '#6366F1' },
   { path: '/anime', label: 'Anime', icon: Tv, color: '#F43F5E' },
-  { path: '/music', label: 'Music', icon: Music, color: '#A855F7' },
+  { path: '/', label: 'Home', icon: Home, color: '#FFC900' },
   { path: '/games', label: 'Games', icon: Gamepad2, color: '#22D3EE' },
+  { path: '/music', label: 'Music', icon: Music, color: '#A855F7' },
 ];
 
 const MENU_ITEMS = [
@@ -170,7 +170,7 @@ const FloatingNavigation = () => {
     item.path === '/'
       ? location.pathname === '/'
       : location.pathname.startsWith(item.path)
-  ) || NAV_ITEMS[0];
+  ) || NAV_ITEMS.find((item) => item.path === '/') || NAV_ITEMS[0];
 
   return (
     <>
@@ -226,98 +226,7 @@ const FloatingNavigation = () => {
                   max-w-full
                 "
               >
-                {/* 1. INTEGRATED NOW PLAYING MUSIC SECTION (ONLY WHEN TRACK IS ACTIVE) */}
-                <AnimatePresence>
-                  {currentTrack && (
-                    <motion.div
-                      layout
-                      initial={{ opacity: 0, scale: 0.85, x: -15, width: 0 }}
-                      animate={{ opacity: 1, scale: 1, x: 0, width: 'auto' }}
-                      exit={{ opacity: 0, scale: 0.85, x: -15, width: 0 }}
-                      transition={{ type: 'spring', stiffness: 340, damping: 28 }}
-                      className="flex items-center gap-1.5 sm:gap-2 pl-1 pr-1.5 flex-shrink-0 overflow-hidden"
-                    >
-                      {/* Mini Album Cover with Equalizer Pulse */}
-                      <div
-                        onClick={() => setMusicExpanded(!musicExpanded)}
-                        className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden flex-shrink-0 bg-neutral-900 border border-white/20 cursor-pointer shadow-md group"
-                        title="Click to expand music player"
-                      >
-                        <img
-                          src={currentTrack.coverUrl}
-                          alt={currentTrack.title}
-                          className={`w-full h-full object-cover transition-transform duration-500 ${isPlaying ? 'group-hover:scale-110' : ''}`}
-                        />
-                        {isPlaying && (
-                          <div className="absolute inset-0 bg-black/40 flex items-center justify-center gap-0.5">
-                            <span className="w-0.5 h-3 bg-[#FFC900] animate-eq-1 rounded-full" />
-                            <span className="w-0.5 h-3 bg-[#FFC900] animate-eq-2 rounded-full" />
-                            <span className="w-0.5 h-3 bg-[#FFC900] animate-eq-3 rounded-full" />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Track Title & Artist (Click to expand) */}
-                      <div
-                        onClick={() => setMusicExpanded(!musicExpanded)}
-                        className="min-w-0 max-w-[80px] xs:max-w-[110px] sm:max-w-[140px] cursor-pointer text-left select-none"
-                        title="Click to view full player controls"
-                      >
-                        <p className="text-xs font-bold text-white truncate hover:text-[#FFC900] transition-colors leading-tight">
-                          {currentTrack.title}
-                        </p>
-                        <div className="flex items-center gap-1 mt-0.5">
-                          <p className="text-[10px] text-white/50 truncate">
-                            {currentTrack.artist}
-                          </p>
-                          {isYouTube && (
-                            <span className="px-1 py-0.2 rounded text-[8px] font-bold font-mono bg-red-600/30 text-red-400 border border-red-500/30 flex-shrink-0">
-                              YT
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Quick Compact Controls */}
-                      <div className="flex items-center gap-1">
-                        <motion.button
-                          whileTap={{ scale: 0.88 }}
-                          onClick={togglePlay}
-                          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-black hover:bg-neutral-200 flex items-center justify-center transition-transform shadow-md"
-                          aria-label={isPlaying ? 'Pause' : 'Play'}
-                        >
-                          {isPlaying ? (
-                            <Pause className="w-3.5 h-3.5 fill-current" />
-                          ) : (
-                            <Play className="w-3.5 h-3.5 ml-0.5 fill-current" />
-                          )}
-                        </motion.button>
-
-                        <motion.button
-                          whileTap={{ scale: 0.88 }}
-                          onClick={handleNext}
-                          className="p-1 text-white/60 hover:text-white transition-colors hidden xs:block sm:block"
-                          title="Next Track"
-                        >
-                          <SkipForward className="w-3.5 h-3.5 fill-current" />
-                        </motion.button>
-
-                        <button
-                          onClick={() => setMusicExpanded(!musicExpanded)}
-                          className="p-1 text-white/50 hover:text-white transition-colors"
-                          title={musicExpanded ? 'Collapse Player' : 'Expand Player Controls'}
-                        >
-                          <ChevronUp className={`w-3.5 h-3.5 transition-transform duration-300 ${musicExpanded ? 'rotate-180 text-[#FFC900]' : ''}`} />
-                        </button>
-                      </div>
-
-                      {/* Seamless Glass Divider */}
-                      <div className="w-px h-6 bg-white/20 mx-1 flex-shrink-0" />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                {/* 2. NAVIGATION TABS SECTION */}
+                {/* 1. NAVIGATION TABS (ORDER: 1. Movies, 2. Anime, 3. Home, 4. Games, 5. Music) */}
                 <div className="flex items-center gap-1 sm:gap-1.5">
                   {NAV_ITEMS.map((item) => {
                     const Icon = item.icon;
@@ -403,6 +312,97 @@ const FloatingNavigation = () => {
                       </NavLink>
                     );
                   })}
+
+                  {/* 5b. INTEGRATED NOW PLAYING MUSIC SECTION (Connected to Item 5: Music & Music Play) */}
+                  <AnimatePresence>
+                    {currentTrack && (
+                      <motion.div
+                        layout
+                        initial={{ opacity: 0, scale: 0.85, x: 15, width: 0 }}
+                        animate={{ opacity: 1, scale: 1, x: 0, width: 'auto' }}
+                        exit={{ opacity: 0, scale: 0.85, x: 15, width: 0 }}
+                        transition={{ type: 'spring', stiffness: 340, damping: 28 }}
+                        className="flex items-center gap-1.5 sm:gap-2 pl-1 pr-1.5 flex-shrink-0 overflow-hidden"
+                      >
+                        {/* Seamless Glass Divider */}
+                        <div className="w-px h-6 bg-white/20 mx-1 flex-shrink-0" />
+
+                        {/* Mini Album Cover with Equalizer Pulse */}
+                        <div
+                          onClick={() => setMusicExpanded(!musicExpanded)}
+                          className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden flex-shrink-0 bg-neutral-900 border border-white/20 cursor-pointer shadow-md group"
+                          title="Click to expand music player"
+                        >
+                          <img
+                            src={currentTrack.coverUrl}
+                            alt={currentTrack.title}
+                            className={`w-full h-full object-cover transition-transform duration-500 ${isPlaying ? 'group-hover:scale-110' : ''}`}
+                          />
+                          {isPlaying && (
+                            <div className="absolute inset-0 bg-black/40 flex items-center justify-center gap-0.5">
+                              <span className="w-0.5 h-3 bg-[#A855F7] animate-eq-1 rounded-full" />
+                              <span className="w-0.5 h-3 bg-[#A855F7] animate-eq-2 rounded-full" />
+                              <span className="w-0.5 h-3 bg-[#A855F7] animate-eq-3 rounded-full" />
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Track Title & Artist (Click to expand) */}
+                        <div
+                          onClick={() => setMusicExpanded(!musicExpanded)}
+                          className="min-w-0 max-w-[80px] xs:max-w-[110px] sm:max-w-[140px] cursor-pointer text-left select-none"
+                          title="Click to view full player controls"
+                        >
+                          <p className="text-xs font-bold text-white truncate hover:text-[#A855F7] transition-colors leading-tight">
+                            {currentTrack.title}
+                          </p>
+                          <div className="flex items-center gap-1 mt-0.5">
+                            <p className="text-[10px] text-white/50 truncate">
+                              {currentTrack.artist}
+                            </p>
+                            {isYouTube && (
+                              <span className="px-1 py-0.2 rounded text-[8px] font-bold font-mono bg-red-600/30 text-red-400 border border-red-500/30 flex-shrink-0">
+                                YT
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Quick Compact Controls */}
+                        <div className="flex items-center gap-1">
+                          <motion.button
+                            whileTap={{ scale: 0.88 }}
+                            onClick={togglePlay}
+                            className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-black hover:bg-neutral-200 flex items-center justify-center transition-transform shadow-md"
+                            aria-label={isPlaying ? 'Pause' : 'Play'}
+                          >
+                            {isPlaying ? (
+                              <Pause className="w-3.5 h-3.5 fill-current" />
+                            ) : (
+                              <Play className="w-3.5 h-3.5 ml-0.5 fill-current" />
+                            )}
+                          </motion.button>
+
+                          <motion.button
+                            whileTap={{ scale: 0.88 }}
+                            onClick={handleNext}
+                            className="p-1 text-white/60 hover:text-white transition-colors hidden xs:block sm:block"
+                            title="Next Track"
+                          >
+                            <SkipForward className="w-3.5 h-3.5 fill-current" />
+                          </motion.button>
+
+                          <button
+                            onClick={() => setMusicExpanded(!musicExpanded)}
+                            className="p-1 text-white/50 hover:text-white transition-colors"
+                            title={musicExpanded ? 'Collapse Player' : 'Expand Player Controls'}
+                          >
+                            <ChevronUp className={`w-3.5 h-3.5 transition-transform duration-300 ${musicExpanded ? 'rotate-180 text-[#A855F7]' : ''}`} />
+                          </button>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
 
                   {/* 3. THREE-DOT OVERFLOW MENU (⋯) */}
                   <div className="relative" ref={menuRef}>
@@ -490,7 +490,7 @@ const FloatingNavigation = () => {
                     exit={{ opacity: 0, y: 15, scale: 0.95 }}
                     transition={{ type: 'spring', stiffness: 350, damping: 28 }}
                     className="
-                      absolute bottom-full left-0 mb-3
+                      absolute bottom-full left-0 sm:left-auto sm:right-0 mb-3
                       w-80 sm:w-96 p-4 rounded-3xl
                       bg-[#000000]/95 backdrop-blur-3xl
                       border border-white/15
