@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Music, Plus, Edit, Trash2, Search, Headphones, Play } from 'lucide-react';
+import { Music, Plus, Edit, Trash2, Search, Headphones, Play, Film } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
+import { getYouTubeMusicId } from '../../context/MusicPlayerContext';
 
 const AdminMusic = () => {
   const [songs, setSongs] = useState([]);
@@ -196,7 +197,14 @@ const AdminMusic = () => {
                       className="w-10 h-10 object-cover rounded-lg bg-white/5 flex-shrink-0"
                     />
                     <div>
-                      <p className="font-bold text-white max-w-[200px] truncate">{s.title}</p>
+                      <div className="flex items-center gap-1.5">
+                        <p className="font-bold text-white max-w-[200px] truncate">{s.title}</p>
+                        {getYouTubeMusicId(s.audioUrl) && (
+                          <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-red-600/20 text-red-400 border border-red-500/30">
+                            YT
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[11px] text-[#39FF88]">{s.artist}</p>
                     </div>
                   </td>
@@ -326,13 +334,17 @@ const AdminMusic = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white/70 mb-1">Authorized Streamable Audio URL (.mp3 / stream)</label>
+            <label className="block text-xs font-semibold text-white/70 mb-1 flex items-center justify-between">
+              <span>Streamable Audio URL or YouTube Music Link</span>
+              <span className="text-[10px] text-[#39FF88] font-mono">Supports MP3 & YouTube / YouTube Music</span>
+            </label>
             <input
               type="url"
               required
+              placeholder="https://music.youtube.com/watch?v=... or https://.../audio.mp3"
               value={formData.audioUrl}
               onChange={(e) => setFormData({ ...formData, audioUrl: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none focus:border-[#39FF88]"
             />
           </div>
 

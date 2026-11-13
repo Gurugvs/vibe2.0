@@ -12,7 +12,8 @@ import {
   ListMusic,
   ChevronDown,
   ChevronUp,
-  X
+  X,
+  Film
 } from 'lucide-react';
 import { useMusicPlayer } from '../../context/MusicPlayerContext';
 
@@ -21,6 +22,9 @@ const FloatingMusicPlayer = () => {
   const {
     currentTrack,
     isPlaying,
+    isYouTube,
+    showVideo,
+    setShowVideo,
     queue,
     queueIndex,
     currentTime,
@@ -43,12 +47,7 @@ const FloatingMusicPlayer = () => {
   const [showQueue, setShowQueue] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
 
-  // Strictly hide consumer music player inside the Admin Dashboard
-  if (location.pathname.startsWith('/admin')) {
-    return null;
-  }
-
-  if (!currentTrack) return null;
+  const isAdmin = location.pathname.startsWith('/admin');
 
   const formatTime = (secs) => {
     if (isNaN(secs)) return '0:00';
@@ -61,8 +60,39 @@ const FloatingMusicPlayer = () => {
 
   return (
     <>
-      {/* Queue Drawer Modal / Slide Up */}
-      {showQueue && (
+      {/* Persistent YouTube / YouTube Music Audio Container (Always mounted in DOM) */}
+      <div
+        className={`fixed z-50 transition-all ${
+          showVideo && isYouTube && !isAdmin && currentTrack
+            ? 'bottom-44 right-4 sm:right-10 w-72 sm:w-80 h-44 sm:h-48 rounded-2xl overflow-hidden border border-white/20 shadow-2xl bg-black pointer-events-auto flex flex-col'
+            : 'pointer-events-none opacity-0 -bottom-[9999px] -left-[9999px] w-64 h-40'
+        }`}
+      >
+        {showVideo && isYouTube && !isAdmin && currentTrack && (
+          <div className="flex items-center justify-between px-3 py-1.5 bg-black/80 border-b border-white/10 text-white flex-shrink-0">
+            <span className="text-[11px] font-bold text-red-400 flex items-center gap-1.5">
+              <Film className="w-3.5 h-3.5" />
+              <span>YouTube Music Stream</span>
+            </span>
+            <button
+              onClick={() => setShowVideo(false)}
+              className="p-1 rounded-md text-white/60 hover:text-white hover:bg-white/10"
+              title="Close Video"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+        <div className="flex-1 w-full h-full bg-black">
+          <div id="vibe-yt-music-player" className="w-full h-full" />
+        </div>
+      </div>
+
+      {/* Do not render floating bar inside Admin or when no track is selected */}
+      {isAdmin || !currentTrack ? null : (
+        <>
+          {/* Queue Drawer Modal / Slide Up */}
+          {showQueue && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:p-6 bg-black/60 backdrop-blur-sm">
           <div
             className="fixed inset-0"
@@ -180,9 +210,25 @@ const FloatingMusicPlayer = () => {
                 <h4 className="text-xs sm:text-sm font-bold text-[#C0C0C0] truncate" title={currentTrack.title}>
                   {currentTrack.title}
                 </h4>
-                <p className="text-[11px] text-white/50 truncate" title={currentTrack.artist}>
-                  {currentTrack.artist}
-                </p>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <p className="text-[11px] text-white/50 truncate" title={currentTrack.artist}>
+                    {currentTrack.artist}
+                  </p>
+                  {isYouTube && (
+                    <button
+                      onClick={() => setShowVideo(!showVideo)}
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-bold font-mono transition-colors border flex items-center gap-1 ${
+                        showVideo
+                          ? 'bg-red-600 text-white border-red-500'
+                          : 'bg-red-600/20 text-red-400 border-red-500/30 hover:bg-red-600/30'
+                      }`}
+                      title="Toggle YouTube Video Player"
+                    >
+                      <span>YT</span>
+                      <span className="text-[8px] opacity-75">{showVideo ? 'Hide' : 'Video'}</span>
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -270,6 +316,8 @@ const FloatingMusicPlayer = () => {
           </div>
         </div>
       </div>
+      </>
+    )}
     </>
   );
 };

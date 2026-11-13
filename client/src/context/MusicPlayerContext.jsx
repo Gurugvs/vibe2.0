@@ -3,9 +3,43 @@ import API from '../services/api';
 
 const MusicPlayerContext = createContext();
 
+// Helper to extract YouTube video ID from any YouTube or YouTube Music URL
+export const getYouTubeMusicId = (url) => {
+  if (!url || typeof url !== 'string') return null;
+  const str = url.trim();
+  const match = str.match(/(?:music\.youtube\.com\/watch\?.*v=|youtube\.com\/(?:watch\?.*v=|embed\/|v\/|shorts\/)|youtu\.be\/)([\w-]{11})/i);
+  return match ? match[1] : null;
+};
+
+// Dynamic YouTube IFrame API Loader
+const loadYouTubeApi = () => {
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  return new Promise((resolve) => {
+    if (!document.getElementById('yt-iframe-api')) {
+      const script = document.createElement('script');
+      script.id = 'yt-iframe-api';
+      script.src = 'https://www.youtube.com/iframe_api';
+      document.head.appendChild(script);
+    }
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      if (typeof prev === 'function') prev();
+      resolve(window.YT);
+    };
+    const check = setInterval(() => {
+      if (window.YT && window.YT.Player) {
+        clearInterval(check);
+        resolve(window.YT);
+      }
+    }, 100);
+  });
+};
+
 export const MusicPlayerProvider = ({ children }) => {
   const [currentTrack, setCurrentTrack] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isYouTube, setIsYouTube] = useState(false);
+  const [showVideo, setShowVideo] = useState(false);
   const [queue, setQueue] = useState([]);
   const [queueIndex, setQueueIndex] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -17,13 +51,19 @@ export const MusicPlayerProvider = ({ children }) => {
   const [isRepeat, setIsRepeat] = useState(false);
 
   const audioRef = useRef(new Audio());
+  const ytPlayerRef = useRef(null);
 
+  // Native HTML5 Audio event listeners
   useEffect(() => {
     const audio = audioRef.current;
     audio.volume = volume;
 
-    const handleTimeUpdate = () => setCurrentTime(audio.currentTime);
-    const handleLoadedMetadata = () => setDuration(audio.duration || 0);
+    const handleTimeUpdate = () => {
+      if (!isYouTube) setCurrentTime(audio.currentTime);
+    };
+    const handleLoadedMetadata = () => {
+      if (!isYouTube) setDuration(audio.duration || 0);
+    };
     const handleEnded = () => {
       if (isRepeat) {
         audio.currentTime = 0;
@@ -33,8 +73,10 @@ export const MusicPlayerProvider = ({ children }) => {
       }
     };
     const handleError = (e) => {
-      console.warn('[VIBE Music Player Error]', e);
-      setIsPlaying(false);
+      if (!isYouTube) {
+        console.warn('[VIBE Music Player Error]', e);
+        setIsPlaying(false);
+      }
     };
 
     audio.addEventListener('timeupdate', handleTimeUpdate);
@@ -48,7 +90,23 @@ export const MusicPlayerProvider = ({ children }) => {
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('error', handleError);
     };
-  }, [isRepeat, queueIndex, queue, isShuffle]);
+  }, [isRepeat, queueIndex, queue, isShuffle, isYouTube]);
+
+  // YouTube audio playback time synchronizer
+  useEffect(() => {
+    if (!isYouTube || !isPlaying) return;
+    const timer = setInterval(() => {
+      if (ytPlayerRef.current && typeof ytPlayerRef.current.getCurrentTime === 'function') {
+        try {
+          const cur = ytPlayerRef.current.getCurrentTime() || 0;
+          const dur = ytPlayerRef.current.getDuration() || 0;
+          setCurrentTime(cur);
+          if (dur > 0) setDuration(dur);
+        } catch (e) {}
+      }
+    }, 400);
+    return () => clearInterval(timer);
+  }, [isYouTube, isPlaying]);
 
   const playTrack = (track, newQueue = null) => {
     if (!track) return;
@@ -65,32 +123,117 @@ export const MusicPlayerProvider = ({ children }) => {
 
     setCurrentTrack(track);
 
-    if (audio.src !== track.audioUrl) {
-      audio.src = track.audioUrl;
-      audio.load();
+    // Register play on backend if track has _id
+    if (track._id) {
+      API.get(`/music/songs/${track._id}`).catch(() => {});
     }
 
-    audio.play().then(() => {
-      setIsPlaying(true);
-      // Register play on backend if track has _id
-      if (track._id) {
-        API.get(`/music/songs/${track._id}`).catch(() => {});
+    const ytId = getYouTubeMusicId(track.audioUrl);
+
+    if (ytId) {
+      // Pause native HTML5 audio when switching to YouTube stream
+      audio.pause();
+      setIsYouTube(true);
+
+      const startYT = (YT) => {
+        if (ytPlayerRef.current && typeof ytPlayerRef.current.loadVideoById === 'function') {
+          try {
+            ytPlayerRef.current.loadVideoById(ytId);
+            ytPlayerRef.current.setVolume(volume * 100);
+            ytPlayerRef.current.playVideo();
+            setIsPlaying(true);
+          } catch (e) {
+            console.warn('[YT loadVideo error]', e);
+          }
+        } else {
+          try {
+            ytPlayerRef.current = new YT.Player('vibe-yt-music-player', {
+              videoId: ytId,
+              playerVars: {
+                autoplay: 1,
+                controls: 0,
+                disablekb: 1,
+                enablejsapi: 1,
+                fs: 0,
+                modestbranding: 1,
+                rel: 0,
+                origin: window.location.origin
+              },
+              events: {
+                onReady: (e) => {
+                  e.target.setVolume(volume * 100);
+                  e.target.playVideo();
+                  setIsPlaying(true);
+                },
+                onStateChange: (e) => {
+                  if (e.data === 1) {
+                    setIsPlaying(true);
+                  } else if (e.data === 2) {
+                    setIsPlaying(false);
+                  } else if (e.data === 0) {
+                    if (isRepeat) {
+                      e.target.seekTo(0, true);
+                      e.target.playVideo();
+                    } else {
+                      handleNext();
+                    }
+                  }
+                },
+                onError: (e) => {
+                  console.warn('[YouTube Music Playback Error]', e);
+                  setIsPlaying(false);
+                }
+              }
+            });
+          } catch (err) {
+            console.warn('[Failed to instantiate YT Player]', err);
+          }
+        }
+      };
+
+      loadYouTubeApi().then(startYT);
+    } else {
+      // Native audio stream (.mp3 / direct audio)
+      if (ytPlayerRef.current && typeof ytPlayerRef.current.pauseVideo === 'function') {
+        try {
+          ytPlayerRef.current.pauseVideo();
+        } catch (e) {}
       }
-    }).catch(err => {
-      console.warn('[Audio Play Auto Blocked or Failed]', err);
-      setIsPlaying(false);
-    });
+      setIsYouTube(false);
+
+      if (audio.src !== track.audioUrl) {
+        audio.src = track.audioUrl;
+        audio.load();
+      }
+
+      audio.play().then(() => {
+        setIsPlaying(true);
+      }).catch(err => {
+        console.warn('[Audio Play Auto Blocked or Failed]', err);
+        setIsPlaying(false);
+      });
+    }
   };
 
   const togglePlay = () => {
-    const audio = audioRef.current;
     if (!currentTrack) return;
-
-    if (isPlaying) {
-      audio.pause();
-      setIsPlaying(false);
+    if (isYouTube) {
+      if (!ytPlayerRef.current) return;
+      if (isPlaying) {
+        ytPlayerRef.current.pauseVideo();
+        setIsPlaying(false);
+      } else {
+        ytPlayerRef.current.playVideo();
+        setIsPlaying(true);
+      }
     } else {
-      audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+      const audio = audioRef.current;
+      if (isPlaying) {
+        audio.pause();
+        setIsPlaying(false);
+      } else {
+        audio.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+      }
     }
   };
 
@@ -114,25 +257,41 @@ export const MusicPlayerProvider = ({ children }) => {
   };
 
   const seek = (time) => {
-    const audio = audioRef.current;
-    audio.currentTime = time;
-    setCurrentTime(time);
+    if (isYouTube) {
+      if (ytPlayerRef.current && typeof ytPlayerRef.current.seekTo === 'function') {
+        ytPlayerRef.current.seekTo(time, true);
+        setCurrentTime(time);
+      }
+    } else {
+      const audio = audioRef.current;
+      audio.currentTime = time;
+      setCurrentTime(time);
+    }
   };
 
   const setVolume = (val) => {
     const clamped = Math.max(0, Math.min(1, val));
     setVolumeState(clamped);
     audioRef.current.volume = clamped;
+    if (ytPlayerRef.current && typeof ytPlayerRef.current.setVolume === 'function') {
+      ytPlayerRef.current.setVolume(clamped * 100);
+    }
     setIsMuted(clamped === 0);
   };
 
   const toggleMute = () => {
-    const audio = audioRef.current;
     if (isMuted) {
-      audio.volume = volume || 0.8;
+      audioRef.current.volume = volume || 0.8;
+      if (ytPlayerRef.current && typeof ytPlayerRef.current.unMute === 'function') {
+        ytPlayerRef.current.unMute();
+        ytPlayerRef.current.setVolume((volume || 0.8) * 100);
+      }
       setIsMuted(false);
     } else {
-      audio.volume = 0;
+      audioRef.current.volume = 0;
+      if (ytPlayerRef.current && typeof ytPlayerRef.current.mute === 'function') {
+        ytPlayerRef.current.mute();
+      }
       setIsMuted(true);
     }
   };
@@ -144,6 +303,9 @@ export const MusicPlayerProvider = ({ children }) => {
     <MusicPlayerContext.Provider value={{
       currentTrack,
       isPlaying,
+      isYouTube,
+      showVideo,
+      setShowVideo,
       queue,
       queueIndex,
       isExpanded,
