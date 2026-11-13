@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Play, Bookmark, Star, Calendar, Layers, Clock, ArrowLeft } from 'lucide-react';
+import { Play, Bookmark, Star, Calendar, Layers, Clock, ArrowLeft, Download } from 'lucide-react';
 import API from '../../services/api';
 import { useLibrary } from '../../context/LibraryContext';
 import AnimeCard from '../../components/cards/AnimeCard';
@@ -49,7 +49,7 @@ const AnimeDetailsPage = () => {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-6">
         <h2 className="text-2xl font-bold text-white mb-2">Anime Not Found</h2>
-        <Link to="/anime" className="text-sm font-semibold text-[#D41514] hover:underline">
+        <Link to="/anime" className="text-sm font-semibold text-[#F43F5E] hover:underline">
           &larr; Back to Anime
         </Link>
       </div>
@@ -62,9 +62,9 @@ const AnimeDetailsPage = () => {
       seasonNumber: 1,
       title: 'Season 1',
       episodes: [
-        { episodeNumber: 1, title: 'Episode 1: Awakening', duration: '24 min', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4' },
-        { episodeNumber: 2, title: 'Episode 2: Confrontation', duration: '24 min', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' },
-        { episodeNumber: 3, title: 'Episode 3: The Crimson Oath', duration: '24 min', videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4' }
+        { episodeNumber: 1, title: 'Episode 1: Awakening', duration: '24 min', videoUrl: anime.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', downloadUrl: anime.downloadUrl || '' },
+        { episodeNumber: 2, title: 'Episode 2: Confrontation', duration: '24 min', videoUrl: anime.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', downloadUrl: anime.downloadUrl || '' },
+        { episodeNumber: 3, title: 'Episode 3: The Crimson Oath', duration: '24 min', videoUrl: anime.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', downloadUrl: anime.downloadUrl || '' }
       ]
     }
   ];
@@ -137,7 +137,7 @@ const AnimeDetailsPage = () => {
                   <span>{anime.rating}</span>
                 </div>
                 <span>•</span>
-                <span className="font-bold text-[#D41514]">{anime.status}</span>
+                <span className="font-bold text-[#F43F5E]">{anime.status}</span>
                 <span>•</span>
                 <div className="flex items-center gap-1">
                   <Calendar className="w-4 h-4" />
@@ -155,20 +155,32 @@ const AnimeDetailsPage = () => {
               </p>
 
               {/* CTA Actions */}
-              <div className="flex items-center gap-4 pt-4">
+              <div className="flex flex-wrap items-center gap-4 pt-4">
                 <button
                   onClick={() => setActiveEpisode(firstEp)}
-                  className="px-7 py-3.5 rounded-2xl bg-[#D41514] hover:bg-[#e6201f] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-glow-crimson transition-all active:scale-95"
+                  className="px-7 py-3.5 rounded-2xl bg-[#F43F5E] hover:bg-[#fb7185] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-[0_0_20px_rgba(244,63,94,0.35)] transition-all active:scale-95"
                 >
                   <Play className="w-5 h-5 fill-white" />
                   <span>Watch Episode 1</span>
                 </button>
 
+                {(anime.downloadUrl || firstEp?.downloadUrl) && (
+                  <a
+                    href={anime.downloadUrl || firstEp?.downloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-6 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border border-[#F43F5E]/40 text-[#F43F5E] hover:bg-[#F43F5E]/10 transition-all active:scale-95"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download</span>
+                  </a>
+                )}
+
                 <button
                   onClick={() => toggleSave('anime', anime)}
                   className={`px-5 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border transition-all active:scale-95 ${
                     saved
-                      ? 'border-[#D41514] text-[#D41514] bg-[#D41514]/10'
+                      ? 'border-[#F43F5E] text-[#F43F5E] bg-[#F43F5E]/10'
                       : 'border-white/20 text-white hover:bg-white/10'
                   }`}
                 >
@@ -198,7 +210,7 @@ const AnimeDetailsPage = () => {
                   onClick={() => setSelectedSeasonIdx(idx)}
                   className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                     idx === selectedSeasonIdx
-                      ? 'bg-[#D41514] text-white shadow'
+                      ? 'bg-[#F43F5E] text-white shadow'
                       : 'liquid-glass text-white/70 hover:text-white'
                   }`}
                 >
@@ -215,7 +227,7 @@ const AnimeDetailsPage = () => {
             <div
               key={ep.episodeNumber}
               onClick={() => setActiveEpisode(ep)}
-              className="group liquid-glass rounded-2xl p-3 border border-white/10 hover:border-[#D41514]/60 cursor-pointer transition-all hover:-translate-y-1"
+              className="group liquid-glass rounded-2xl p-3 border border-white/10 hover:border-[#F43F5E]/60 cursor-pointer transition-all hover:-translate-y-1"
             >
               <div className="relative aspect-video rounded-xl overflow-hidden bg-black/50 mb-3">
                 <img
@@ -224,20 +236,32 @@ const AnimeDetailsPage = () => {
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                  <div className="w-10 h-10 rounded-full bg-[#D41514] text-white flex items-center justify-center shadow-lg">
+                  <div className="w-10 h-10 rounded-full bg-[#F43F5E] text-white flex items-center justify-center shadow-lg">
                     <Play className="w-5 h-5 ml-0.5 fill-white" />
                   </div>
                 </div>
                 <span className="absolute bottom-2 right-2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/80 text-white">
                   {ep.duration}
                 </span>
+                {(ep.downloadUrl || anime.downloadUrl) && (
+                  <a
+                    href={ep.downloadUrl || anime.downloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/70 hover:bg-[#F43F5E] text-white/80 hover:text-white transition-all shadow"
+                    title={`Download Episode ${ep.episodeNumber}`}
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
 
               <div>
-                <div className="text-[11px] font-bold text-[#D41514] mb-0.5">
+                <div className="text-[11px] font-bold text-[#F43F5E] mb-0.5">
                   Episode {ep.episodeNumber}
                 </div>
-                <h4 className="text-sm font-bold text-white truncate group-hover:text-[#D41514] transition-colors">
+                <h4 className="text-sm font-bold text-white truncate group-hover:text-[#F43F5E] transition-colors">
                   {ep.title}
                 </h4>
                 {ep.synopsis && (
@@ -272,7 +296,7 @@ const AnimeDetailsPage = () => {
           onClose={() => setActiveEpisode(null)}
           title={`${anime.title} — Episode ${activeEpisode.episodeNumber}`}
           subtitle={activeEpisode.title}
-          videoUrl={activeEpisode.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'}
+          videoUrl={activeEpisode.videoUrl || anime.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'}
           itemType="anime"
           itemId={anime._id}
           seasonNumber={currentSeason.seasonNumber}

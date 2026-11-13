@@ -83,7 +83,34 @@ export const getAnimeById = async (req, res, next) => {
 // @route   POST /api/anime
 export const createAnime = async (req, res, next) => {
   try {
-    const anime = await Anime.create(req.body);
+    const data = { ...req.body };
+    const epCount = parseInt(data.totalEpisodes) || 12;
+    const epStream = data.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4';
+    const epDownload = data.downloadUrl || '';
+
+    // If seasons array is missing or empty, generate default Season 1 episodes
+    if (!data.seasons || data.seasons.length === 0) {
+      const episodes = [];
+      for (let i = 1; i <= epCount; i++) {
+        episodes.push({
+          episodeNumber: i,
+          title: `Episode ${i}`,
+          duration: '24 min',
+          durationMinutes: 24,
+          videoUrl: epStream,
+          downloadUrl: epDownload,
+          thumbnail: data.backdropUrl || '',
+          synopsis: `Episode ${i} of ${data.title}`
+        });
+      }
+      data.seasons = [{
+        seasonNumber: 1,
+        title: 'Season 1',
+        episodes
+      }];
+    }
+
+    const anime = await Anime.create(data);
 
     await logAdminActivity({
       adminId: req.user._id,
@@ -104,14 +131,29 @@ export const createAnime = async (req, res, next) => {
 // @route   PUT /api/anime/:id
 export const updateAnime = async (req, res, next) => {
   try {
-    const anime = await Anime.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true
-    });
+    const anime = await Anime.findById(req.params.id);
 
     if (!anime) {
       return res.status(404).json({ success: false, message: 'Anime not found' });
     }
+
+    const data = { ...req.body };
+
+    // If episodeUrl or downloadUrl is updated, synchronize existing episodes
+    if (data.episodeUrl || data.downloadUrl !== undefined) {
+      if (anime.seasons && anime.seasons.length > 0) {
+        anime.seasons.forEach((season) => {
+          season.episodes.forEach((ep) => {
+            if (data.episodeUrl) ep.videoUrl = data.episodeUrl;
+            if (data.downloadUrl !== undefined) ep.downloadUrl = data.downloadUrl;
+          });
+        });
+        data.seasons = anime.seasons;
+      }
+    }
+
+    Object.assign(anime, data);
+    await anime.save();
 
     await logAdminActivity({
       adminId: req.user._id,
