@@ -155,10 +155,10 @@ const FloatingNavigation = () => {
                 relative inline-flex items-center gap-1 sm:gap-1.5 md:gap-2
                 px-2.5 py-2 sm:px-3.5 sm:py-2.5
                 bg-[#000000]/92 backdrop-blur-2xl rounded-full
-                border border-white/12 shadow-[0_16px_45px_rgba(0,0,0,0.85)]
+                shadow-[0_16px_45px_rgba(0,0,0,0.85)]
               "
               style={{
-                boxShadow: '0 16px 45px rgba(0, 0, 0, 0.85), inset 0 1px 1px rgba(255, 255, 255, 0.15)'
+                boxShadow: '0 16px 45px rgba(0, 0, 0, 0.85)'
               }}
             >
               {/* NAVIGATION ITEMS */}
@@ -198,7 +198,7 @@ const FloatingNavigation = () => {
                           stiffness: 450,
                           damping: 35
                         }}
-                        className="absolute inset-0 rounded-full bg-white/10 border border-white/15"
+                        className="absolute inset-0 rounded-full bg-white/10"
                       />
                     )}
 
@@ -240,7 +240,7 @@ const FloatingNavigation = () => {
               })}
 
               {/* THREE-DOT OVERFLOW MENU BUTTON (⋯) AT RIGHT END */}
-              <div ref={menuRef} className="relative flex items-center pl-0.5 sm:pl-1 border-l border-white/10">
+              <div ref={menuRef} className="relative flex items-center pl-0.5 sm:pl-1">
                 <motion.button
                   whileHover={{ scale: 1.12 }}
                   whileTap={{ scale: 0.9 }}
