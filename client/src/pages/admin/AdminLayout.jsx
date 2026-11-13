@@ -26,21 +26,41 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import GlassButton from '../../components/common/GlassButton';
 
-// The 12 exact platform controls from Section 14
-const ADMIN_NAV = [
-  { path: '/admin', label: '1. Overview', icon: LayoutDashboard, exact: true },
-  { path: '/admin/users', label: '2. User Management', icon: Users },
-  { path: '/admin/movies', label: '3. Movies Management', icon: Film },
-  { path: '/admin/anime', label: '4. Anime Management', icon: Tv },
-  { path: '/admin/music', label: '5. Music Management', icon: Music },
-  { path: '/admin/games', label: '6. Games Management', icon: Gamepad2 },
-  { path: '/admin/homepage', label: '7. Homepage Management', icon: Sliders },
-  { path: '/admin/categories', label: '8. Categories', icon: FolderTree },
-  { path: '/admin/sources', label: '9. Content Sources', icon: Radio },
-  { path: '/admin/analytics', label: '10. Analytics', icon: BarChart3 },
-  { path: '/admin/roles', label: '11. Roles & Permissions', icon: Shield },
-  { path: '/admin/settings', label: '12. Settings', icon: Settings },
-  { path: '/admin/activity', label: 'Audit Activity Logs', icon: History }
+// Grouped navigation structure for intuitive enterprise administration
+const ADMIN_NAV_GROUPS = [
+  {
+    group: 'DASHBOARD',
+    items: [
+      { path: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
+      { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
+      { path: '/admin/activity', label: 'Activity Logs', icon: History }
+    ]
+  },
+  {
+    group: 'CATALOG MANAGEMENT',
+    items: [
+      { path: '/admin/movies', label: 'Movies', icon: Film, accent: '#6366F1' },
+      { path: '/admin/anime', label: 'Anime', icon: Tv, accent: '#F43F5E' },
+      { path: '/admin/music', label: 'Music', icon: Music, accent: '#A855F7' },
+      { path: '/admin/games', label: 'Games', icon: Gamepad2, accent: '#22D3EE' }
+    ]
+  },
+  {
+    group: 'CURATION & FEEDS',
+    items: [
+      { path: '/admin/homepage', label: 'Homepage Layout', icon: Sliders },
+      { path: '/admin/categories', label: 'Categories', icon: FolderTree },
+      { path: '/admin/sources', label: 'Content Sources', icon: Radio }
+    ]
+  },
+  {
+    group: 'ACCESS & SYSTEM',
+    items: [
+      { path: '/admin/users', label: 'Users', icon: Users },
+      { path: '/admin/roles', label: 'Roles & Permissions', icon: Shield },
+      { path: '/admin/settings', label: 'Settings', icon: Settings }
+    ]
+  }
 ];
 
 const AdminLayout = () => {
@@ -169,88 +189,119 @@ const AdminLayout = () => {
     );
   }
 
+  // Compute current page label for breadcrumb
+  const currentNav = ADMIN_NAV_GROUPS.flatMap(g => g.items).find(item =>
+    item.exact ? location.pathname === item.path : location.pathname.startsWith(item.path)
+  );
+
   return (
-    <div className="min-h-screen bg-[#000000] text-white flex">
-      {/* LEFT SIDEBAR (Jet Black, Muted Moss Green, Neon Emerald) */}
+    <div className="min-h-screen bg-[#07090E] text-white flex">
+      {/* LEFT SIDEBAR (Deep Obsidian & Refined Emerald Glass) */}
       <aside
         className={`
           relative flex-shrink-0 z-30 transition-all duration-300
-          border-r border-[#6D8F63]/30 bg-[#000000]/95 backdrop-blur-2xl
+          border-r border-white/[0.08] bg-[#0A0D14]/95 backdrop-blur-2xl
           flex flex-col justify-between
           ${collapsed ? 'w-20' : 'w-72'}
         `}
       >
-        <div className="overflow-y-auto max-h-[85vh] pr-1">
+        <div className="overflow-y-auto max-h-[85vh] pr-1 select-none">
           {/* Header */}
-          <div className="h-20 flex items-center justify-between px-5 border-b border-[#6D8F63]/25 sticky top-0 bg-black z-10">
+          <div className="h-20 flex items-center justify-between px-5 border-b border-white/[0.08] sticky top-0 bg-[#0A0D14]/95 backdrop-blur-md z-10">
             {!collapsed && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2.5">
                 <span className="text-2xl font-black tracking-widest text-white">VIBE</span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[#39FF88]/20 text-[#39FF88] border border-[#39FF88]/40 font-mono">
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono tracking-wider">
                   CONTROL
                 </span>
               </div>
             )}
             <button
               onClick={() => setCollapsed(!collapsed)}
-              className="p-1.5 rounded-lg text-[#6D8F63] hover:text-[#39FF88] hover:bg-white/5 mx-auto"
+              className="p-1.5 rounded-lg text-white/50 hover:text-emerald-400 hover:bg-white/5 mx-auto transition-colors"
               title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             >
               {collapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
             </button>
           </div>
 
-          {/* Navigation Items (All 12 Platform Controls) */}
-          <nav className="p-3 space-y-1">
-            {ADMIN_NAV.map((item) => {
-              const Icon = item.icon;
-              const isActive = item.exact
-                ? location.pathname === item.path
-                : location.pathname.startsWith(item.path);
+          {/* Grouped Navigation */}
+          <nav className="p-3 space-y-5">
+            {ADMIN_NAV_GROUPS.map((group) => (
+              <div key={group.group} className="space-y-1">
+                {!collapsed && (
+                  <p className="px-3 text-[10px] font-bold tracking-widest text-white/40 uppercase font-mono mb-2">
+                    {group.group}
+                  </p>
+                )}
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = item.exact
+                    ? location.pathname === item.path
+                    : location.pathname.startsWith(item.path);
 
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  className={`
-                    flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all
-                    ${isActive
-                      ? 'bg-[#39FF88] text-black font-bold shadow-glow-emerald'
-                      : 'text-neutral-400 hover:text-white hover:bg-white/5'
-                    }
-                  `}
-                  title={collapsed ? item.label : undefined}
-                >
-                  <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-black' : 'text-[#6D8F63]'}`} />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                </Link>
-              );
-            })}
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      className={`
+                        group relative flex items-center gap-3 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all
+                        ${isActive
+                          ? 'bg-emerald-500/15 text-emerald-300 font-bold border border-emerald-500/30 shadow-[0_0_20px_rgba(57,255,136,0.12)]'
+                          : 'text-white/60 hover:text-white hover:bg-white/[0.04]'
+                        }
+                      `}
+                      title={collapsed ? item.label : undefined}
+                    >
+                      {/* Active Indicator Bar on Left */}
+                      {isActive && (
+                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r bg-emerald-400 shadow-[0_0_8px_#39FF88]" />
+                      )}
+
+                      <Icon
+                        className={`w-4 h-4 flex-shrink-0 transition-colors ${
+                          isActive
+                            ? 'text-emerald-400'
+                            : item.accent
+                            ? 'text-white/50 group-hover:text-white'
+                            : 'text-white/50 group-hover:text-emerald-400'
+                        }`}
+                        style={isActive && item.accent ? { color: item.accent } : undefined}
+                      />
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
           </nav>
         </div>
 
         {/* Bottom Profile & Public Link */}
-        <div className="p-3 border-t border-[#6D8F63]/25 space-y-2 bg-black">
+        <div className="p-3 border-t border-white/[0.08] space-y-2 bg-[#0A0D14]">
           <Link
             to="/"
             target="_blank"
-            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-neutral-400 hover:text-white hover:bg-white/5"
+            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors"
           >
-            <ArrowUpRight className="w-4 h-4 text-[#39FF88]" />
+            <ArrowUpRight className="w-4 h-4 text-emerald-400" />
             {!collapsed && <span>Open Public Site</span>}
           </Link>
 
-          <div className="flex items-center justify-between p-2 rounded-xl bg-white/5 border border-white/5">
+          <div className="flex items-center justify-between p-2 rounded-xl bg-white/[0.03] border border-white/[0.06]">
             <div className="flex items-center gap-2.5 min-w-0">
-              <img
-                src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
-                alt={user.name}
-                className="w-8 h-8 rounded-full object-cover flex-shrink-0 border border-[#39FF88]"
-              />
+              <div className="relative flex-shrink-0">
+                <img
+                  src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
+                  alt={user.name}
+                  className="w-8 h-8 rounded-full object-cover border border-emerald-400/40"
+                />
+                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 border border-black shadow-[0_0_6px_#39FF88]" />
+              </div>
               {!collapsed && (
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-white truncate">{user.name}</p>
-                  <p className="text-[10px] text-[#39FF88] uppercase font-mono">{user.role}</p>
+                  <p className="text-[10px] text-emerald-400 uppercase font-mono font-bold tracking-wider">{user.role}</p>
                 </div>
               )}
             </div>
@@ -258,7 +309,7 @@ const AdminLayout = () => {
             {!collapsed && (
               <button
                 onClick={logout}
-                className="p-1 rounded-lg text-neutral-400 hover:text-red-400 hover:bg-white/10"
+                className="p-1.5 rounded-lg text-white/40 hover:text-rose-400 hover:bg-white/5 transition-colors"
                 title="Sign Out"
               >
                 <LogOut className="w-4 h-4" />
@@ -269,24 +320,32 @@ const AdminLayout = () => {
       </aside>
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 min-w-0 flex flex-col min-h-screen overflow-y-auto">
+      <main className="flex-1 min-w-0 flex flex-col min-h-screen overflow-y-auto bg-[#07090E]">
         {/* Top Header */}
-        <header className="h-20 flex items-center justify-between px-6 sm:px-8 border-b border-[#6D8F63]/20 bg-black/70 backdrop-blur-md sticky top-0 z-20">
-          <div>
-            <h2 className="text-lg font-black text-white">Platform Administration</h2>
-            <p className="text-xs text-[#6D8F63]">Dedicated system control center — Jet Black & Neon Emerald</p>
+        <header className="h-20 flex items-center justify-between px-6 sm:px-8 border-b border-white/[0.08] bg-[#0A0D14]/80 backdrop-blur-xl sticky top-0 z-20">
+          <div className="flex items-center gap-3">
+            <div>
+              <div className="flex items-center gap-2 text-[11px] font-mono text-white/40 mb-0.5">
+                <span>VIBE CONTROL</span>
+                <span>/</span>
+                <span className="text-emerald-400 font-bold">{currentNav?.label || 'Platform'}</span>
+              </div>
+              <h2 className="text-base sm:text-lg font-black text-white tracking-tight">
+                {currentNav?.label || 'Platform Administration'}
+              </h2>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#39FF88]/10 text-[#39FF88] border border-[#39FF88]/30">
-              <span className="w-2 h-2 rounded-full bg-[#39FF88] animate-pulse" />
+            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 shadow-[0_0_15px_rgba(57,255,136,0.1)]">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               SYSTEM ACTIVE
             </span>
           </div>
         </header>
 
         {/* View Content */}
-        <div className="p-6 sm:p-8 flex-1">
+        <div className="p-6 sm:p-8 flex-1 max-w-[1600px] w-full mx-auto">
           <Outlet />
         </div>
       </main>
