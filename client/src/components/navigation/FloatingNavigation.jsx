@@ -15,16 +15,25 @@ import {
   Settings,
   HelpCircle,
   X,
-  ChevronUp
+  ChevronUp,
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  Shuffle,
+  Repeat
 } from 'lucide-react';
 import { useTheme } from '../../themes/ThemeContext';
+import { useMusicPlayer } from '../../context/MusicPlayerContext';
 
 const NAV_ITEMS = [
-  { path: '/', label: 'Home', icon: Home },
-  { path: '/movies', label: 'Movies', icon: Film },
-  { path: '/anime', label: 'Anime', icon: Tv },
-  { path: '/music', label: 'Music', icon: Music },
-  { path: '/games', label: 'Games', icon: Gamepad2 },
+  { path: '/', label: 'Home', icon: Home, color: '#FFC900' },
+  { path: '/movies', label: 'Movies', icon: Film, color: '#6366F1' },
+  { path: '/anime', label: 'Anime', icon: Tv, color: '#F43F5E' },
+  { path: '/music', label: 'Music', icon: Music, color: '#A855F7' },
+  { path: '/games', label: 'Games', icon: Gamepad2, color: '#22D3EE' },
 ];
 
 const MENU_ITEMS = [
@@ -41,25 +50,56 @@ const FloatingNavigation = () => {
   const navigate = useNavigate();
   const { currentTheme } = useTheme();
 
+  // Music Player Context
+  const {
+    currentTrack,
+    isPlaying,
+    isYouTube,
+    showVideo,
+    setShowVideo,
+    currentTime,
+    duration,
+    volume,
+    setVolume,
+    isMuted,
+    toggleMute,
+    isShuffle,
+    toggleShuffle,
+    isRepeat,
+    toggleRepeat,
+    togglePlay,
+    handleNext,
+    handlePrev,
+    seek,
+    queue,
+    playTrack
+  } = useMusicPlayer();
+
   const [isVisible, setIsVisible] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
   const [hoveredPath, setHoveredPath] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [musicExpanded, setMusicExpanded] = useState(false);
+  const [showQueue, setShowQueue] = useState(false);
 
   const dockRef = useRef(null);
   const menuRef = useRef(null);
+  const musicCardRef = useRef(null);
   const lastScrollY = useRef(0);
   const hideTimeoutRef = useRef(null);
 
   // Suppress dock if inside admin dashboard
   const isAdmin = location.pathname.startsWith('/admin');
 
-  // Close overflow menu when clicking outside
+  // Close overflow menu and expanded music drawer when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (menuRef.current && !menuRef.current.contains(e.target)) {
         setMenuOpen(false);
+      }
+      if (musicCardRef.current && !musicCardRef.current.contains(e.target) && !dockRef.current?.contains(e.target)) {
+        setMusicExpanded(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -73,8 +113,8 @@ const FloatingNavigation = () => {
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
 
-      // Keep dock visible if hovered or menu is open
-      if (isHovered || menuOpen) {
+      // Keep dock visible if hovered, music expanded, or menu is open
+      if (isHovered || menuOpen || musicExpanded) {
         setIsVisible(true);
         return;
       }
@@ -91,15 +131,15 @@ const FloatingNavigation = () => {
       // Inactivity auto-hide after 6 seconds on desktop unless hovered/menu open
       clearTimeout(hideTimeoutRef.current);
       hideTimeoutRef.current = setTimeout(() => {
-        if (!isHovered && !menuOpen && window.scrollY > 300) {
+        if (!isHovered && !menuOpen && !musicExpanded && window.scrollY > 300) {
           setIsVisible(false);
         }
       }, 6000);
     };
 
     const handleMouseMove = (e) => {
-      // Reveal dock when mouse approaches bottom 80px
-      if (window.innerHeight - e.clientY < 80) {
+      // Reveal dock when mouse approaches bottom 90px
+      if (window.innerHeight - e.clientY < 90) {
         setIsVisible(true);
       }
     };
@@ -112,20 +152,36 @@ const FloatingNavigation = () => {
       window.removeEventListener('mousemove', handleMouseMove);
       clearTimeout(hideTimeoutRef.current);
     };
-  }, [isHovered, menuOpen, isAdmin]);
+  }, [isHovered, menuOpen, musicExpanded, isAdmin]);
 
   if (isAdmin) return null;
 
+  const formatTime = (secs) => {
+    if (isNaN(secs)) return '0:00';
+    const m = Math.floor(secs / 60);
+    const s = Math.floor(secs % 60);
+    return `${m}:${s < 10 ? '0' : ''}${s}`;
+  };
+
+  const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
+
+  // Active item lookup
+  const activeItem = NAV_ITEMS.find((item) =>
+    item.path === '/'
+      ? location.pathname === '/'
+      : location.pathname.startsWith(item.path)
+  ) || NAV_ITEMS[0];
+
   return (
     <>
-      {/* Invisible Hover Trigger Zone at bottom center */}
+      {/* Invisible Hover Trigger Zone at bottom-left */}
       <div
-        className="fixed bottom-0 inset-x-0 h-8 z-30 pointer-events-auto"
+        className="fixed bottom-0 left-0 w-96 h-10 z-30 pointer-events-auto"
         onMouseEnter={() => setIsVisible(true)}
       />
 
-      {/* DYNAMIC ISLAND FLOATING NAVIGATION PILL (BOTTOM CENTER) */}
-      <div className="fixed bottom-6 inset-x-0 flex justify-center items-center pointer-events-none z-40 px-4">
+      {/* UNIFIED DYNAMIC ISLAND DOCK (MERGED MUSIC PLAYER + NAVIGATION ON BOTTOM-LEFT) */}
+      <div className="fixed bottom-4 sm:bottom-6 left-4 sm:left-6 flex items-center pointer-events-none z-40 max-w-[calc(100vw-32px)]">
         <AnimatePresence>
           {isVisible && (
             <motion.nav
@@ -141,10 +197,10 @@ const FloatingNavigation = () => {
               onMouseLeave={() => { setIsHovered(false); setHoveredPath(null); }}
               className="relative pointer-events-auto select-none"
             >
-              {/* Ambient Pulsing Glow Halo Behind the Island */}
+              {/* Ambient Glowing Halo Behind the Island */}
               <motion.div
                 animate={{
-                  opacity: isHovered ? 0.35 : 0.2,
+                  opacity: isHovered || isPlaying ? 0.35 : 0.2,
                   scale: isHovered ? 1.05 : 1
                 }}
                 transition={{
@@ -152,194 +208,457 @@ const FloatingNavigation = () => {
                   ease: [0.16, 1, 0.3, 1]
                 }}
                 className="absolute -inset-1.5 rounded-full blur-xl pointer-events-none transition-colors duration-500"
-                style={{ backgroundColor: '#FFC900' }}
+                style={{ backgroundColor: activeItem.color || '#FFC900' }}
               />
 
               {/* Dynamic Island Black Glass Capsule */}
               <motion.div
                 layout
                 transition={{
-                  layout: { duration: 0.35, ease: [0.16, 1, 0.3, 1] }
+                  layout: { type: 'spring', stiffness: 320, damping: 30, mass: 0.8 }
                 }}
                 className="
-                  relative inline-flex items-center justify-center gap-1 sm:gap-1.5 md:gap-2
-                  px-3 py-2 sm:px-4 sm:py-2.5
+                  relative inline-flex items-center gap-1 sm:gap-1.5
+                  p-1.5 sm:p-2
                   bg-[#000000]/92 backdrop-blur-3xl rounded-full
+                  border border-white/10
                   shadow-[0_20px_50px_rgba(0,0,0,0.85)]
+                  max-w-full
                 "
-                style={{
-                  boxShadow: '0 20px 50px rgba(0, 0, 0, 0.85)'
-                }}
               >
-                {/* Centered Navigation Tabs */}
-                <div className="flex items-center justify-center gap-1 sm:gap-1.5 md:gap-2">
-              {/* NAVIGATION ITEMS */}
-              {NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const isActive = item.path === '/'
-                  ? location.pathname === '/'
-                  : location.pathname.startsWith(item.path);
-
-                return (
-                  <NavLink
-                    key={item.path}
-                    to={item.path}
-                    onMouseEnter={() => setHoveredPath(item.path)}
-                    className="relative flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm font-semibold select-none group"
-                  >
-                    {/* Active Yellow Capsule with Ultra-Smooth Spring Glide */}
-                    {isActive && (
-                      <motion.div
-                        layoutId="dynamicIslandActivePill"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 320,
-                          damping: 30,
-                          mass: 0.8
-                        }}
-                        className="absolute inset-0 rounded-full bg-[#FFC900] shadow-[0_0_16px_rgba(255,201,0,0.5),inset_0_1px_1px_rgba(255,255,255,0.4)]"
-                      />
-                    )}
-
-                    {/* Inactive Hover Indicator with Matching Smooth Glide */}
-                    {hoveredPath === item.path && !isActive && (
-                      <motion.div
-                        layoutId="dynamicIslandHoverPill"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 320,
-                          damping: 30,
-                          mass: 0.8
-                        }}
-                        className="absolute inset-0 rounded-full bg-white/10"
-                      />
-                    )}
-
-                    {/* Icon with Smooth Micro-Scale */}
+                {/* 1. INTEGRATED NOW PLAYING MUSIC SECTION (ONLY WHEN TRACK IS ACTIVE) */}
+                <AnimatePresence>
+                  {currentTrack && (
                     <motion.div
-                      whileHover={{ scale: 1.1 }}
-                      whileTap={{ scale: 0.92 }}
-                      transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-                      className="relative z-10 flex items-center justify-center"
+                      layout
+                      initial={{ opacity: 0, scale: 0.85, x: -15, width: 0 }}
+                      animate={{ opacity: 1, scale: 1, x: 0, width: 'auto' }}
+                      exit={{ opacity: 0, scale: 0.85, x: -15, width: 0 }}
+                      transition={{ type: 'spring', stiffness: 340, damping: 28 }}
+                      className="flex items-center gap-1.5 sm:gap-2 pl-1 pr-1.5 flex-shrink-0 overflow-hidden"
                     >
-                      <Icon
-                        className="w-4 h-4 sm:w-4.5 sm:h-4.5 transition-colors duration-200"
-                        style={{
-                          color: isActive
-                            ? '#08090B'
-                            : hoveredPath === item.path
-                            ? '#FFFFFF'
-                            : 'rgba(255, 255, 255, 0.75)'
-                        }}
-                      />
-                    </motion.div>
-
-                    {/* Small Text Label */}
-                    <span
-                      className={`relative z-10 text-xs sm:text-sm transition-colors duration-200 ${
-                        isActive ? 'font-black text-[#08090B]' : 'font-medium text-white/75 group-hover:text-white hidden xs:inline sm:inline'
-                      }`}
-                      style={{
-                        color: isActive
-                          ? '#08090B'
-                          : hoveredPath === item.path
-                          ? '#FFFFFF'
-                          : 'rgba(255, 255, 255, 0.75)'
-                      }}
-                    >
-                      {item.label}
-                    </span>
-                  </NavLink>
-                );
-              })}
-            </div>
-
-            {/* THREE-DOT OVERFLOW MENU BUTTON (⋯) AT RIGHT END */}
-            <div ref={menuRef} className="relative flex items-center pl-1 sm:pl-1.5">
-              <motion.button
-                whileHover={{ scale: 1.1 }}
-                whileTap={{ scale: 0.92 }}
-                transition={{ type: 'spring', stiffness: 350, damping: 25 }}
-                onClick={() => setMenuOpen(!menuOpen)}
-                className={`
-                  p-2 sm:p-2.5 rounded-full flex items-center justify-center transition-all duration-200
-                  ${menuOpen ? 'bg-white/20 text-[#FFC900]' : 'text-white/75 hover:text-white hover:bg-white/10'}
-                `}
-                title="More Options"
-                aria-label="More Navigation Options"
-              >
-                <motion.div
-                  animate={{ rotate: menuOpen ? 90 : 0 }}
-                  transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                  className="flex items-center justify-center"
-                >
-                  <MoreHorizontal className="w-4 h-4 sm:w-4.5 sm:h-4.5" />
-                </motion.div>
-              </motion.button>
-
-              {/* FLOATING GLASSMORPHISM DROPDOWN MENU (OPENS ABOVE THE PILL) */}
-              <AnimatePresence>
-                {menuOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.92, y: 10 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.92, y: 10 }}
-                    transition={{
-                      duration: 0.28,
-                      ease: [0.16, 1, 0.3, 1]
-                    }}
-                    style={{ transformOrigin: 'bottom right' }}
-                    className="
-                      absolute bottom-full mb-3 right-0
-                      w-52 sm:w-56 p-1.5 sm:p-2
-                      bg-[#000000]/95 backdrop-blur-3xl rounded-2xl
-                      border border-white/15
-                      shadow-[0_20px_50px_rgba(0,0,0,0.95)] z-50
-                    "
-                    >
-                      <div className="text-[10px] font-bold tracking-wider text-white/40 uppercase px-3 py-1.5 border-b border-white/10 mb-1">
-                        Navigation Menu
+                      {/* Mini Album Cover with Equalizer Pulse */}
+                      <div
+                        onClick={() => setMusicExpanded(!musicExpanded)}
+                        className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full overflow-hidden flex-shrink-0 bg-neutral-900 border border-white/20 cursor-pointer shadow-md group"
+                        title="Click to expand music player"
+                      >
+                        <img
+                          src={currentTrack.coverUrl}
+                          alt={currentTrack.title}
+                          className={`w-full h-full object-cover transition-transform duration-500 ${isPlaying ? 'group-hover:scale-110' : ''}`}
+                        />
+                        {isPlaying && (
+                          <div className="absolute inset-0 bg-black/40 flex items-center justify-center gap-0.5">
+                            <span className="w-0.5 h-3 bg-[#FFC900] animate-eq-1 rounded-full" />
+                            <span className="w-0.5 h-3 bg-[#FFC900] animate-eq-2 rounded-full" />
+                            <span className="w-0.5 h-3 bg-[#FFC900] animate-eq-3 rounded-full" />
+                          </div>
+                        )}
                       </div>
 
-                      <div className="space-y-0.5">
-                        {MENU_ITEMS.map((menuItem) => {
-                          const MenuIcon = menuItem.icon;
-
-                          return (
-                            <button
-                              key={menuItem.label}
-                              onClick={() => {
-                                setMenuOpen(false);
-                                if (menuItem.action === 'help') {
-                                  setHelpOpen(true);
-                                } else if (menuItem.path) {
-                                  navigate(menuItem.path);
-                                }
-                              }}
-                              className="
-                                w-full flex items-center gap-3 px-3 py-2 rounded-xl
-                                text-xs sm:text-sm font-medium text-white/80 hover:text-white
-                                hover:bg-white/10 active:scale-95 transition-all text-left group
-                              "
-                            >
-                              <MenuIcon className="w-4 h-4 text-white/60 group-hover:text-[#FFC900] transition-colors" />
-                              <span>{menuItem.label}</span>
-                            </button>
-                          );
-                        })}
+                      {/* Track Title & Artist (Click to expand) */}
+                      <div
+                        onClick={() => setMusicExpanded(!musicExpanded)}
+                        className="min-w-0 max-w-[80px] xs:max-w-[110px] sm:max-w-[140px] cursor-pointer text-left select-none"
+                        title="Click to view full player controls"
+                      >
+                        <p className="text-xs font-bold text-white truncate hover:text-[#FFC900] transition-colors leading-tight">
+                          {currentTrack.title}
+                        </p>
+                        <div className="flex items-center gap-1 mt-0.5">
+                          <p className="text-[10px] text-white/50 truncate">
+                            {currentTrack.artist}
+                          </p>
+                          {isYouTube && (
+                            <span className="px-1 py-0.2 rounded text-[8px] font-bold font-mono bg-red-600/30 text-red-400 border border-red-500/30 flex-shrink-0">
+                              YT
+                            </span>
+                          )}
+                        </div>
                       </div>
+
+                      {/* Quick Compact Controls */}
+                      <div className="flex items-center gap-1">
+                        <motion.button
+                          whileTap={{ scale: 0.88 }}
+                          onClick={togglePlay}
+                          className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white text-black hover:bg-neutral-200 flex items-center justify-center transition-transform shadow-md"
+                          aria-label={isPlaying ? 'Pause' : 'Play'}
+                        >
+                          {isPlaying ? (
+                            <Pause className="w-3.5 h-3.5 fill-current" />
+                          ) : (
+                            <Play className="w-3.5 h-3.5 ml-0.5 fill-current" />
+                          )}
+                        </motion.button>
+
+                        <motion.button
+                          whileTap={{ scale: 0.88 }}
+                          onClick={handleNext}
+                          className="p-1 text-white/60 hover:text-white transition-colors hidden xs:block sm:block"
+                          title="Next Track"
+                        >
+                          <SkipForward className="w-3.5 h-3.5 fill-current" />
+                        </motion.button>
+
+                        <button
+                          onClick={() => setMusicExpanded(!musicExpanded)}
+                          className="p-1 text-white/50 hover:text-white transition-colors"
+                          title={musicExpanded ? 'Collapse Player' : 'Expand Player Controls'}
+                        >
+                          <ChevronUp className={`w-3.5 h-3.5 transition-transform duration-300 ${musicExpanded ? 'rotate-180 text-[#FFC900]' : ''}`} />
+                        </button>
+                      </div>
+
+                      {/* Seamless Glass Divider */}
+                      <div className="w-px h-6 bg-white/20 mx-1 flex-shrink-0" />
                     </motion.div>
                   )}
                 </AnimatePresence>
-              </div>
-            </motion.div>
-          </motion.nav>
-        )}
-      </AnimatePresence>
-    </div>
+
+                {/* 2. NAVIGATION TABS SECTION */}
+                <div className="flex items-center gap-1 sm:gap-1.5">
+                  {NAV_ITEMS.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = item.path === '/'
+                      ? location.pathname === '/'
+                      : location.pathname.startsWith(item.path);
+
+                    return (
+                      <NavLink
+                        key={item.path}
+                        to={item.path}
+                        onMouseEnter={() => setHoveredPath(item.path)}
+                        className="relative flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold select-none group"
+                      >
+                        {/* Active Capsule with Smooth Spring Glide */}
+                        {isActive && (
+                          <motion.div
+                            layoutId="dynamicIslandActivePill"
+                            transition={{
+                              type: 'spring',
+                              stiffness: 340,
+                              damping: 30,
+                              mass: 0.8
+                            }}
+                            className="absolute inset-0 rounded-full shadow-md"
+                            style={{
+                              backgroundColor: item.color,
+                              boxShadow: `0 0 16px ${item.color}80, inset 0 1px 1px rgba(255, 255, 255, 0.4)`
+                            }}
+                          />
+                        )}
+
+                        {/* Inactive Hover Indicator */}
+                        {hoveredPath === item.path && !isActive && (
+                          <motion.div
+                            layoutId="dynamicIslandHoverPill"
+                            transition={{
+                              type: 'spring',
+                              stiffness: 340,
+                              damping: 30,
+                              mass: 0.8
+                            }}
+                            className="absolute inset-0 rounded-full bg-white/10"
+                          />
+                        )}
+
+                        {/* Minimal Icon with Scale */}
+                        <motion.div
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.92 }}
+                          transition={{ type: 'spring', stiffness: 350, damping: 25 }}
+                          className="relative z-10 flex items-center justify-center"
+                        >
+                          <Icon
+                            className="w-4 h-4 transition-colors duration-200"
+                            style={{
+                              color: isActive
+                                ? '#08090B'
+                                : hoveredPath === item.path
+                                ? '#FFFFFF'
+                                : 'rgba(255, 255, 255, 0.75)'
+                            }}
+                          />
+                        </motion.div>
+
+                        {/* Small Text Label (Responsive) */}
+                        <span
+                          className={`relative z-10 text-xs sm:text-sm transition-colors duration-200 ${
+                            isActive
+                              ? 'font-black text-[#08090B] inline'
+                              : 'font-medium text-white/75 group-hover:text-white hidden md:inline'
+                          }`}
+                          style={{
+                            color: isActive
+                              ? '#08090B'
+                              : hoveredPath === item.path
+                              ? '#FFFFFF'
+                              : 'rgba(255, 255, 255, 0.75)'
+                          }}
+                        >
+                          {item.label}
+                        </span>
+                      </NavLink>
+                    );
+                  })}
+
+                  {/* 3. THREE-DOT OVERFLOW MENU (⋯) */}
+                  <div className="relative" ref={menuRef}>
+                    <motion.button
+                      whileHover={{ scale: 1.08 }}
+                      whileTap={{ scale: 0.92 }}
+                      onClick={() => setMenuOpen(!menuOpen)}
+                      className={`
+                        relative flex items-center justify-center
+                        w-8 h-8 rounded-full
+                        transition-all duration-200
+                        ${menuOpen ? 'bg-white text-black' : 'text-white/70 hover:text-white hover:bg-white/10'}
+                      `}
+                      aria-label="More Navigation Options"
+                    >
+                      <MoreHorizontal className="w-4 h-4" />
+                    </motion.button>
+
+                    {/* Three-Dot Floating Glass Dropdown Menu (Opens Above Dock) */}
+                    <AnimatePresence>
+                      {menuOpen && (
+                        <motion.div
+                          initial={{ opacity: 0, scale: 0.9, y: 10 }}
+                          animate={{ opacity: 1, scale: 1, y: 0 }}
+                          exit={{ opacity: 0, scale: 0.9, y: 10 }}
+                          transition={{
+                            type: 'spring',
+                            stiffness: 420,
+                            damping: 28
+                          }}
+                          className="
+                            absolute bottom-full right-0 mb-3
+                            w-52 p-2 rounded-2xl
+                            bg-[#000000]/95 backdrop-blur-3xl
+                            border border-white/15
+                            shadow-[0_20px_50px_rgba(0,0,0,0.85)]
+                            z-50
+                          "
+                        >
+                          <div className="text-[10px] font-bold tracking-wider text-white/40 uppercase px-3 py-1.5 border-b border-white/10 mb-1">
+                            Navigation Menu
+                          </div>
+
+                          <div className="space-y-0.5">
+                            {MENU_ITEMS.map((menuItem) => {
+                              const MenuIcon = menuItem.icon;
+
+                              return (
+                                <button
+                                  key={menuItem.label}
+                                  onClick={() => {
+                                    setMenuOpen(false);
+                                    if (menuItem.action === 'help') {
+                                      setHelpOpen(true);
+                                    } else if (menuItem.path) {
+                                      navigate(menuItem.path);
+                                    }
+                                  }}
+                                  className="
+                                    w-full flex items-center gap-3 px-3 py-2 rounded-xl
+                                    text-xs font-medium text-white/80 hover:text-white
+                                    hover:bg-white/10 active:scale-95 transition-all text-left group
+                                  "
+                                >
+                                  <MenuIcon className="w-4 h-4 text-white/60 group-hover:text-[#FFC900] transition-colors" />
+                                  <span>{menuItem.label}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* 4. EXPANDED FULL MUSIC CONTROLS DRAWER (OPENS ABOVE DOCK ON BOTTOM-LEFT) */}
+              <AnimatePresence>
+                {musicExpanded && currentTrack && (
+                  <motion.div
+                    ref={musicCardRef}
+                    initial={{ opacity: 0, y: 15, scale: 0.95 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 15, scale: 0.95 }}
+                    transition={{ type: 'spring', stiffness: 350, damping: 28 }}
+                    className="
+                      absolute bottom-full left-0 mb-3
+                      w-80 sm:w-96 p-4 rounded-3xl
+                      bg-[#000000]/95 backdrop-blur-3xl
+                      border border-white/15
+                      shadow-[0_25px_60px_rgba(0,0,0,0.95)]
+                      text-white space-y-3.5 z-50
+                    "
+                  >
+                    {/* Header */}
+                    <div className="flex items-center justify-between pb-1 border-b border-white/10">
+                      <span className="text-[11px] font-bold text-white/60 tracking-wider uppercase flex items-center gap-1.5">
+                        <Music className="w-3.5 h-3.5 text-[#FFC900]" />
+                        <span>Now Playing</span>
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {isYouTube && (
+                          <button
+                            onClick={() => setShowVideo(!showVideo)}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold font-mono transition-colors border flex items-center gap-1 ${
+                              showVideo
+                                ? 'bg-red-600 text-white border-red-500'
+                                : 'bg-red-600/20 text-red-400 border-red-500/30 hover:bg-red-600/30'
+                            }`}
+                            title="Toggle Video Player"
+                          >
+                            <Film className="w-3 h-3" />
+                            <span>{showVideo ? 'Hide Video' : 'Video'}</span>
+                          </button>
+                        )}
+                        <button
+                          onClick={() => setMusicExpanded(false)}
+                          className="p-1 rounded-lg text-white/50 hover:text-white hover:bg-white/10"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Cover Art & Track Title */}
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={currentTrack.coverUrl}
+                        alt={currentTrack.title}
+                        className="w-14 h-14 rounded-2xl object-cover bg-neutral-900 border border-white/10 shadow"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-sm font-bold text-white truncate">{currentTrack.title}</h4>
+                        <p className="text-xs text-white/60 truncate">{currentTrack.artist}</p>
+                        <p className="text-[10px] text-white/40 truncate mt-0.5">{currentTrack.album || 'Single'}</p>
+                      </div>
+                    </div>
+
+                    {/* Scrubber Progress Bar */}
+                    <div className="space-y-1">
+                      <div
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          const ratio = (e.clientX - rect.left) / rect.width;
+                          seek(ratio * duration);
+                        }}
+                        className="w-full h-1.5 bg-white/20 rounded-full cursor-pointer relative overflow-hidden group"
+                      >
+                        <div
+                          className="h-full bg-[#FFC900] rounded-full transition-all"
+                          style={{ width: `${progressPercent}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-[10px] font-mono text-white/50">
+                        <span>{formatTime(currentTime)}</span>
+                        <span>{formatTime(duration)}</span>
+                      </div>
+                    </div>
+
+                    {/* Full Playback Controls */}
+                    <div className="flex items-center justify-between pt-1">
+                      <button
+                        onClick={toggleShuffle}
+                        className={`p-1.5 rounded-lg transition-colors ${isShuffle ? 'text-[#FFC900]' : 'text-white/40 hover:text-white'}`}
+                        title="Shuffle"
+                      >
+                        <Shuffle className="w-4 h-4" />
+                      </button>
+
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={handlePrev}
+                          className="p-2 text-white/80 hover:text-white transition-transform active:scale-90"
+                          title="Previous"
+                        >
+                          <SkipBack className="w-4 h-4 fill-current" />
+                        </button>
+
+                        <button
+                          onClick={togglePlay}
+                          className="w-10 h-10 rounded-full bg-[#FFC900] text-black hover:bg-[#ffd429] flex items-center justify-center transition-transform active:scale-95 shadow-glow"
+                        >
+                          {isPlaying ? <Pause className="w-5 h-5 fill-current" /> : <Play className="w-5 h-5 ml-0.5 fill-current" />}
+                        </button>
+
+                        <button
+                          onClick={handleNext}
+                          className="p-2 text-white/80 hover:text-white transition-transform active:scale-90"
+                          title="Next"
+                        >
+                          <SkipForward className="w-4 h-4 fill-current" />
+                        </button>
+                      </div>
+
+                      <button
+                        onClick={toggleRepeat}
+                        className={`p-1.5 rounded-lg transition-colors ${isRepeat ? 'text-[#FFC900]' : 'text-white/40 hover:text-white'}`}
+                        title="Repeat"
+                      >
+                        <Repeat className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* Volume & Queue row */}
+                    <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                      <div className="flex items-center gap-2">
+                        <button onClick={toggleMute} className="text-white/60 hover:text-white">
+                          {isMuted || volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                        </button>
+                        <input
+                          type="range"
+                          min="0"
+                          max="1"
+                          step="0.05"
+                          value={isMuted ? 0 : volume}
+                          onChange={(e) => setVolume(parseFloat(e.target.value))}
+                          className="w-20 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer accent-[#FFC900]"
+                        />
+                      </div>
+
+                      <button
+                        onClick={() => setShowQueue(!showQueue)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors ${showQueue ? 'bg-[#FFC900] text-black' : 'bg-white/10 text-white/80 hover:text-white'}`}
+                      >
+                        <ListMusic className="w-3.5 h-3.5" />
+                        <span>Queue ({queue.length})</span>
+                      </button>
+                    </div>
+
+                    {/* Queue List View inside Drawer */}
+                    {showQueue && (
+                      <div className="pt-2 border-t border-white/10 max-h-40 overflow-y-auto space-y-1.5 pr-1">
+                        {queue.map((t, idx) => (
+                          <div
+                            key={`${t._id}-${idx}`}
+                            onClick={() => playTrack(t)}
+                            className={`flex items-center gap-2 p-1.5 rounded-xl cursor-pointer text-xs ${t._id === currentTrack._id ? 'bg-[#FFC900]/20 text-[#FFC900]' : 'hover:bg-white/5 text-white/70'}`}
+                          >
+                            <img src={t.coverUrl} alt="" className="w-6 h-6 rounded-md object-cover" />
+                            <span className="truncate flex-1 font-semibold">{t.title}</span>
+                            <span className="text-[10px] font-mono opacity-60">{t.duration}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.nav>
+          )}
+        </AnimatePresence>
+      </div>
 
       {/* Floating reveal button when hidden on mobile */}
-      <div className="fixed bottom-4 inset-x-0 flex justify-center pointer-events-none z-40">
+      <div className="fixed bottom-4 left-4 flex pointer-events-none z-40">
         <AnimatePresence>
           {!isVisible && (
             <motion.button
@@ -350,7 +669,7 @@ const FloatingNavigation = () => {
               whileTap={{ scale: 0.9 }}
               onClick={() => setIsVisible(true)}
               className="pointer-events-auto p-3 rounded-full bg-black/95 text-[#FFC900] hover:text-white shadow-2xl border border-white/20"
-              aria-label="Reveal Navigation Pill"
+              aria-label="Reveal Dock"
             >
               <ChevronUp className="w-5 h-5" />
             </motion.button>
