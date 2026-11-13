@@ -24,6 +24,7 @@ import {
   Play
 } from 'lucide-react';
 import API from '../../services/api';
+import PageLoader from '../../components/common/PageLoader';
 
 const AdminOverview = () => {
   const [dashboardData, setDashboardData] = useState(null);

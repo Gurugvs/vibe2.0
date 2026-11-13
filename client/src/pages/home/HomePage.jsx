@@ -11,6 +11,7 @@ import SongCard from '../../components/cards/SongCard';
 import GameCard from '../../components/cards/GameCard';
 import MediaPlayer from '../../components/players/MediaPlayer';
 import PlayableGameModal from '../../components/games/PlayableGameModal';
+import PageLoader from '../../components/common/PageLoader';
 import { BannerSkeleton } from '../../components/common/LoadingSkeleton';
 import SafeImage from '../../components/common/SafeImage';
 
@@ -53,8 +54,8 @@ const HomePage = () => {
 
   if (loading) {
     return (
-      <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-8 space-y-8">
-        <BannerSkeleton />
+      <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-8 min-h-[75vh] flex items-center justify-center">
+        <PageLoader text="INITIALIZING VIBE ENTERTAINMENT MATRIX..." />
       </div>
     );
   }

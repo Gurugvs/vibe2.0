@@ -5,7 +5,7 @@ import API from '../../services/api';
 import { useLibrary } from '../../context/LibraryContext';
 import AnimeCard from '../../components/cards/AnimeCard';
 import MediaPlayer from '../../components/players/MediaPlayer';
-import { BannerSkeleton } from '../../components/common/LoadingSkeleton';
+import PageLoader from '../../components/common/PageLoader';
 import SafeImage from '../../components/common/SafeImage';
 
 const AnimeDetailsPage = () => {
@@ -40,8 +40,8 @@ const AnimeDetailsPage = () => {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <BannerSkeleton />
+      <div className="max-w-7xl mx-auto px-4 py-16 min-h-[75vh] flex items-center justify-center">
+        <PageLoader text="LOADING ANIME SERIES..." />
       </div>
     );
   }

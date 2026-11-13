@@ -5,7 +5,7 @@ import API from '../../services/api';
 import { useLibrary } from '../../context/LibraryContext';
 import GameCard from '../../components/cards/GameCard';
 import PlayableGameModal from '../../components/games/PlayableGameModal';
-import { BannerSkeleton } from '../../components/common/LoadingSkeleton';
+import PageLoader from '../../components/common/PageLoader';
 import SafeImage from '../../components/common/SafeImage';
 
 const GameDetailsPage = () => {
@@ -38,8 +38,8 @@ const GameDetailsPage = () => {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <BannerSkeleton />
+      <div className="max-w-7xl mx-auto px-4 py-16 min-h-[75vh] flex items-center justify-center">
+        <PageLoader text="INITIALIZING GAME MATRIX..." />
       </div>
     );
   }

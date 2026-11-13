@@ -14,6 +14,8 @@ const Header = () => {
   const navigate = useNavigate();
   const location = useLocation();
 
+  const accentColor = themeConfig?.accent || '#FFC900';
+
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -21,13 +23,13 @@ const Header = () => {
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const [isHeaderHovered, setIsHeaderHovered] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
-  const [isSearchExpanded, setIsSearchExpanded] = useState(false);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   const searchRef = useRef(null);
   const profileRef = useRef(null);
   const lastScrollY = useRef(0);
 
-  // Dynamic Island Scroll Physics & Auto-Hide on deep scroll down
+  // Dynamic Island Scroll Physics & Adaptive Morphing
   useEffect(() => {
     if (isAdmin) return;
 
@@ -39,18 +41,17 @@ const Header = () => {
         setIsScrolled(true);
       } else {
         setIsScrolled(false);
-        setIsSearchExpanded(false);
       }
 
       // Always show when near the very top of the page
-      if (currentScrollY <= 30) {
+      if (currentScrollY <= 60) {
         setIsHeaderVisible(true);
         lastScrollY.current = currentScrollY;
         return;
       }
 
       // Keep island visible when actively searching, profile open, or hovering
-      if (showSuggestions || profileOpen || isHeaderHovered || isSearchExpanded) {
+      if (showSuggestions || profileOpen || isHeaderHovered || isSearchFocused || searchQuery.trim()) {
         setIsHeaderVisible(true);
         lastScrollY.current = currentScrollY;
         return;
@@ -58,12 +59,12 @@ const Header = () => {
 
       const diff = currentScrollY - lastScrollY.current;
 
-      // Auto-hide on deep scroll down
-      if (diff > 14 && currentScrollY > 90) {
+      // Smooth auto-hide on deep, fast scroll down
+      if (diff > 20 && currentScrollY > 240) {
         setIsHeaderVisible(false);
       }
-      // Reveal on scroll up
-      else if (diff < -14) {
+      // Fluidly reveal on scroll up
+      else if (diff < -12) {
         setIsHeaderVisible(true);
       }
 
@@ -71,8 +72,8 @@ const Header = () => {
     };
 
     const handleMouseMove = (e) => {
-      // Auto-reveal when cursor touches top 40px
-      if (e.clientY < 40) {
+      // Auto-reveal when cursor approaches top 50px
+      if (e.clientY < 50) {
         setIsHeaderVisible(true);
       }
     };
@@ -84,16 +85,14 @@ const Header = () => {
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('mousemove', handleMouseMove);
     };
-  }, [showSuggestions, profileOpen, isHeaderHovered, isSearchExpanded, isAdmin]);
+  }, [showSuggestions, profileOpen, isHeaderHovered, isSearchFocused, searchQuery, isAdmin]);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (searchRef.current && !searchRef.current.contains(e.target)) {
         setShowSuggestions(false);
-        if (isScrolled && !searchQuery.trim()) {
-          setIsSearchExpanded(false);
-        }
+        setIsSearchFocused(false);
       }
       if (profileRef.current && !profileRef.current.contains(e.target)) {
         setProfileOpen(false);
@@ -101,7 +100,7 @@ const Header = () => {
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isScrolled, searchQuery]);
+  }, []);
 
   // Debounced search suggestions
   useEffect(() => {
@@ -118,7 +117,7 @@ const Header = () => {
           setShowSuggestions(true);
         }
       } catch (err) {
-        // Ignore suggestion errors
+        console.error('[Search Suggestions Error]', err);
       }
     }, 250);
 
@@ -129,13 +128,13 @@ const Header = () => {
     e.preventDefault();
     if (!searchQuery.trim()) return;
     setShowSuggestions(false);
-    setIsSearchExpanded(false);
+    setIsSearchFocused(false);
     navigate(`/search?q=${encodeURIComponent(searchQuery.trim())}`);
   };
 
   const handleSelectSuggestion = (item) => {
     setShowSuggestions(false);
-    setIsSearchExpanded(false);
+    setIsSearchFocused(false);
     setSearchQuery('');
     navigate(`/${item.type}/${item.id}`);
   };
@@ -147,51 +146,57 @@ const Header = () => {
 
   // Render quick suggestions dropdown
   const renderSuggestionsDropdown = (align = 'center') => {
-    if (!showSuggestions || suggestions.length === 0) return null;
-
     return (
-      <div
-        className={`
-          absolute top-full ${align === 'right' ? 'right-0' : 'left-1/2 -translate-x-1/2'} mt-3 z-50
-          w-80 sm:w-96 bg-black/95 backdrop-blur-3xl rounded-2xl p-2 border border-white/20
-          shadow-[0_20px_50px_rgba(0,0,0,0.95)] overflow-hidden animate-in fade-in zoom-in-95 duration-150
-        `}
-      >
-        <div className="text-[10px] font-semibold tracking-wider text-white/40 uppercase px-3 py-1.5 border-b border-white/10">
-          Quick Suggestions
-        </div>
-        <div className="max-h-72 overflow-y-auto divide-y divide-white/5">
-          {suggestions.map((item) => (
+      <AnimatePresence>
+        {showSuggestions && suggestions.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 8 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+            className={`
+              absolute top-full ${align === 'right' ? 'right-0' : 'left-1/2 -translate-x-1/2'} mt-3 z-50
+              w-80 sm:w-96 bg-black/95 backdrop-blur-3xl rounded-2xl p-2 border border-white/20
+              shadow-[0_20px_50px_rgba(0,0,0,0.95)] overflow-hidden
+            `}
+          >
+            <div className="text-[10px] font-semibold tracking-wider text-white/40 uppercase px-3 py-1.5 border-b border-white/10">
+              Quick Suggestions
+            </div>
+            <div className="max-h-72 overflow-y-auto divide-y divide-white/5">
+              {suggestions.map((item) => (
+                <button
+                  key={`${item.type}-${item.id}`}
+                  onClick={() => handleSelectSuggestion(item)}
+                  className="w-full flex items-center gap-3 p-2 rounded-xl text-left hover:bg-white/10 transition-colors"
+                >
+                  <img
+                    src={item.image}
+                    alt={item.title}
+                    className="w-9 h-11 object-cover rounded-lg flex-shrink-0 bg-white/5"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs sm:text-sm font-semibold text-white truncate">
+                      {item.title}
+                    </div>
+                    <div className="flex items-center gap-2 text-[11px] text-white/50">
+                      <span className="capitalize text-white/70">{item.type}</span>
+                      <span>•</span>
+                      <span>{item.meta}</span>
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
             <button
-              key={`${item.type}-${item.id}`}
-              onClick={() => handleSelectSuggestion(item)}
-              className="w-full flex items-center gap-3 p-2 rounded-xl text-left hover:bg-white/10 transition-colors"
+              onClick={handleSearchSubmit}
+              className="w-full py-2 text-center text-xs font-semibold text-white/70 hover:text-white border-t border-white/10 mt-1 block"
             >
-              <img
-                src={item.image}
-                alt={item.title}
-                className="w-9 h-11 object-cover rounded-lg flex-shrink-0 bg-white/5"
-              />
-              <div className="flex-1 min-w-0">
-                <div className="text-xs sm:text-sm font-semibold text-white truncate">
-                  {item.title}
-                </div>
-                <div className="flex items-center gap-2 text-[11px] text-white/50">
-                  <span className="capitalize text-white/70">{item.type}</span>
-                  <span>•</span>
-                  <span>{item.meta}</span>
-                </div>
-              </div>
+              Press Enter for full search &rarr;
             </button>
-          ))}
-        </div>
-        <button
-          onClick={handleSearchSubmit}
-          className="w-full py-2 text-center text-xs font-semibold text-white/70 hover:text-white border-t border-white/10 mt-1 block"
-        >
-          Press Enter for full search &rarr;
-        </button>
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     );
   };
 
@@ -204,201 +209,263 @@ const Header = () => {
       />
 
       {/* TOP DYNAMIC ISLAND CAPSULE HEADER */}
-      <div className="fixed top-3 sm:top-4 inset-x-0 flex justify-center z-50 pointer-events-none px-3">
+      <div className="fixed top-2.5 sm:top-3.5 inset-x-0 flex justify-center z-50 pointer-events-none px-3">
         <motion.header
+          layout
           onMouseEnter={() => setIsHeaderHovered(true)}
           onMouseLeave={() => setIsHeaderHovered(false)}
-          initial={false}
           animate={{
-            y: isHeaderVisible ? 0 : -90,
-            opacity: isHeaderVisible ? 1 : 0,
-            scale: isScrolled ? 0.98 : 1
+            y: isHeaderVisible ? 0 : -95,
+            opacity: isHeaderVisible ? 1 : 0
           }}
           transition={{
-            type: 'spring',
-            stiffness: 420,
-            damping: 32,
-            mass: 0.8
+            layout: { type: 'spring', stiffness: 360, damping: 28, mass: 0.8 },
+            y: { type: 'spring', stiffness: 400, damping: 30 }
           }}
-          className={`pointer-events-auto relative w-full max-w-5xl select-none ${
-            !isHeaderVisible ? 'pointer-events-none' : ''
-          }`}
+          className={`
+            pointer-events-auto relative select-none
+            transition-[max-width] duration-300 ease-out
+            ${
+              isSearchFocused || showSuggestions
+                ? 'w-full max-w-4xl'
+                : isScrolled && !isHeaderHovered
+                ? 'w-full max-w-xl'
+                : 'w-full max-w-3xl sm:max-w-4xl'
+            }
+            ${!isHeaderVisible ? 'pointer-events-none' : ''}
+          `}
         >
-        {/* Dynamic Island Ambient Halo Glow */}
-        <div
-          className="absolute -inset-0.5 rounded-full blur-xl opacity-35 pointer-events-none transition-all duration-500"
-          style={{ backgroundColor: 'var(--theme-accent)' }}
-        />
+          {/* Dynamic Island Ambient Halo Glow */}
+          <motion.div
+            layout
+            className="absolute -inset-1 rounded-full blur-xl pointer-events-none transition-colors duration-500"
+            style={{
+              backgroundColor: `${accentColor}35`
+            }}
+            animate={{
+              opacity: isHeaderHovered || isSearchFocused ? 0.6 : 0.3,
+              scale: isHeaderHovered || isSearchFocused ? 1.03 : 1
+            }}
+            transition={{ duration: 0.35 }}
+          />
 
-        {/* Dynamic Island Capsule Shell (OLED Jet Black with specular highlight) */}
-        <div
-          className="
-            relative flex items-center justify-between gap-3 sm:gap-6
-            px-4 py-2 sm:px-6 sm:py-2.5
-            bg-[#000000]/92 backdrop-blur-3xl rounded-full
-            border border-white/15
-            shadow-[0_20px_50px_rgba(0,0,0,0.95)]
-          "
-          style={{
-            boxShadow: `0 20px 50px rgba(0, 0, 0, 0.95), 0 0 20px -4px var(--theme-accent)40, inset 0 1px 1px rgba(255, 255, 255, 0.2)`
-          }}
-        >
-          {/* LEFT: Brand & Section Identity */}
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
-            <Link to="/" className="flex items-center gap-2 group">
-              <span className="text-xl sm:text-2xl font-black tracking-widest text-white transition-all duration-300 group-hover:scale-105">
-                VIBE
-              </span>
-              <span
-                className="w-2.5 h-2.5 rounded-full transition-all duration-300"
-                style={{
-                  backgroundColor: 'var(--theme-accent)',
-                  boxShadow: `0 0 12px var(--theme-accent)`
-                }}
-              />
-            </Link>
-          </div>
-
-          {/* CENTER: Interactive Search Bar inside the Dynamic Island */}
-          <div ref={searchRef} className="relative flex-1 max-w-sm sm:max-w-md mx-2">
-            <form onSubmit={handleSearchSubmit} className="relative">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/50" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onFocus={() => { if (suggestions.length > 0) setShowSuggestions(true); }}
-                placeholder="Search movies, anime, music, games..."
-                className="
-                  w-full pl-9 pr-8 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm
-                  bg-white/5 text-white placeholder-white/40 border border-white/10
-                  focus:bg-white/10 focus:outline-none focus:border-white/30 transition-all
-                "
-                style={{ borderColor: showSuggestions ? 'var(--theme-accent)' : undefined }}
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </form>
-
-            {renderSuggestionsDropdown('center')}
-          </div>
-
-          {/* RIGHT: Live Music Indicator + User Profile */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-            {/* Live Music Activity Equalizer on the Dynamic Island */}
-            {currentTrack && isPlaying && (
-              <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10">
-                <Volume2 className="w-3.5 h-3.5 text-[#E10600] animate-pulse" />
-                <div className="flex items-center gap-0.5">
-                  <span className="w-0.5 h-2.5 bg-[#E10600] animate-eq-1 rounded-full" />
-                  <span className="w-0.5 h-3.5 bg-[#E10600] animate-eq-2 rounded-full" />
-                  <span className="w-0.5 h-2 bg-[#E10600] animate-eq-3 rounded-full" />
-                </div>
-              </div>
-            )}
-
-            {/* User Profile Menu / Auth Buttons */}
-            {user ? (
-              <div ref={profileRef} className="relative">
-                <button
-                  onClick={() => setProfileOpen(!profileOpen)}
-                  className="flex items-center gap-2 p-1 sm:p-1.5 rounded-full bg-white/5 border border-white/15 hover:border-white/30 transition-all"
-                >
-                  <img
-                    src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
-                    alt={user.name}
-                    className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full object-cover"
+          {/* Dynamic Island Capsule Shell (OLED Jet Black with specular highlight & spring layout) */}
+          <motion.div
+            layout
+            transition={{
+              type: 'spring',
+              stiffness: 360,
+              damping: 28,
+              mass: 0.8
+            }}
+            className="
+              relative flex items-center justify-between gap-2.5 sm:gap-4
+              px-3.5 py-1.5 sm:px-5 sm:py-2
+              bg-[#000000]/92 backdrop-blur-3xl rounded-full
+              border border-white/15
+            "
+            style={{
+              boxShadow: `0 20px 50px rgba(0, 0, 0, 0.95), 0 0 25px -4px ${accentColor}35, inset 0 1px 1px rgba(255, 255, 255, 0.2)`
+            }}
+          >
+            {/* LEFT: Brand & Section Identity */}
+            <motion.div layout className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
+              <Link to="/" className="flex items-center gap-2 group">
+                <span className="text-lg sm:text-xl font-black tracking-widest text-white transition-all duration-300 group-hover:scale-105">
+                  VIBE
+                </span>
+                <div className="relative flex items-center justify-center">
+                  <span
+                    className="w-2.5 h-2.5 rounded-full transition-colors duration-500"
+                    style={{
+                      backgroundColor: accentColor,
+                      boxShadow: `0 0 12px ${accentColor}`
+                    }}
                   />
-                  <span className="text-xs font-semibold text-white max-w-[90px] truncate hidden sm:inline">
-                    {user.name.split(' ')[0]}
-                  </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-white/60 mr-1" />
-                </button>
+                  <span
+                    className="absolute w-2.5 h-2.5 rounded-full animate-ping opacity-60 pointer-events-none"
+                    style={{ backgroundColor: accentColor }}
+                  />
+                </div>
+              </Link>
+            </motion.div>
 
-                {/* Profile Dropdown */}
-                {profileOpen && (
-                  <div className="
-                    absolute right-0 mt-3 w-56 z-50
-                    bg-black/95 backdrop-blur-3xl rounded-2xl p-2 border border-white/15
-                    shadow-[0_20px_50px_rgba(0,0,0,0.95)] animate-in fade-in zoom-in-95 duration-150
-                  ">
-                    <div className="px-3 py-2 border-b border-white/10 mb-1">
-                      <p className="text-sm font-bold text-white truncate">{user.name}</p>
-                      <p className="text-[11px] text-white/50 truncate">{user.email}</p>
-                      <span
-                        className="inline-block mt-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full"
-                        style={{
-                          backgroundColor: 'var(--theme-accent)',
-                          color: currentTheme === 'home' ? '#08090B' : '#FFFFFF'
-                        }}
-                      >
-                        {user.role}
-                      </span>
-                    </div>
-
-                    <Link
-                      to="/profile"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors"
-                    >
-                      <Bookmark className="w-4 h-4 text-white/60" />
-                      <span>My Library & Playlists</span>
-                    </Link>
-
-                    {isAdmin && (
-                      <Link
-                        to="/admin"
-                        onClick={() => setProfileOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#39FF88] hover:bg-[#39FF88]/10 transition-colors"
-                      >
-                        <Shield className="w-4 h-4" />
-                        <span>Admin Control Panel</span>
-                      </Link>
-                    )}
-
-                    <button
-                      onClick={() => { setProfileOpen(false); logout(); }}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors border-t border-white/10 mt-1"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      <span>Sign Out</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/login"
-                  className="px-3 sm:px-4 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold rounded-full bg-white/5 border border-white/15 text-white hover:bg-white/15 transition-all"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  className="hidden sm:inline-flex px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full transition-all"
-                  style={{
-                    backgroundColor: 'var(--theme-accent)',
-                    color: currentTheme === 'home' ? '#08090B' : '#FFFFFF',
-                    boxShadow: `0 0 15px var(--theme-glow)`
+            {/* CENTER: Morphing Interactive Search Bar inside the Dynamic Island */}
+            <motion.div
+              layout
+              ref={searchRef}
+              className="relative flex-1 min-w-[130px] max-w-md mx-1 sm:mx-2"
+            >
+              <form onSubmit={handleSearchSubmit} className="relative w-full">
+                <Search
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors duration-200"
+                  style={{ color: isSearchFocused ? accentColor : 'rgba(255, 255, 255, 0.5)' }}
+                />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  onFocus={() => {
+                    setIsSearchFocused(true);
+                    if (suggestions.length > 0) setShowSuggestions(true);
                   }}
-                >
-                  Join VIBE
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
-      </motion.header>
-    </div>
-  </>
+                  placeholder={
+                    isScrolled && !isSearchFocused && !isHeaderHovered
+                      ? 'Search...'
+                      : 'Search movies, anime, music, games...'
+                  }
+                  className="
+                    w-full pl-9 pr-8 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm
+                    bg-white/5 text-white placeholder-white/40 border
+                    focus:bg-white/10 focus:outline-none transition-all duration-200
+                  "
+                  style={{
+                    borderColor: isSearchFocused || showSuggestions ? accentColor : 'rgba(255, 255, 255, 0.1)',
+                    boxShadow: isSearchFocused ? `0 0 14px ${accentColor}25` : undefined
+                  }}
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </form>
+
+              {renderSuggestionsDropdown('center')}
+            </motion.div>
+
+            {/* RIGHT: Live Music Equalizer + User Profile */}
+            <motion.div layout className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+              {/* Live Music Activity Equalizer on the Dynamic Island */}
+              <AnimatePresence>
+                {currentTrack && isPlaying && (
+                  <motion.div
+                    layout
+                    initial={{ opacity: 0, scale: 0.8, width: 0 }}
+                    animate={{ opacity: 1, scale: 1, width: 'auto' }}
+                    exit={{ opacity: 0, scale: 0.8, width: 0 }}
+                    transition={{ type: 'spring', stiffness: 350, damping: 28 }}
+                    className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/5 border border-white/10 overflow-hidden"
+                    title={`Now Playing: ${currentTrack.title}`}
+                  >
+                    <Volume2 className="w-3.5 h-3.5 animate-pulse" style={{ color: accentColor }} />
+                    <div className="flex items-center gap-0.5">
+                      <span className="w-0.5 h-2.5 rounded-full animate-eq-1" style={{ backgroundColor: accentColor }} />
+                      <span className="w-0.5 h-3.5 rounded-full animate-eq-2" style={{ backgroundColor: accentColor }} />
+                      <span className="w-0.5 h-2 rounded-full animate-eq-3" style={{ backgroundColor: accentColor }} />
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* User Profile Menu / Auth Buttons */}
+              {user ? (
+                <div ref={profileRef} className="relative">
+                  <motion.button
+                    whileTap={{ scale: 0.95 }}
+                    onClick={() => setProfileOpen(!profileOpen)}
+                    className="flex items-center gap-2 p-1 sm:p-1.5 rounded-full bg-white/5 border border-white/15 hover:border-white/30 transition-all"
+                  >
+                    <img
+                      src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=150&q=80'}
+                      alt={user.name}
+                      className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-full object-cover"
+                    />
+                    <span className="text-xs font-semibold text-white max-w-[90px] truncate hidden sm:inline">
+                      {user.name.split(' ')[0]}
+                    </span>
+                    <ChevronDown className="w-3.5 h-3.5 text-white/60 mr-1" />
+                  </motion.button>
+
+                  {/* Profile Dropdown with Spring Entrance */}
+                  <AnimatePresence>
+                    {profileOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.92, y: 8 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.92, y: 8 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                        className="
+                          absolute right-0 mt-3 w-56 z-50
+                          bg-black/95 backdrop-blur-3xl rounded-2xl p-2 border border-white/15
+                          shadow-[0_20px_50px_rgba(0,0,0,0.95)]
+                        "
+                      >
+                        <div className="px-3 py-2 border-b border-white/10 mb-1">
+                          <p className="text-sm font-bold text-white truncate">{user.name}</p>
+                          <p className="text-[11px] text-white/50 truncate">{user.email}</p>
+                          <span
+                            className="inline-block mt-1 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full"
+                            style={{
+                              backgroundColor: accentColor,
+                              color: currentTheme === 'home' ? '#08090B' : '#FFFFFF'
+                            }}
+                          >
+                            {user.role}
+                          </span>
+                        </div>
+
+                        <Link
+                          to="/profile"
+                          onClick={() => setProfileOpen(false)}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                        >
+                          <Bookmark className="w-4 h-4 text-white/60" />
+                          <span>My Library & Playlists</span>
+                        </Link>
+
+                        {isAdmin && (
+                          <Link
+                            to="/admin"
+                            onClick={() => setProfileOpen(false)}
+                            className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-[#39FF88] hover:bg-[#39FF88]/10 transition-colors"
+                          >
+                            <Shield className="w-4 h-4" />
+                            <span>Admin Control Panel</span>
+                          </Link>
+                        )}
+
+                        <button
+                          onClick={() => { setProfileOpen(false); logout(); }}
+                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-red-400 hover:bg-red-500/10 transition-colors border-t border-white/10 mt-1"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          <span>Sign Out</span>
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Link
+                    to="/login"
+                    className="px-3 sm:px-4 py-1 sm:py-1.5 text-xs sm:text-sm font-semibold rounded-full bg-white/5 border border-white/15 text-white hover:bg-white/15 transition-all"
+                  >
+                    Sign In
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="hidden sm:inline-flex px-4 py-1.5 text-xs sm:text-sm font-bold rounded-full transition-all"
+                    style={{
+                      backgroundColor: accentColor,
+                      color: currentTheme === 'home' ? '#08090B' : '#FFFFFF',
+                      boxShadow: `0 0 15px ${accentColor}60`
+                    }}
+                  >
+                    Join VIBE
+                  </Link>
+                </div>
+              )}
+            </motion.div>
+          </motion.div>
+        </motion.header>
+      </div>
+    </>
   );
 };
 

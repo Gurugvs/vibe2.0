@@ -6,6 +6,7 @@ import MovieCard from '../../components/cards/MovieCard';
 import AnimeCard from '../../components/cards/AnimeCard';
 import SongCard from '../../components/cards/SongCard';
 import GameCard from '../../components/cards/GameCard';
+import PageLoader from '../../components/common/PageLoader';
 import { CardSkeleton } from '../../components/common/LoadingSkeleton';
 
 const SearchResultsPage = () => {
@@ -110,8 +111,8 @@ const SearchResultsPage = () => {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
-          {Array(6).fill(0).map((_, i) => <CardSkeleton key={i} />)}
+        <div className="py-8">
+          <PageLoader text="SCANNING VIBE DATABASE..." minHeight="min-h-[40vh]" />
         </div>
       ) : totalCount > 0 ? (
         <div className="space-y-10">
