@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Play, Bookmark, Star, Clock, Calendar, Users, Award, ArrowLeft } from 'lucide-react';
+import { Play, Bookmark, Star, Clock, Calendar, Users, Award, ArrowLeft, Download } from 'lucide-react';
 import API from '../../services/api';
 import { useLibrary } from '../../context/LibraryContext';
 import MovieCard from '../../components/cards/MovieCard';
@@ -48,7 +48,7 @@ const MovieDetailsPage = () => {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-6">
         <h2 className="text-2xl font-bold text-white mb-2">Movie Not Found</h2>
-        <Link to="/movies" className="text-sm font-semibold text-[#D21319] hover:underline">
+        <Link to="/movies" className="text-sm font-semibold text-[#6366F1] hover:underline">
           &larr; Back to Movies
         </Link>
       </div>
@@ -68,8 +68,8 @@ const MovieDetailsPage = () => {
             alt={movie.title}
             className="w-full h-full object-cover object-top"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1B1E4A] via-[#1B1E4A]/70 to-black/30" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#1B1E4A] via-[#1B1E4A]/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0C0E1A] via-[#0C0E1A]/70 to-black/30" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0C0E1A] via-[#0C0E1A]/60 to-transparent" />
         </div>
 
         {/* Back Link */}
@@ -148,20 +148,34 @@ const MovieDetailsPage = () => {
               </div>
 
               {/* CTA Actions */}
-              <div className="flex items-center gap-4 pt-4">
+              <div className="flex flex-wrap items-center gap-4 pt-4">
                 <button
                   onClick={() => setIsPlayerOpen(true)}
-                  className="px-7 py-3.5 rounded-2xl bg-[#D21319] hover:bg-[#e41c22] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-xl transition-all active:scale-95"
+                  className="px-7 py-3.5 rounded-2xl bg-[#6366F1] hover:bg-[#7577F5] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-xl transition-all active:scale-95"
                 >
                   <Play className="w-5 h-5 fill-white" />
                   <span>Watch Now</span>
                 </button>
 
+                {(movie.downloadUrl || movie.videoUrl) && (
+                  <a
+                    href={movie.downloadUrl || movie.videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download
+                    className="px-5 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border border-white/20 text-white hover:bg-white/10 hover:border-[#6366F1]/50 hover:text-[#6366F1] transition-all active:scale-95"
+                    title="Download Movie"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download</span>
+                  </a>
+                )}
+
                 <button
                   onClick={() => toggleSave('movie', movie)}
                   className={`px-5 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border transition-all active:scale-95 ${
                     saved
-                      ? 'border-[#D21319] text-[#D21319] bg-[#D21319]/10'
+                      ? 'border-[#6366F1] text-[#6366F1] bg-[#6366F1]/10'
                       : 'border-white/20 text-white hover:bg-white/10'
                   }`}
                 >

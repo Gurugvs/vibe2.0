@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Film, Plus, Edit, Trash2, Search, Eye, EyeOff, Star, CheckCircle } from 'lucide-react';
+import { Film, Plus, Edit, Trash2, Search, Eye, EyeOff, Star, CheckCircle, Download } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
@@ -27,6 +27,7 @@ const AdminMovies = () => {
     rating: 8.5,
     ratingSource: 'IMDb',
     videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    downloadUrl: '',
     trailerUrl: '',
     isPublished: true,
     featured: false
@@ -77,6 +78,7 @@ const AdminMovies = () => {
       rating: 8.5,
       ratingSource: 'IMDb',
       videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+      downloadUrl: '',
       trailerUrl: '',
       isPublished: true,
       featured: false
@@ -88,6 +90,7 @@ const AdminMovies = () => {
     setEditingMovie(movie);
     setFormData({
       ...movie,
+      downloadUrl: movie.downloadUrl || '',
       genres: Array.isArray(movie.genres) ? movie.genres.join(', ') : movie.genres,
       cast: Array.isArray(movie.cast) ? movie.cast.join(', ') : movie.cast
     });
@@ -245,6 +248,17 @@ const AdminMovies = () => {
                     </button>
                   </td>
                   <td className="py-3 px-4 text-right space-x-2">
+                    {m.downloadUrl && (
+                      <a
+                        href={m.downloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 inline-flex items-center justify-center align-middle"
+                        title="Download Source Video"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </a>
+                    )}
                     <button
                       onClick={() => handleOpenEdit(m)}
                       className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white"
@@ -377,6 +391,23 @@ const AdminMovies = () => {
               value={formData.videoUrl}
               onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
               className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-white/70 mb-1 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Download className="w-3.5 h-3.5 text-[#39FF88]" />
+                <span>Download Video Link</span>
+              </span>
+              <span className="text-[10px] text-white/40 font-mono">Direct download URL</span>
+            </label>
+            <input
+              type="url"
+              placeholder="https://example.com/movie-download.mp4"
+              value={formData.downloadUrl || ''}
+              onChange={(e) => setFormData({ ...formData, downloadUrl: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none focus:border-[#39FF88]"
             />
           </div>
 
