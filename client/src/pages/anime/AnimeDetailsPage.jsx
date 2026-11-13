@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Play, Bookmark, Star, Calendar, Layers, Clock, ArrowLeft, Download } from 'lucide-react';
+import { Play, Bookmark, Star, Calendar, Layers, Clock, ArrowLeft, Download, Film } from 'lucide-react';
 import API from '../../services/api';
 import { useLibrary } from '../../context/LibraryContext';
 import AnimeCard from '../../components/cards/AnimeCard';
@@ -17,6 +17,7 @@ const AnimeDetailsPage = () => {
   const [loading, setLoading] = useState(true);
   const [selectedSeasonIdx, setSelectedSeasonIdx] = useState(0);
   const [activeEpisode, setActiveEpisode] = useState(null);
+  const [trailerModalOpen, setTrailerModalOpen] = useState(false);
 
   useEffect(() => {
     const fetchAnime = async () => {
@@ -181,6 +182,16 @@ const AnimeDetailsPage = () => {
                   <span>Watch Episode 1</span>
                 </button>
 
+                {anime.trailerUrl && (
+                  <button
+                    onClick={() => setTrailerModalOpen(true)}
+                    className="px-6 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border border-amber-400/40 text-amber-400 hover:bg-amber-400/10 transition-all active:scale-95"
+                  >
+                    <Film className="w-4 h-4" />
+                    <span>Watch Trailer</span>
+                  </button>
+                )}
+
                 {(anime.downloadUrl || firstEp?.downloadUrl) && (
                   <a
                     href={anime.downloadUrl || firstEp?.downloadUrl}
@@ -334,6 +345,19 @@ const AnimeDetailsPage = () => {
           itemId={anime._id}
           seasonNumber={currentSeason.seasonNumber}
           episodeNumber={activeEpisode.episodeNumber}
+        />
+      )}
+
+      {/* Official Trailer Player */}
+      {trailerModalOpen && (
+        <MediaPlayer
+          isOpen={trailerModalOpen}
+          onClose={() => setTrailerModalOpen(false)}
+          title={`${anime.title} — Official Trailer`}
+          subtitle="Official Anime Trailer"
+          videoUrl={anime.trailerUrl}
+          itemType="anime"
+          itemId={anime._id}
         />
       )}
     </div>

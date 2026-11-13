@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Tv, Plus, Edit, Trash2, Search, CheckCircle, Layers, Download, ExternalLink, Play } from 'lucide-react';
+import { Tv, Plus, Edit, Trash2, Search, CheckCircle, Layers, Download, ExternalLink, Play, Film } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
@@ -26,6 +26,7 @@ const AdminAnime = () => {
     backdropUrl: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=1920&q=80',
     episodeUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
     downloadUrl: '',
+    trailerUrl: '',
     rating: 8.8,
     isPublished: true,
     featured: false
@@ -81,6 +82,7 @@ const AdminAnime = () => {
       backdropUrl: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=1920&q=80',
       episodeUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
       downloadUrl: '',
+      trailerUrl: '',
       rating: 8.8,
       isPublished: true,
       featured: false
@@ -92,6 +94,7 @@ const AdminAnime = () => {
     setEditingAnime(anime);
     setFormData({
       ...anime,
+      trailerUrl: anime.trailerUrl || '',
       genres: Array.isArray(anime.genres) ? anime.genres.join(', ') : anime.genres,
       episodeUrl: anime.episodeUrl || anime.seasons?.[0]?.episodes?.[0]?.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
       downloadUrl: anime.downloadUrl || anime.seasons?.[0]?.episodes?.[0]?.downloadUrl || ''
@@ -347,6 +350,17 @@ const AdminAnime = () => {
                       <Layers className="w-3.5 h-3.5" />
                       <span>Episodes ({a.seasons?.[0]?.episodes?.length || a.totalEpisodes || 0})</span>
                     </button>
+                    {a.trailerUrl && (
+                      <a
+                        href={a.trailerUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex p-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 transition-colors"
+                        title="Watch Official Trailer on YouTube/Source"
+                      >
+                        <Film className="w-3.5 h-3.5" />
+                      </a>
+                    )}
                     {a.downloadUrl && (
                       <a
                         href={a.downloadUrl}
@@ -473,6 +487,23 @@ const AdminAnime = () => {
                 className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
               />
             </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-white/70 mb-1 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Film className="w-3.5 h-3.5 text-[#39FF88]" />
+                <span>Official Trailer Video Link (YouTube / MP4)</span>
+              </span>
+              <span className="text-[10px] text-white/40 font-mono">YouTube URL or direct video stream</span>
+            </label>
+            <input
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=..."
+              value={formData.trailerUrl || ''}
+              onChange={(e) => setFormData({ ...formData, trailerUrl: e.target.value })}
+              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none focus:border-[#39FF88]"
+            />
           </div>
 
           <div>

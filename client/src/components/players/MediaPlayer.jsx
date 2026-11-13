@@ -2,6 +2,32 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, X, Download } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
 
+// Helper to detect and extract YouTube or Vimeo embed data
+export const getEmbedData = (url) => {
+  if (!url || typeof url !== 'string') return null;
+  const str = url.trim();
+
+  // YouTube detection (youtube.com, youtu.be, youtube-nocookie.com, shorts)
+  const ytMatch = str.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/i);
+  if (ytMatch && ytMatch[1]) {
+    return {
+      type: 'youtube',
+      url: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=1&rel=0&modestbranding=1`
+    };
+  }
+
+  // Vimeo detection
+  const vimeoMatch = str.match(/(?:vimeo\.com\/)(\d+)/i);
+  if (vimeoMatch && vimeoMatch[1]) {
+    return {
+      type: 'vimeo',
+      url: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`
+    };
+  }
+
+  return null;
+};
+
 const MediaPlayer = ({
   isOpen,
   onClose,
@@ -28,12 +54,21 @@ const MediaPlayer = ({
   const [hasError, setHasError] = useState(false);
   const hideControlsTimeout = useRef(null);
 
+  const embedData = getEmbedData(videoUrl);
+  const isEmbed = !!embedData;
+
+  useEffect(() => {
+    setHasError(false);
+  }, [videoUrl]);
+
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
-      setIsPlaying(true);
-      if (videoRef.current) {
-        videoRef.current.play().catch(() => setIsPlaying(false));
+      if (!isEmbed) {
+        setIsPlaying(true);
+        if (videoRef.current) {
+          videoRef.current.play().catch(() => setIsPlaying(false));
+        }
       }
     } else {
       document.body.style.overflow = 'auto';
@@ -44,11 +79,11 @@ const MediaPlayer = ({
     return () => {
       document.body.style.overflow = 'auto';
     };
-  }, [isOpen, videoUrl]);
+  }, [isOpen, videoUrl, isEmbed]);
 
-  // Periodic progress saving for Continue Watching
+  // Periodic progress saving for Continue Watching (for native video playback)
   useEffect(() => {
-    if (!isOpen || !itemId || !isPlaying) return;
+    if (!isOpen || !itemId || !isPlaying || isEmbed) return;
 
     const interval = setInterval(() => {
       if (videoRef.current && duration > 0) {
@@ -57,7 +92,7 @@ const MediaPlayer = ({
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [isOpen, isPlaying, itemId, itemType, duration, seasonNumber, episodeNumber]);
+  }, [isOpen, isPlaying, itemId, itemType, duration, seasonNumber, episodeNumber, isEmbed]);
 
   const togglePlay = () => {
     if (!videoRef.current) return;
@@ -151,16 +186,48 @@ const MediaPlayer = ({
         onMouseMove={handleMouseMove}
         className="relative w-full max-w-5xl aspect-video rounded-3xl overflow-hidden bg-black border border-white/20 shadow-2xl flex items-center justify-center group"
       >
-        {/* Close Button top right */}
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 z-30 p-2 rounded-full bg-black/70 hover:bg-black text-white/80 hover:text-white backdrop-blur-md transition-all"
-        >
-          <X className="w-6 h-6" />
-        </button>
+        {/* Top Header bar with Title and Action buttons */}
+        <div className="absolute top-4 left-4 right-4 z-30 flex items-center justify-between pointer-events-none">
+          <div className="bg-black/80 px-3.5 py-1.5 rounded-full backdrop-blur-md pointer-events-auto border border-white/10 max-w-[70%]">
+            <h4 className="text-xs sm:text-sm font-bold text-white truncate">{title}</h4>
+            {subtitle && <p className="text-[10px] text-white/60 truncate">{subtitle}</p>}
+          </div>
 
-        {/* Video Element */}
-        {videoUrl && !hasError ? (
+          <div className="flex items-center gap-2 pointer-events-auto">
+            {(downloadUrl || (!isEmbed && videoUrl)) && (
+              <a
+                href={downloadUrl || videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-black/80 hover:bg-black text-white text-xs font-semibold backdrop-blur-md border border-white/10 transition-all shadow-lg"
+                title="Download Video"
+              >
+                <Download className="w-3.5 h-3.5 text-[#39FF88]" />
+                <span className="hidden sm:inline">Download</span>
+              </a>
+            )}
+            <button
+              onClick={onClose}
+              className="p-2 rounded-full bg-black/80 hover:bg-black text-white/80 hover:text-white backdrop-blur-md border border-white/10 transition-all shadow-lg"
+              title="Close Player"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Media Content */}
+        {isEmbed ? (
+          <div className="w-full h-full bg-black">
+            <iframe
+              src={embedData.url}
+              title={title || 'Trailer / Video Stream'}
+              className="w-full h-full border-0 rounded-3xl"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              allowFullScreen
+            />
+          </div>
+        ) : videoUrl && !hasError ? (
           <video
             ref={videoRef}
             src={videoUrl}
@@ -180,15 +247,16 @@ const MediaPlayer = ({
           </div>
         )}
 
-        {/* Controls Overlay */}
-        <div
-          className={`
-            absolute inset-x-0 bottom-0 z-20 p-4 sm:p-6
-            bg-gradient-to-t from-black/95 via-black/60 to-transparent
-            transition-opacity duration-300
-            ${controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}
-          `}
-        >
+        {/* Native Controls Overlay (shown only for native video, not for YouTube/Vimeo embeds) */}
+        {!isEmbed && (
+          <div
+            className={`
+              absolute inset-x-0 bottom-0 z-20 p-4 sm:p-6
+              bg-gradient-to-t from-black/95 via-black/60 to-transparent
+              transition-opacity duration-300
+              ${controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}
+            `}
+          >
           {/* Header Title info in player */}
           <div className="mb-2">
             <h4 className="text-base sm:text-lg font-bold text-white truncate">{title}</h4>
@@ -267,6 +335,7 @@ const MediaPlayer = ({
             </div>
           </div>
         </div>
+      )}
       </div>
     </div>
   );

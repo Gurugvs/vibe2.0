@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Play, Bookmark, Star, Clock, Calendar, Users, Award, ArrowLeft, Download } from 'lucide-react';
+import { Play, Bookmark, Star, Clock, Calendar, Users, Award, ArrowLeft, Download, Film } from 'lucide-react';
 import API from '../../services/api';
 import { useLibrary } from '../../context/LibraryContext';
 import MovieCard from '../../components/cards/MovieCard';
@@ -15,7 +15,7 @@ const MovieDetailsPage = () => {
   const [movie, setMovie] = useState(null);
   const [similar, setSimilar] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isPlayerOpen, setIsPlayerOpen] = useState(false);
+  const [activeMedia, setActiveMedia] = useState(null);
 
   useEffect(() => {
     const fetchMovie = async () => {
@@ -150,12 +150,32 @@ const MovieDetailsPage = () => {
               {/* CTA Actions */}
               <div className="flex flex-wrap items-center gap-4 pt-4">
                 <button
-                  onClick={() => setIsPlayerOpen(true)}
+                  onClick={() => setActiveMedia({
+                    title: movie.title,
+                    subtitle: `${movie.releaseYear} • ${movie.duration}`,
+                    videoUrl: movie.videoUrl || movie.trailerUrl,
+                    downloadUrl: movie.downloadUrl || movie.videoUrl
+                  })}
                   className="px-7 py-3.5 rounded-2xl bg-[#6366F1] hover:bg-[#7577F5] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-xl transition-all active:scale-95"
                 >
                   <Play className="w-5 h-5 fill-white" />
                   <span>Watch Now</span>
                 </button>
+
+                {movie.trailerUrl && (
+                  <button
+                    onClick={() => setActiveMedia({
+                      title: `${movie.title} — Official Trailer`,
+                      subtitle: `${movie.releaseYear} • Official Trailer`,
+                      videoUrl: movie.trailerUrl,
+                      downloadUrl: ''
+                    })}
+                    className="px-6 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border border-amber-400/40 text-amber-400 hover:bg-amber-400/10 transition-all active:scale-95"
+                  >
+                    <Film className="w-4 h-4" />
+                    <span>Watch Trailer</span>
+                  </button>
+                )}
 
                 {(movie.downloadUrl || movie.videoUrl) && (
                   <a
@@ -204,11 +224,12 @@ const MovieDetailsPage = () => {
 
       {/* Player Modal */}
       <MediaPlayer
-        isOpen={isPlayerOpen}
-        onClose={() => setIsPlayerOpen(false)}
-        title={movie.title}
-        subtitle={`${movie.releaseYear} • ${movie.duration}`}
-        videoUrl={movie.videoUrl}
+        isOpen={!!activeMedia}
+        onClose={() => setActiveMedia(null)}
+        title={activeMedia?.title}
+        subtitle={activeMedia?.subtitle}
+        videoUrl={activeMedia?.videoUrl}
+        downloadUrl={activeMedia?.downloadUrl}
         itemType="movie"
         itemId={movie._id}
       />
