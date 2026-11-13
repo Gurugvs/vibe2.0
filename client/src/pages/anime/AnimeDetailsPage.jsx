@@ -57,18 +57,35 @@ const AnimeDetailsPage = () => {
   }
 
   const saved = isSaved('anime', anime._id);
-  const seasons = anime.seasons && anime.seasons.length > 0 ? anime.seasons : [
-    {
-      seasonNumber: 1,
-      title: 'Season 1',
-      episodes: [
-        { episodeNumber: 1, title: 'Episode 1: Awakening', duration: '24 min', videoUrl: anime.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4', downloadUrl: anime.downloadUrl || '' },
-        { episodeNumber: 2, title: 'Episode 2: Confrontation', duration: '24 min', videoUrl: anime.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4', downloadUrl: anime.downloadUrl || '' },
-        { episodeNumber: 3, title: 'Episode 3: The Crimson Oath', duration: '24 min', videoUrl: anime.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4', downloadUrl: anime.downloadUrl || '' }
-      ]
-    }
-  ];
+  
+  // Resolve episodes list (from database seasons or generated from totalEpisodes)
+  let resolvedSeasons = anime.seasons && anime.seasons.length > 0 && anime.seasons[0].episodes?.length > 0
+    ? anime.seasons
+    : [];
 
+  if (resolvedSeasons.length === 0) {
+    const epCount = parseInt(anime.totalEpisodes) || 12;
+    const episodes = [];
+    for (let i = 1; i <= epCount; i++) {
+      episodes.push({
+        episodeNumber: i,
+        title: `Episode ${i}`,
+        duration: '24 min',
+        videoUrl: anime.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+        downloadUrl: anime.downloadUrl || '',
+        thumbnail: anime.backdropUrl || ''
+      });
+    }
+    resolvedSeasons = [
+      {
+        seasonNumber: 1,
+        title: 'Season 1',
+        episodes
+      }
+    ];
+  }
+
+  const seasons = resolvedSeasons;
   const currentSeason = seasons[selectedSeasonIdx] || seasons[0];
   const firstEp = currentSeason.episodes?.[0];
 
@@ -241,20 +258,8 @@ const AnimeDetailsPage = () => {
                   </div>
                 </div>
                 <span className="absolute bottom-2 right-2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-black/80 text-white">
-                  {ep.duration}
+                  {ep.duration || '24 min'}
                 </span>
-                {(ep.downloadUrl || anime.downloadUrl) && (
-                  <a
-                    href={ep.downloadUrl || anime.downloadUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={(e) => e.stopPropagation()}
-                    className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/70 hover:bg-[#F43F5E] text-white/80 hover:text-white transition-all shadow"
-                    title={`Download Episode ${ep.episodeNumber}`}
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                  </a>
-                )}
               </div>
 
               <div>
@@ -269,6 +274,33 @@ const AnimeDetailsPage = () => {
                     {ep.synopsis}
                   </p>
                 )}
+
+                {/* Explicit Episode Action Buttons */}
+                <div className="flex items-center justify-between gap-2 pt-2.5 mt-2 border-t border-white/10">
+                  <span className="text-[11px] font-mono text-white/50">{ep.duration || '24 min'}</span>
+                  <div className="flex items-center gap-2">
+                    {(ep.downloadUrl || anime.downloadUrl || ep.videoUrl) && (
+                      <a
+                        href={ep.downloadUrl || anime.downloadUrl || ep.videoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-[#F43F5E] text-white text-xs font-bold transition-all shadow-sm"
+                        title={`Download Episode ${ep.episodeNumber}`}
+                      >
+                        <Download className="w-3.5 h-3.5 text-[#F43F5E] group-hover:text-white" />
+                        <span>Download</span>
+                      </a>
+                    )}
+                    <button
+                      onClick={() => setActiveEpisode(ep)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F43F5E]/20 hover:bg-[#F43F5E] text-[#F43F5E] hover:text-white text-xs font-bold transition-all border border-[#F43F5E]/30"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>Play</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           ))}
@@ -297,6 +329,7 @@ const AnimeDetailsPage = () => {
           title={`${anime.title} — Episode ${activeEpisode.episodeNumber}`}
           subtitle={activeEpisode.title}
           videoUrl={activeEpisode.videoUrl || anime.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4'}
+          downloadUrl={activeEpisode.downloadUrl || anime.downloadUrl || activeEpisode.videoUrl}
           itemType="anime"
           itemId={anime._id}
           seasonNumber={currentSeason.seasonNumber}

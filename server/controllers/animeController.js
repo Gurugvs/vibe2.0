@@ -139,8 +139,16 @@ export const updateAnime = async (req, res, next) => {
 
     const data = { ...req.body };
 
-    // If episodeUrl or downloadUrl is updated, synchronize existing episodes
-    if (data.episodeUrl || data.downloadUrl !== undefined) {
+    // If specific seasons array was passed, use it directly and update totalEpisodes
+    if (data.seasons && Array.isArray(data.seasons)) {
+      anime.seasons = data.seasons;
+      const count = data.seasons.reduce((acc, s) => acc + (s.episodes ? s.episodes.length : 0), 0);
+      if (count > 0) {
+        anime.totalEpisodes = count;
+      }
+      delete data.seasons;
+    } else if (data.episodeUrl || data.downloadUrl !== undefined) {
+      // If only top-level default URLs were updated and seasons were not explicitly sent
       if (anime.seasons && anime.seasons.length > 0) {
         anime.seasons.forEach((season) => {
           season.episodes.forEach((ep) => {
@@ -148,7 +156,6 @@ export const updateAnime = async (req, res, next) => {
             if (data.downloadUrl !== undefined) ep.downloadUrl = data.downloadUrl;
           });
         });
-        data.seasons = anime.seasons;
       }
     }
 

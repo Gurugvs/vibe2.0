@@ -32,6 +32,12 @@ const AdminAnime = () => {
   });
   const [actionLoading, setActionLoading] = useState(false);
 
+  // Episode Manager Modal
+  const [isEpisodesModalOpen, setIsEpisodesModalOpen] = useState(false);
+  const [episodesAnime, setEpisodesAnime] = useState(null);
+  const [episodesList, setEpisodesList] = useState([]);
+  const [episodesSaving, setEpisodesSaving] = useState(false);
+
   useEffect(() => {
     fetchAnime();
   }, [statusFilter]);
@@ -91,6 +97,103 @@ const AdminAnime = () => {
       downloadUrl: anime.downloadUrl || anime.seasons?.[0]?.episodes?.[0]?.downloadUrl || ''
     });
     setIsModalOpen(true);
+  };
+
+  const handleOpenEpisodesModal = (anime) => {
+    setEpisodesAnime(anime);
+    const existing = anime.seasons?.[0]?.episodes || [];
+    if (existing.length > 0) {
+      setEpisodesList(existing.map((ep) => ({ ...ep })));
+    } else {
+      const count = parseInt(anime.totalEpisodes) || 12;
+      const list = [];
+      for (let i = 1; i <= count; i++) {
+        list.push({
+          episodeNumber: i,
+          title: `Episode ${i}`,
+          duration: '24 min',
+          durationMinutes: 24,
+          videoUrl: anime.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+          downloadUrl: anime.downloadUrl || '',
+          thumbnail: anime.backdropUrl || '',
+          synopsis: `Episode ${i} of ${anime.title}`
+        });
+      }
+      setEpisodesList(list);
+    }
+    setIsEpisodesModalOpen(true);
+  };
+
+  const handleAddEpisode = () => {
+    const nextNum = (episodesList.length > 0 ? Math.max(...episodesList.map((e) => e.episodeNumber || 0)) : 0) + 1;
+    setEpisodesList([
+      ...episodesList,
+      {
+        episodeNumber: nextNum,
+        title: `Episode ${nextNum}`,
+        duration: '24 min',
+        durationMinutes: 24,
+        videoUrl: episodesAnime?.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+        downloadUrl: episodesAnime?.downloadUrl || '',
+        thumbnail: episodesAnime?.backdropUrl || '',
+        synopsis: `Episode ${nextNum} of ${episodesAnime?.title || 'Anime'}`
+      }
+    ]);
+  };
+
+  const handleBatchGenerate = (count) => {
+    const num = parseInt(count) || 12;
+    const list = [];
+    for (let i = 1; i <= num; i++) {
+      list.push({
+        episodeNumber: i,
+        title: `Episode ${i}`,
+        duration: '24 min',
+        durationMinutes: 24,
+        videoUrl: episodesAnime?.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+        downloadUrl: episodesAnime?.downloadUrl || '',
+        thumbnail: episodesAnime?.backdropUrl || '',
+        synopsis: `Episode ${i} of ${episodesAnime?.title || 'Anime'}`
+      });
+    }
+    setEpisodesList(list);
+  };
+
+  const handleUpdateEpisode = (index, field, value) => {
+    const updated = [...episodesList];
+    updated[index] = { ...updated[index], [field]: value };
+    setEpisodesList(updated);
+  };
+
+  const handleRemoveEpisode = (index) => {
+    const updated = episodesList.filter((_, i) => i !== index);
+    setEpisodesList(updated);
+  };
+
+  const handleSaveEpisodes = async () => {
+    if (!episodesAnime) return;
+    setEpisodesSaving(true);
+    try {
+      const payload = {
+        totalEpisodes: episodesList.length,
+        seasons: [
+          {
+            seasonNumber: 1,
+            title: 'Season 1',
+            episodes: episodesList
+          }
+        ]
+      };
+      const res = await API.put(`/anime/${episodesAnime._id}`, payload);
+      if (res.data.success) {
+        setIsEpisodesModalOpen(false);
+        fetchAnime();
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to save episodes');
+    } finally {
+      setEpisodesSaving(false);
+    }
   };
 
   const handleTogglePublish = async (anime) => {
@@ -235,13 +338,21 @@ const AdminAnime = () => {
                       {a.isPublished ? 'PUBLISHED' : 'DRAFT'}
                     </button>
                   </td>
-                  <td className="py-3 px-4 text-right space-x-2">
+                  <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                    <button
+                      onClick={() => handleOpenEpisodesModal(a)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#39FF88]/15 hover:bg-[#39FF88]/25 text-[#39FF88] text-[11px] font-bold border border-[#39FF88]/30 transition-all shadow-sm"
+                      title="Manage Multiple Episodes and Download Links"
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>Episodes ({a.seasons?.[0]?.episodes?.length || a.totalEpisodes || 0})</span>
+                    </button>
                     {a.downloadUrl && (
                       <a
                         href={a.downloadUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex p-1.5 rounded-lg bg-[#39FF88]/10 hover:bg-[#39FF88]/20 text-[#39FF88] transition-colors"
+                        className="inline-flex p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[#39FF88] transition-colors"
                         title="Download Anime / Episodes"
                       >
                         <Download className="w-3.5 h-3.5" />
@@ -250,7 +361,7 @@ const AdminAnime = () => {
                     <button
                       onClick={() => handleOpenEdit(a)}
                       className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white"
-                      title="Edit"
+                      title="Edit Anime Details"
                     >
                       <Edit className="w-3.5 h-3.5" />
                     </button>
@@ -408,6 +519,26 @@ const AdminAnime = () => {
             />
           </div>
 
+          {editingAnime && (
+            <div className="p-3 rounded-xl bg-[#6D8F63]/10 border border-[#6D8F63]/30 flex items-center justify-between">
+              <div>
+                <p className="text-xs font-bold text-white">Multiple Episodes Breakdown</p>
+                <p className="text-[10px] text-white/50">Manage individual titles, stream sources, and direct download links for all episodes</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsModalOpen(false);
+                  handleOpenEpisodesModal(editingAnime);
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#39FF88] text-black text-xs font-bold shadow hover:bg-[#52ff97] transition-all"
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>Open Episode Manager</span>
+              </button>
+            </div>
+          )}
+
           <div className="flex items-center gap-6 pt-1">
             <label className="flex items-center gap-2 cursor-pointer text-xs text-white">
               <input
@@ -433,6 +564,173 @@ const AdminAnime = () => {
             </GlassButton>
           </div>
         </form>
+      </GlassModal>
+
+      {/* EPISODE MANAGER MODAL */}
+      <GlassModal
+        isOpen={isEpisodesModalOpen}
+        onClose={() => setIsEpisodesModalOpen(false)}
+        title={`Episode Manager — ${episodesAnime?.title || 'Anime Series'}`}
+      >
+        <div className="space-y-4 max-h-[75vh] flex flex-col">
+          {/* Header Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[#6D8F63]/10 border border-[#6D8F63]/25 flex-shrink-0">
+            <div>
+              <div className="text-xs font-bold text-white flex items-center gap-2">
+                <span className="text-[#39FF88] font-bold">{episodesList.length}</span>
+                <span>Episodes Registered</span>
+              </div>
+              <p className="text-[11px] text-[#6D8F63]">Configure stream links and direct download buttons for each episode</p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleBatchGenerate(episodesAnime?.totalEpisodes || 12)}
+                className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/80 hover:text-white text-xs font-medium border border-white/10 transition-colors"
+                title="Reset or generate episodes matching total episodes"
+              >
+                Auto-Fill {episodesAnime?.totalEpisodes || 12} Eps
+              </button>
+              <button
+                type="button"
+                onClick={handleAddEpisode}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#39FF88] text-black text-xs font-bold shadow hover:bg-[#52ff97] transition-all"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Episode</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Episode List Scroll Container */}
+          <div className="space-y-3 overflow-y-auto pr-1 flex-1 min-h-[220px]">
+            {episodesList.length === 0 ? (
+              <div className="text-center py-10 text-white/40 text-xs">
+                No episodes yet. Click "+ Add Episode" or "Auto-Fill Episodes" above.
+              </div>
+            ) : (
+              episodesList.map((ep, idx) => (
+                <div
+                  key={idx}
+                  className="p-3.5 rounded-xl bg-black/60 border border-[#6D8F63]/30 space-y-2.5 hover:border-[#39FF88]/50 transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-[#39FF88]/20 text-[#39FF88] text-[11px] font-mono font-bold">
+                        EP {ep.episodeNumber || idx + 1}
+                      </span>
+                      <input
+                        type="text"
+                        value={ep.title || ''}
+                        onChange={(e) => handleUpdateEpisode(idx, 'title', e.target.value)}
+                        placeholder="Episode Title (e.g. Awakening)"
+                        className="px-2.5 py-1 rounded-lg bg-black border border-[#6D8F63]/30 text-xs text-white font-semibold focus:outline-none focus:border-[#39FF88] w-48 sm:w-64"
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="text"
+                        value={ep.duration || '24 min'}
+                        onChange={(e) => handleUpdateEpisode(idx, 'duration', e.target.value)}
+                        placeholder="24 min"
+                        className="px-2 py-1 rounded-lg bg-black border border-[#6D8F63]/30 text-[11px] text-white/80 font-mono focus:outline-none focus:border-[#39FF88] w-20 text-center"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveEpisode(idx)}
+                        className="p-1 rounded-lg text-red-400 hover:bg-red-500/20 transition-colors"
+                        title="Delete Episode"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                    <div>
+                      <label className="block text-[10px] text-white/50 mb-0.5 flex items-center justify-between">
+                        <span className="flex items-center gap-1">
+                          <Play className="w-3 h-3 text-[#39FF88]" />
+                          <span>Stream Video URL</span>
+                        </span>
+                        {ep.videoUrl && (
+                          <a
+                            href={ep.videoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#39FF88] hover:underline flex items-center gap-0.5"
+                          >
+                            <span>test</span>
+                            <ExternalLink className="w-2.5 h-2.5" />
+                          </a>
+                        )}
+                      </label>
+                      <input
+                        type="url"
+                        value={ep.videoUrl || ''}
+                        onChange={(e) => handleUpdateEpisode(idx, 'videoUrl', e.target.value)}
+                        placeholder="https://.../video.mp4"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black border border-[#6D8F63]/30 text-[11px] text-white focus:outline-none focus:border-[#39FF88]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] text-white/50 mb-0.5 flex items-center justify-between">
+                        <span className="flex items-center gap-1">
+                          <Download className="w-3 h-3 text-[#39FF88]" />
+                          <span>Direct Download Link</span>
+                        </span>
+                        {ep.downloadUrl && (
+                          <a
+                            href={ep.downloadUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-[#39FF88] hover:underline flex items-center gap-0.5"
+                          >
+                            <span>download</span>
+                            <Download className="w-2.5 h-2.5" />
+                          </a>
+                        )}
+                      </label>
+                      <input
+                        type="url"
+                        value={ep.downloadUrl || ''}
+                        onChange={(e) => handleUpdateEpisode(idx, 'downloadUrl', e.target.value)}
+                        placeholder="https://.../download.mp4"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black border border-[#6D8F63]/30 text-[11px] text-white focus:outline-none focus:border-[#39FF88]"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Footer Controls */}
+          <div className="flex items-center justify-between pt-3 border-t border-[#6D8F63]/25 flex-shrink-0">
+            <span className="text-xs text-white/50 font-mono">
+              Total: {episodesList.length} episodes configured
+            </span>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setIsEpisodesModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-white/10 text-xs font-semibold text-white hover:bg-white/15"
+              >
+                Cancel
+              </button>
+              <GlassButton
+                onClick={handleSaveEpisodes}
+                loading={episodesSaving}
+                size="sm"
+              >
+                Save All Episodes
+              </GlassButton>
+            </div>
+          </div>
+        </div>
       </GlassModal>
     </div>
   );

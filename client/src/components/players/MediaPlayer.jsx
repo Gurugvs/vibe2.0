@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, X } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, X, Download } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
 
 const MediaPlayer = ({
@@ -8,6 +8,7 @@ const MediaPlayer = ({
   title,
   subtitle,
   videoUrl,
+  downloadUrl,
   itemType = 'movie',
   itemId,
   seasonNumber = 1,
@@ -243,13 +244,27 @@ const MediaPlayer = ({
               </div>
             </div>
 
-            <button
-              onClick={toggleFullscreen}
-              className="text-white/70 hover:text-white p-2"
-              title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-            >
-              {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
-            </button>
+            <div className="flex items-center gap-2">
+              {(downloadUrl || videoUrl) && (
+                <a
+                  href={downloadUrl || videoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all backdrop-blur-md"
+                  title="Download Video"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#39FF88]" />
+                  <span className="hidden sm:inline">Download</span>
+                </a>
+              )}
+              <button
+                onClick={toggleFullscreen}
+                className="text-white/70 hover:text-white p-2"
+                title={isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+              >
+                {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+              </button>
+            </div>
           </div>
         </div>
       </div>
