@@ -6,7 +6,9 @@ import {
   getArtists,
   createSong,
   updateSong,
-  deleteSong
+  deleteSong,
+  previewPlaylist,
+  importPlaylist
 } from '../controllers/musicController.js';
 import { protect, optionalAuth, authorize } from '../middleware/auth.js';
 
@@ -18,6 +20,8 @@ router.get('/albums', getAlbums);
 router.get('/artists', getArtists);
 
 router.post('/songs', protect, authorize('admin', 'super_admin', 'content_manager'), createSong);
+router.post('/playlist-preview', protect, authorize('admin', 'super_admin', 'content_manager'), previewPlaylist);
+router.post('/playlist-import', protect, authorize('admin', 'super_admin', 'content_manager'), importPlaylist);
 router.put('/songs/:id', protect, authorize('admin', 'super_admin', 'content_manager'), updateSong);
 router.delete('/songs/:id', protect, authorize('admin', 'super_admin'), deleteSong);
 

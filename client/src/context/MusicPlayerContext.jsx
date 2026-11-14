@@ -11,6 +11,13 @@ export const getYouTubeMusicId = (url) => {
   return match ? match[1] : null;
 };
 
+// Helper to extract YouTube playlist ID from any YouTube or YouTube Music URL
+export const getYouTubePlaylistId = (url) => {
+  if (!url || typeof url !== 'string') return null;
+  const match = url.trim().match(/[?&]list=([a-zA-Z0-9_-]+)/i);
+  return match ? match[1] : null;
+};
+
 // Dynamic YouTube IFrame API Loader
 const loadYouTubeApi = () => {
   if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
@@ -129,8 +136,9 @@ export const MusicPlayerProvider = ({ children }) => {
     }
 
     const ytId = getYouTubeMusicId(track.audioUrl);
+    const ytPlaylistId = getYouTubePlaylistId(track.audioUrl);
 
-    if (ytId) {
+    if (ytId || ytPlaylistId) {
       // Pause native HTML5 audio when switching to YouTube stream
       audio.pause();
       setIsYouTube(true);
@@ -138,7 +146,11 @@ export const MusicPlayerProvider = ({ children }) => {
       const startYT = (YT) => {
         if (ytPlayerRef.current && typeof ytPlayerRef.current.loadVideoById === 'function') {
           try {
-            ytPlayerRef.current.loadVideoById(ytId);
+            if (ytPlaylistId && !ytId) {
+              ytPlayerRef.current.loadPlaylist({ list: ytPlaylistId, listType: 'playlist' });
+            } else {
+              ytPlayerRef.current.loadVideoById(ytId);
+            }
             ytPlayerRef.current.setVolume(volume * 100);
             ytPlayerRef.current.playVideo();
             setIsPlaying(true);
@@ -147,8 +159,7 @@ export const MusicPlayerProvider = ({ children }) => {
           }
         } else {
           try {
-            ytPlayerRef.current = new YT.Player('vibe-yt-music-player', {
-              videoId: ytId,
+            const playerConfig = {
               playerVars: {
                 autoplay: 1,
                 controls: 0,
@@ -162,7 +173,11 @@ export const MusicPlayerProvider = ({ children }) => {
               events: {
                 onReady: (e) => {
                   e.target.setVolume(volume * 100);
-                  e.target.playVideo();
+                  if (ytPlaylistId && !ytId) {
+                    e.target.loadPlaylist({ list: ytPlaylistId, listType: 'playlist' });
+                  } else {
+                    e.target.playVideo();
+                  }
                   setIsPlaying(true);
                 },
                 onStateChange: (e) => {
@@ -184,7 +199,16 @@ export const MusicPlayerProvider = ({ children }) => {
                   setIsPlaying(false);
                 }
               }
-            });
+            };
+
+            if (ytPlaylistId && !ytId) {
+              playerConfig.playerVars.listType = 'playlist';
+              playerConfig.playerVars.list = ytPlaylistId;
+            } else if (ytId) {
+              playerConfig.videoId = ytId;
+            }
+
+            ytPlayerRef.current = new YT.Player('vibe-yt-music-player', playerConfig);
           } catch (err) {
             console.warn('[Failed to instantiate YT Player]', err);
           }

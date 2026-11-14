@@ -3,6 +3,7 @@ import Album from '../models/Album.js';
 import Artist from '../models/Artist.js';
 import PlaybackHistory from '../models/PlaybackHistory.js';
 import { logAdminActivity } from '../utils/logger.js';
+import { parseYouTubePlaylist } from '../utils/playlistParser.js';
 
 // @desc    Get all songs
 // @route   GET /api/music/songs
@@ -165,6 +166,111 @@ export const deleteSong = async (req, res, next) => {
     });
 
     res.json({ success: true, message: 'Song deleted successfully' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Preview tracks from a Playlist URL (Admin)
+// @route   POST /api/music/playlist-preview
+export const previewPlaylist = async (req, res, next) => {
+  try {
+    const { playlistUrl, defaultGenre = 'Pop' } = req.body;
+    if (!playlistUrl) {
+      return res.status(400).json({ success: false, message: 'Please provide a playlist URL' });
+    }
+
+    const playlistData = await parseYouTubePlaylist(playlistUrl, defaultGenre);
+
+    // Check which audioUrls already exist in Song collection
+    const audioUrls = playlistData.tracks.map(t => t.audioUrl);
+    const existingSongs = await Song.find({ audioUrl: { $in: audioUrls } }).select('audioUrl title');
+    const existingMap = new Set(existingSongs.map(s => s.audioUrl));
+
+    const tracksWithStatus = playlistData.tracks.map(t => ({
+      ...t,
+      alreadyExists: existingMap.has(t.audioUrl)
+    }));
+
+    res.json({
+      success: true,
+      playlistId: playlistData.playlistId,
+      title: playlistData.title,
+      totalFound: playlistData.trackCount,
+      existingCount: existingSongs.length,
+      tracks: tracksWithStatus
+    });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Import playlist tracks into VIBE catalog (Admin)
+// @route   POST /api/music/playlist-import
+export const importPlaylist = async (req, res, next) => {
+  try {
+    const { playlistUrl, playlistTitle, defaultGenre = 'Pop', tracks = [] } = req.body;
+
+    let tracksToProcess = tracks;
+
+    // If tracks array not passed, fetch fresh from playlistUrl
+    if (!tracksToProcess || tracksToProcess.length === 0) {
+      if (!playlistUrl) {
+        return res.status(400).json({ success: false, message: 'Please provide playlistUrl or tracks array' });
+      }
+      const parsed = await parseYouTubePlaylist(playlistUrl, defaultGenre);
+      tracksToProcess = parsed.tracks;
+    }
+
+    if (tracksToProcess.length === 0) {
+      return res.status(400).json({ success: false, message: 'No tracks found to import' });
+    }
+
+    // Filter out tracks that already exist in database
+    const audioUrls = tracksToProcess.map(t => t.audioUrl).filter(Boolean);
+    const existingSongs = await Song.find({ audioUrl: { $in: audioUrls } }).select('audioUrl');
+    const existingSet = new Set(existingSongs.map(s => s.audioUrl));
+
+    const newTracks = tracksToProcess
+      .filter(t => !existingSet.has(t.audioUrl))
+      .map(t => ({
+        title: t.title?.trim() || 'Untitled Track',
+        artist: t.artist?.trim() || 'Various Artists',
+        album: t.album?.trim() || playlistTitle || 'Imported Playlist',
+        duration: t.duration || '3:30',
+        durationSeconds: t.durationSeconds || 210,
+        audioUrl: t.audioUrl,
+        coverUrl: t.coverUrl || 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=600&q=80',
+        genre: t.genre || defaultGenre || 'Pop',
+        releaseYear: parseInt(t.releaseYear, 10) || new Date().getFullYear(),
+        isPublished: t.isPublished !== false
+      }));
+
+    let inserted = [];
+    if (newTracks.length > 0) {
+      inserted = await Song.insertMany(newTracks, { ordered: false });
+    }
+
+    await logAdminActivity({
+      adminId: req.user._id,
+      action: 'IMPORT_PLAYLIST',
+      targetType: 'Song',
+      details: {
+        playlistUrl,
+        playlistTitle,
+        importedCount: inserted.length,
+        skippedCount: tracksToProcess.length - inserted.length
+      },
+      req
+    });
+
+    res.status(201).json({
+      success: true,
+      message: `Successfully imported ${inserted.length} tracks to VIBE catalog (${tracksToProcess.length - inserted.length} already existed).`,
+      importedCount: inserted.length,
+      skippedCount: tracksToProcess.length - inserted.length,
+      data: inserted
+    });
   } catch (error) {
     next(error);
   }
