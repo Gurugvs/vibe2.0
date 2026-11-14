@@ -221,11 +221,13 @@ const FloatingNavigation = () => {
                   relative inline-flex items-center gap-1 sm:gap-1.5
                   p-1.5 sm:p-2
                   bg-[#000000]/92 backdrop-blur-3xl rounded-full
-                  border border-white/10
+                  border border-white/15
                   shadow-[0_20px_50px_rgba(0,0,0,0.85)]
-                  max-w-full
+                  max-w-full overflow-hidden
                 "
               >
+                {/* Specular Liquid Glass Top Highlight Ridge */}
+                <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none rounded-full" />
                 {/* 1. NAVIGATION TABS (ORDER: 1. Movies, 2. Anime, 3. Home, 4. Games, 5. Music) */}
                 <div className="flex items-center gap-1 sm:gap-1.5">
                   {NAV_ITEMS.map((item) => {
@@ -506,7 +508,7 @@ const FloatingNavigation = () => {
                 </div>
               </motion.div>
 
-              {/* 4. EXPANDED FULL MUSIC CONTROLS DRAWER (OPENS ABOVE DOCK ON BOTTOM-LEFT) */}
+              {/* 4. EXPANDED FULL MUSIC CONTROLS DRAWER (LIQUID GLASS ANIMATED) */}
               <AnimatePresence>
                 {musicExpanded && currentTrack && (
                   <motion.div
@@ -518,12 +520,25 @@ const FloatingNavigation = () => {
                     className="
                       absolute bottom-full left-0 mb-3
                       w-80 sm:w-96 max-w-[calc(100vw-2rem)] p-4 rounded-3xl
-                      bg-[#000000]/95 backdrop-blur-3xl
-                      border border-white/15
-                      shadow-[0_25px_60px_rgba(0,0,0,0.95)]
+                      liquid-glass-living overflow-hidden
+                      border border-white/20
                       text-white space-y-3.5 z-50
                     "
                   >
+                    {/* Animated Living Liquid Glass Background Layer */}
+                    <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl -z-10">
+                      {/* Fluid Liquid Blob 1 - Purple / Violet Glow */}
+                      <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-[#A855F7]/35 blur-3xl animate-liquid-blob-1" />
+                      {/* Fluid Liquid Blob 2 - Gold / Amber Glow */}
+                      <div className="absolute -bottom-16 -left-12 w-52 h-52 rounded-full bg-[#FFC900]/25 blur-3xl animate-liquid-blob-2" />
+                      {/* Fluid Liquid Blob 3 - Rose / Magenta Ambient Wave */}
+                      <div className="absolute top-1/3 left-1/4 w-36 h-36 rounded-full bg-[#F43F5E]/20 blur-2xl animate-liquid-blob-3" />
+                      {/* Liquid Glass Surface Specular Sheen Sweep */}
+                      <div className="absolute inset-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/10 to-transparent animate-glass-sheen" />
+                      {/* Top Specular Beveled Highlight Ridge */}
+                      <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/40 to-transparent" />
+                    </div>
+
                     {/* Header */}
                     <div className="flex items-center justify-between pb-1 border-b border-white/10">
                       <span className="text-[11px] font-bold text-white/60 tracking-wider uppercase flex items-center gap-1.5">
