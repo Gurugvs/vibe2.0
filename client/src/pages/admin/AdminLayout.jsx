@@ -245,10 +245,13 @@ const AdminLayout = () => {
     );
   }
 
-  // Compute current page label for breadcrumb
+  // Compute current page label for breadcrumb and active accent color
   const currentNav = ADMIN_NAV_GROUPS.flatMap(g => g.items).find(item =>
     item.exact ? location.pathname === item.path : location.pathname.startsWith(item.path)
-  );
+  ) || ADMIN_NAV_GROUPS[0].items[0];
+
+  const activeColor = currentNav.accent || '#10B981';
+  const [hoveredNavPath, setHoveredNavPath] = useState(null);
 
   return (
     <div className="min-h-screen bg-[#06080D] text-white flex">
@@ -258,173 +261,389 @@ const AdminLayout = () => {
         onClose={() => setCommandPaletteOpen(false)}
       />
 
-      {/* 2. LEFT SIDEBAR (Liquid Obsidian Glass & Emerald Accent) */}
-      <aside
-        className={`
-          relative flex-shrink-0 z-30 transition-all duration-300
-          border-r border-white/[0.08] bg-[#090C13]/95 backdrop-blur-2xl
-          flex flex-col justify-between
-          ${collapsed ? 'w-20' : 'w-72'}
-        `}
-      >
-        <div className="overflow-y-auto max-h-[85vh] pr-1 select-none">
-          {/* Brand Header */}
-          <div className="h-20 flex items-center justify-between px-5 border-b border-white/[0.08] sticky top-0 bg-[#090C13]/95 backdrop-blur-md z-10">
-            {!collapsed && (
-              <Link to="/admin" className="flex items-center gap-2.5 group">
-                <span className="text-2xl font-black tracking-widest text-white group-hover:text-emerald-400 transition-colors">
-                  VIBE
-                </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono tracking-wider shadow-[0_0_12px_rgba(57,255,136,0.15)]">
-                  CONTROL
-                </span>
-              </Link>
-            )}
-            <button
-              onClick={() => setCollapsed(!collapsed)}
-              className="p-2 rounded-xl text-white/50 hover:text-emerald-400 hover:bg-white/5 mx-auto transition-colors"
-              title={collapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-            >
-              {collapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
-            </button>
+      {/* 2. LEFT DYNAMIC ISLAND TASK BAR DOCK */}
+      <div className="relative flex-shrink-0 z-30 p-2 sm:p-3 flex flex-col select-none">
+        {/* Ambient Glowing Halo Behind the Island Dock */}
+        <motion.div
+          animate={{
+            opacity: 0.28,
+            scale: 1.02
+          }}
+          transition={{ duration: 0.6 }}
+          className="absolute inset-2 sm:inset-3 rounded-3xl blur-2xl pointer-events-none transition-colors duration-500"
+          style={{ backgroundColor: activeColor }}
+        />
+
+        {/* Floating Liquid Glass Dynamic Island Capsule */}
+        <motion.aside
+          layout
+          transition={{
+            layout: { type: 'spring', stiffness: 320, damping: 28, mass: 0.8 }
+          }}
+          className={`
+            relative flex flex-col justify-between
+            h-[calc(100vh-1rem)] sm:h-[calc(100vh-1.5rem)]
+            bg-[#000000]/92 backdrop-blur-3xl
+            border border-white/15 rounded-3xl
+            shadow-[0_20px_50px_rgba(0,0,0,0.85)]
+            overflow-visible transition-all duration-300
+            ${collapsed ? 'w-[74px]' : 'w-72'}
+          `}
+        >
+          {/* Top Specular Liquid Glass Highlight Ridge */}
+          <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none rounded-t-3xl" />
+
+          {/* Living Liquid Glass Background Layer */}
+          <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl -z-10">
+            <div
+              className="absolute -top-10 -right-10 w-40 h-40 rounded-full blur-3xl opacity-20 transition-colors duration-700"
+              style={{ backgroundColor: activeColor }}
+            />
+            <div className="absolute -bottom-12 -left-10 w-44 h-44 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
           </div>
 
-          {/* Quick Search Launcher Button inside Sidebar */}
-          {!collapsed && (
-            <div className="p-3 pb-1">
-              <button
-                onClick={() => setCommandPaletteOpen(true)}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs text-white/50 hover:text-white transition-all group shadow-sm"
-              >
-                <div className="flex items-center gap-2">
-                  <Search className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform" />
-                  <span>Quick Actions...</span>
+          {/* Scrollable Upper Section */}
+          <div className="overflow-y-auto max-h-[82vh] pr-0.5 select-none no-scrollbar flex-1 flex flex-col">
+            {/* Dynamic Island Header */}
+            <div className={`
+              h-20 flex items-center border-b border-white/[0.08] sticky top-0 bg-[#000000]/80 backdrop-blur-md z-10 px-3
+              ${collapsed ? 'justify-center' : 'justify-between px-4'}
+            `}>
+              {!collapsed ? (
+                <Link to="/admin" className="flex items-center gap-2.5 group">
+                  <span className="text-2xl font-black tracking-widest text-white group-hover:text-emerald-400 transition-colors">
+                    VIBE
+                  </span>
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono tracking-wider shadow-[0_0_12px_rgba(57,255,136,0.15)]">
+                    CONTROL
+                  </span>
+                </Link>
+              ) : (
+                <div className="relative flex items-center justify-center">
+                  <span className="text-xl font-black tracking-wider text-white">V</span>
+                  <span className="absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#39FF88]" />
                 </div>
-                <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-white/10 text-white/60">
-                  Ctrl+K
-                </kbd>
-              </button>
+              )}
+
+              <motion.button
+                whileHover={{ scale: 1.15 }}
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setCollapsed(!collapsed)}
+                className={`
+                  p-2 rounded-xl text-white/50 hover:text-emerald-400 hover:bg-white/10 transition-colors
+                  ${collapsed ? 'absolute -right-3 top-6 w-6 h-6 p-0 rounded-full bg-[#0B0E17] border border-white/20 flex items-center justify-center shadow-lg z-20' : ''}
+                `}
+                title={collapsed ? 'Expand Dynamic Island Sidebar' : 'Collapse Sidebar'}
+              >
+                {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-5 h-5" />}
+              </motion.button>
             </div>
-          )}
 
-          {/* Grouped Navigation */}
-          <nav className="p-3 space-y-5">
-            {ADMIN_NAV_GROUPS.map((group) => (
-              <div key={group.group} className="space-y-1">
-                {!collapsed && (
-                  <p className="px-3 text-[10px] font-bold tracking-widest text-white/40 uppercase font-mono mb-2">
-                    {group.group}
-                  </p>
-                )}
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = item.exact
-                    ? location.pathname === item.path
-                    : location.pathname.startsWith(item.path);
+            {/* Quick Search Launcher Button inside Sidebar (Expanded only) */}
+            {!collapsed && (
+              <div className="p-3 pb-1">
+                <button
+                  onClick={() => setCommandPaletteOpen(true)}
+                  className="w-full flex items-center justify-between px-3 py-2 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs text-white/50 hover:text-white transition-all group shadow-sm"
+                >
+                  <div className="flex items-center gap-2">
+                    <Search className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform" />
+                    <span>Quick Actions...</span>
+                  </div>
+                  <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-white/10 text-white/60">
+                    Ctrl+K
+                  </kbd>
+                </button>
+              </div>
+            )}
 
-                  const count = item.countKey ? catalogStats[item.countKey] : null;
+            {/* Grouped Dynamic Island Navigation */}
+            <nav className={`py-3 space-y-4 ${collapsed ? 'px-2' : 'px-3'}`}>
+              {ADMIN_NAV_GROUPS.map((group, groupIdx) => (
+                <div key={group.group} className="space-y-1">
+                  {!collapsed ? (
+                    <p className="px-3 text-[10px] font-bold tracking-widest text-white/40 uppercase font-mono mb-2">
+                      {group.group}
+                    </p>
+                  ) : groupIdx > 0 ? (
+                    <div className="w-7 h-px bg-white/10 mx-auto my-2" />
+                  ) : null}
 
-                  return (
-                    <Link
-                      key={item.path}
-                      to={item.path}
-                      className={`
-                        group relative flex items-center justify-between px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all
-                        ${isActive
-                          ? 'bg-emerald-500/15 text-emerald-300 font-bold border border-emerald-500/30 shadow-[0_0_20px_rgba(57,255,136,0.12)]'
-                          : 'text-white/60 hover:text-white hover:bg-white/[0.04]'
-                        }
-                      `}
-                      title={collapsed ? item.label : undefined}
-                    >
-                      {/* Active Indicator Bar on Left */}
-                      {isActive && (
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 rounded-r bg-emerald-400 shadow-[0_0_8px_#39FF88]" />
-                      )}
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = item.exact
+                      ? location.pathname === item.path
+                      : location.pathname.startsWith(item.path);
 
-                      <div className="flex items-center gap-3 min-w-0">
-                        <Icon
-                          className={`w-4 h-4 flex-shrink-0 transition-colors ${
-                            isActive
-                              ? 'text-emerald-400'
-                              : item.accent
-                              ? 'text-white/50 group-hover:text-white'
-                              : 'text-white/50 group-hover:text-emerald-400'
-                          }`}
-                          style={isActive && item.accent ? { color: item.accent } : undefined}
-                        />
-                        {!collapsed && <span className="truncate">{item.label}</span>}
-                      </div>
+                    const count = item.countKey ? catalogStats[item.countKey] : null;
+                    const itemAccent = item.accent || '#10B981';
 
-                      {/* Live Counter Badge */}
-                      {!collapsed && count !== null && count !== undefined && (
-                        <span
+                    return (
+                      <div
+                        key={item.path}
+                        className="relative"
+                        onMouseEnter={() => setHoveredNavPath(item.path)}
+                        onMouseLeave={() => setHoveredNavPath(null)}
+                      >
+                        <Link
+                          to={item.path}
                           className={`
-                            px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-all
+                            relative flex items-center select-none group transition-all duration-200
+                            ${
+                              collapsed
+                                ? 'w-11 h-11 mx-auto justify-center rounded-2xl'
+                                : 'justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold'
+                            }
                             ${
                               isActive
-                                ? 'bg-emerald-400/20 text-emerald-300 border border-emerald-400/30'
-                                : 'bg-white/[0.06] text-white/50 group-hover:text-white group-hover:bg-white/10'
+                                ? 'text-white font-bold'
+                                : 'text-white/60 hover:text-white'
                             }
                           `}
                         >
-                          {count}
-                        </span>
-                      )}
-                    </Link>
-                  );
-                })}
-              </div>
-            ))}
-          </nav>
-        </div>
+                          {/* Gliding Active Capsule with Spring Physics */}
+                          {isActive && (
+                            <motion.div
+                              layoutId="adminDynamicIslandActivePill"
+                              transition={{
+                                type: 'spring',
+                                stiffness: 350,
+                                damping: 28,
+                                mass: 0.8
+                              }}
+                              className="absolute inset-0 rounded-2xl shadow-md"
+                              style={{
+                                backgroundColor: `${itemAccent}25`,
+                                border: `1px solid ${itemAccent}60`,
+                                boxShadow: `0 0 16px ${itemAccent}60, inset 0 1px 1px rgba(255, 255, 255, 0.4)`
+                              }}
+                            />
+                          )}
 
-        {/* Bottom Profile & Direct Public Site Switcher */}
-        <div className="p-3 border-t border-white/[0.08] space-y-2 bg-[#090C13]">
-          {/* Quick Return to Public Site */}
-          <Link
-            to="/"
-            className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition-all group shadow-sm"
-            title="Go to Live Public Homepage"
-          >
-            <div className="flex items-center gap-2.5">
-              <Globe className="w-4 h-4 text-emerald-400 group-hover:rotate-45 transition-transform" />
-              {!collapsed && <span>Switch to Live Site</span>}
-            </div>
-            {!collapsed && <ArrowUpRight className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />}
-          </Link>
+                          {/* Gliding Inactive Hover Capsule */}
+                          {hoveredNavPath === item.path && !isActive && (
+                            <motion.div
+                              layoutId="adminDynamicIslandHoverPill"
+                              transition={{
+                                type: 'spring',
+                                stiffness: 350,
+                                damping: 28,
+                                mass: 0.8
+                              }}
+                              className="absolute inset-0 rounded-2xl bg-white/10"
+                            />
+                          )}
 
-          {/* User Profile Card */}
-          <div className="flex items-center justify-between p-2 rounded-xl bg-white/[0.03] border border-white/[0.06]">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="relative flex-shrink-0">
-                <img
-                  src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
-                  alt={user.name}
-                  className="w-8 h-8 rounded-full object-cover border border-emerald-400/40 shadow-sm"
-                />
-                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 border border-black shadow-[0_0_6px_#39FF88]" />
-              </div>
-              {!collapsed && (
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-white truncate">{user.name}</p>
-                  <p className="text-[10px] text-emerald-400 uppercase font-mono font-bold tracking-wider">{user.role}</p>
+                          {/* Left Neon Accent Bar in Collapsed Mode */}
+                          {collapsed && isActive && (
+                            <span
+                              className="absolute left-1 top-1/2 -translate-y-1/2 w-1 h-4 rounded-full shadow-[0_0_8px_currentColor]"
+                              style={{ backgroundColor: itemAccent, color: itemAccent }}
+                            />
+                          )}
+
+                          {/* Icon with Micro-Spring Scale */}
+                          <motion.div
+                            whileHover={{ scale: 1.18 }}
+                            whileTap={{ scale: 0.9 }}
+                            transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+                            className="relative z-10 flex items-center justify-center flex-shrink-0"
+                          >
+                            <Icon
+                              className="w-4 h-4 transition-colors"
+                              style={{
+                                color: isActive
+                                  ? itemAccent
+                                  : hoveredNavPath === item.path
+                                  ? '#FFFFFF'
+                                  : 'rgba(255, 255, 255, 0.6)'
+                              }}
+                            />
+                          </motion.div>
+
+                          {/* Text Label (Expanded Only) */}
+                          {!collapsed && (
+                            <span
+                              className="relative z-10 truncate ml-3 flex-1"
+                              style={{ color: isActive ? '#FFFFFF' : undefined }}
+                            >
+                              {item.label}
+                            </span>
+                          )}
+
+                          {/* Live Counter Badge (Expanded Only) */}
+                          {!collapsed && count !== null && count !== undefined && (
+                            <span
+                              className={`
+                                relative z-10 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-all
+                                ${
+                                  isActive
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-white/[0.06] text-white/50 group-hover:text-white group-hover:bg-white/10'
+                                }
+                              `}
+                            >
+                              {count}
+                            </span>
+                          )}
+                        </Link>
+
+                        {/* DYNAMIC ISLAND FLYOUT TOOLTIP (Collapsed Mode Only) */}
+                        <AnimatePresence>
+                          {collapsed && hoveredNavPath === item.path && (
+                            <motion.div
+                              initial={{ opacity: 0, x: -8, scale: 0.92 }}
+                              animate={{ opacity: 1, x: 0, scale: 1 }}
+                              exit={{ opacity: 0, x: -8, scale: 0.92 }}
+                              transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                              className="
+                                absolute left-full ml-3.5 top-1/2 -translate-y-1/2 z-50
+                                px-3.5 py-2 rounded-2xl
+                                bg-[#000000]/95 backdrop-blur-3xl
+                                border border-white/20
+                                shadow-[0_12px_35px_rgba(0,0,0,0.9)]
+                                flex items-center gap-2.5 whitespace-nowrap pointer-events-none
+                              "
+                            >
+                              {/* Specular ridge */}
+                              <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none rounded-t-2xl" />
+                              <span
+                                className="w-2 h-2 rounded-full shadow-sm"
+                                style={{ backgroundColor: itemAccent }}
+                              />
+                              <span className="text-xs font-bold text-white tracking-wide">{item.label}</span>
+                              {count !== null && count !== undefined && (
+                                <span
+                                  className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
+                                  style={{
+                                    backgroundColor: `${itemAccent}25`,
+                                    color: itemAccent,
+                                    border: `1px solid ${itemAccent}40`
+                                  }}
+                                >
+                                  {count}
+                                </span>
+                              )}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    );
+                  })}
                 </div>
+              ))}
+            </nav>
+          </div>
+
+          {/* Dynamic Island Bottom Controls: Live Site & Profile */}
+          <div className={`p-2.5 border-t border-white/[0.08] space-y-2 bg-[#000000]/60 rounded-b-3xl ${collapsed ? 'flex flex-col items-center' : ''}`}>
+            {/* Return to Public Site */}
+            <div className="relative w-full">
+              <Link
+                to="/"
+                onMouseEnter={() => setHoveredNavPath('live-site-btn')}
+                onMouseLeave={() => setHoveredNavPath(null)}
+                className={`
+                  flex items-center text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition-all group shadow-sm
+                  ${collapsed ? 'w-11 h-11 mx-auto justify-center rounded-2xl p-0' : 'justify-between px-3.5 py-2 rounded-2xl w-full'}
+                `}
+                title="Go to Live Public Homepage"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Globe className="w-4 h-4 text-emerald-400 group-hover:rotate-45 transition-transform" />
+                  {!collapsed && <span>Switch to Live Site</span>}
+                </div>
+                {!collapsed && <ArrowUpRight className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />}
+              </Link>
+
+              {/* Flyout for Live Site in Collapsed mode */}
+              <AnimatePresence>
+                {collapsed && hoveredNavPath === 'live-site-btn' && (
+                  <motion.div
+                    initial={{ opacity: 0, x: -8, scale: 0.92 }}
+                    animate={{ opacity: 1, x: 0, scale: 1 }}
+                    exit={{ opacity: 0, x: -8, scale: 0.92 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                    className="
+                      absolute left-full ml-3.5 top-1/2 -translate-y-1/2 z-50
+                      px-3.5 py-2 rounded-2xl
+                      bg-[#000000]/95 backdrop-blur-3xl
+                      border border-emerald-500/30
+                      shadow-[0_12px_35px_rgba(0,0,0,0.9)]
+                      flex items-center gap-2 whitespace-nowrap pointer-events-none text-xs font-bold text-emerald-300
+                    "
+                  >
+                    <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                    <span>Switch to Live Site</span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
+            {/* User Profile Card */}
+            <div className={`
+              flex items-center rounded-2xl bg-white/[0.03] border border-white/[0.06] relative
+              ${collapsed ? 'w-11 h-11 justify-center p-0' : 'justify-between p-2 w-full'}
+            `}>
+              <div
+                className="flex items-center gap-2.5 min-w-0"
+                onMouseEnter={() => setHoveredNavPath('profile-btn')}
+                onMouseLeave={() => setHoveredNavPath(null)}
+              >
+                <div className="relative flex-shrink-0 cursor-pointer">
+                  <img
+                    src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
+                    alt={user.name}
+                    className="w-8 h-8 rounded-full object-cover border border-emerald-400/40 shadow-sm"
+                  />
+                  <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 border border-black shadow-[0_0_6px_#39FF88]" />
+                </div>
+                {!collapsed && (
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-white truncate">{user.name}</p>
+                    <p className="text-[10px] text-emerald-400 uppercase font-mono font-bold tracking-wider">{user.role}</p>
+                  </div>
+                )}
+
+                {/* Flyout for Profile in Collapsed mode */}
+                <AnimatePresence>
+                  {collapsed && hoveredNavPath === 'profile-btn' && (
+                    <motion.div
+                      initial={{ opacity: 0, x: -8, scale: 0.92 }}
+                      animate={{ opacity: 1, x: 0, scale: 1 }}
+                      exit={{ opacity: 0, x: -8, scale: 0.92 }}
+                      transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                      className="
+                        absolute left-full ml-3.5 top-1/2 -translate-y-1/2 z-50
+                        px-3.5 py-2 rounded-2xl
+                        bg-[#000000]/95 backdrop-blur-3xl
+                        border border-white/20
+                        shadow-[0_12px_35px_rgba(0,0,0,0.9)]
+                        flex items-center gap-3 whitespace-nowrap pointer-events-none
+                      "
+                    >
+                      <div className="text-left">
+                        <p className="text-xs font-bold text-white">{user.name}</p>
+                        <p className="text-[10px] text-emerald-400 uppercase font-mono font-bold">{user.role}</p>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {!collapsed && (
+                <button
+                  onClick={logout}
+                  className="p-1.5 rounded-xl text-white/40 hover:text-rose-400 hover:bg-white/10 transition-colors"
+                  title="Sign Out of Admin Control"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
               )}
             </div>
-
-            {!collapsed && (
-              <button
-                onClick={logout}
-                className="p-1.5 rounded-lg text-white/40 hover:text-rose-400 hover:bg-white/5 transition-colors"
-                title="Sign Out of Admin Control"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
-            )}
           </div>
-        </div>
-      </aside>
+        </motion.aside>
+      </div>
 
       {/* 3. MAIN ENTERPRISE CONTENT AREA */}
       <main className="flex-1 min-w-0 flex flex-col min-h-screen overflow-y-auto bg-[#06080D]">
