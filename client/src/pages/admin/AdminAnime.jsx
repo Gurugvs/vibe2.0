@@ -259,18 +259,20 @@ const AdminAnime = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-4 border-b border-[#6D8F63]/25">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Tv className="w-5 h-5 text-[#39FF88]" />
+          <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-[#F43F5E]/15 text-[#F43F5E] border border-[#F43F5E]/30">
+              <Tv className="w-5 h-5" />
+            </div>
             <span>Anime Management ({total})</span>
           </h2>
-          <p className="text-xs text-[#6D8F63]">Serialized Japanese animation records, episode seasons, and broadcast statuses</p>
+          <p className="text-xs text-white/50 mt-1">Serialized Japanese animation records, episode seasons, and broadcast statuses</p>
         </div>
 
         <button
           onClick={handleOpenAdd}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#39FF88] text-black text-xs font-bold shadow-glow-emerald hover:bg-[#52ff97] transition-all"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F43F5E] text-white text-xs font-bold shadow-[0_0_20px_rgba(244,63,94,0.3)] hover:bg-[#e12d4d] transition-all active:scale-95"
         >
           <Plus className="w-4 h-4" />
           <span>Add Anime</span>
@@ -285,14 +287,14 @@ const AdminAnime = () => {
             placeholder="Search anime title or romaji..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-black border border-[#6D8F63]/30 text-xs text-white placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-[#39FF88]"
+            className="w-full pl-9 pr-3 py-1.5 rounded-xl pl-10 pr-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
           />
         </form>
 
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-1.5 rounded-xl bg-black border border-[#6D8F63]/30 text-xs text-white focus:outline-none"
+          className="px-3 py-1.5 rounded-xl px-3.5 py-2 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#F43F5E]"
         >
           <option value="All">All Statuses</option>
           <option value="Ongoing">Ongoing</option>
@@ -302,10 +304,10 @@ const AdminAnime = () => {
       </div>
 
       {/* Table */}
-      <div className="rounded-2xl border border-[#6D8F63]/30 overflow-hidden bg-black shadow-xl">
+      <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#0A0D14]/90 backdrop-blur-xl shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#6D8F63]/10 border-b border-[#6D8F63]/20 text-[#39FF88] uppercase tracking-wider font-mono">
+            <thead className="bg-white/[0.03] border-b border-white/10 text-white/50 uppercase tracking-wider font-mono text-[11px]">
               <tr>
                 <th className="py-3 px-4">Poster & Title</th>
                 <th className="py-3 px-4">Romaji / Alt</th>
@@ -418,7 +420,7 @@ const AdminAnime = () => {
               required
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
@@ -428,7 +430,7 @@ const AdminAnime = () => {
               type="text"
               value={formData.altTitle}
               onChange={(e) => setFormData({ ...formData, altTitle: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
@@ -438,7 +440,7 @@ const AdminAnime = () => {
               <select
                 value={formData.status}
                 onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
               >
                 <option value="Ongoing">Ongoing</option>
                 <option value="Completed">Completed</option>
@@ -451,7 +453,7 @@ const AdminAnime = () => {
                 type="number"
                 value={formData.totalEpisodes}
                 onChange={(e) => setFormData({ ...formData, totalEpisodes: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
@@ -461,7 +463,7 @@ const AdminAnime = () => {
                 step="0.1"
                 value={formData.rating}
                 onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
               />
             </div>
           </div>
@@ -472,7 +474,7 @@ const AdminAnime = () => {
               type="text"
               value={formData.genres}
               onChange={(e) => setFormData({ ...formData, genres: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
@@ -484,7 +486,7 @@ const AdminAnime = () => {
                 required
                 value={formData.posterUrl}
                 onChange={(e) => setFormData({ ...formData, posterUrl: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
@@ -494,7 +496,7 @@ const AdminAnime = () => {
                 required
                 value={formData.backdropUrl}
                 onChange={(e) => setFormData({ ...formData, backdropUrl: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
               />
             </div>
           </div>
@@ -512,7 +514,7 @@ const AdminAnime = () => {
               placeholder="https://www.youtube.com/watch?v=..."
               value={formData.trailerUrl || ''}
               onChange={(e) => setFormData({ ...formData, trailerUrl: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none focus:border-[#39FF88]"
+              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all focus:border-[#39FF88]"
             />
           </div>
 
@@ -529,7 +531,7 @@ const AdminAnime = () => {
               value={formData.episodeUrl || ''}
               onChange={(e) => setFormData({ ...formData, episodeUrl: e.target.value })}
               placeholder="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none focus:border-[#39FF88]"
+              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all focus:border-[#39FF88]"
             />
           </div>
 
@@ -546,7 +548,7 @@ const AdminAnime = () => {
               value={formData.downloadUrl || ''}
               onChange={(e) => setFormData({ ...formData, downloadUrl: e.target.value })}
               placeholder="https://example.com/anime-episode-download.mp4"
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none focus:border-[#39FF88]"
+              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all focus:border-[#39FF88]"
             />
           </div>
 
@@ -556,12 +558,12 @@ const AdminAnime = () => {
               rows={3}
               value={formData.synopsis}
               onChange={(e) => setFormData({ ...formData, synopsis: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
           {editingAnime && (
-            <div className="p-3 rounded-xl bg-[#6D8F63]/10 border border-[#6D8F63]/30 flex items-center justify-between">
+            <div className="p-3 rounded-xl bg-white/[0.04] border border-white/20/30 flex items-center justify-between">
               <div>
                 <p className="text-xs font-bold text-white">Multiple Episodes Breakdown</p>
                 <p className="text-[10px] text-white/50">Manage individual titles, stream sources, and direct download links for all episodes</p>
@@ -586,7 +588,7 @@ const AdminAnime = () => {
                 type="checkbox"
                 checked={formData.isPublished}
                 onChange={(e) => setFormData({ ...formData, isPublished: e.target.checked })}
-                className="rounded border-[#6D8F63] bg-black text-[#39FF88]"
+                className="rounded border-white/20 bg-black text-[#39FF88]"
               />
               <span>Published Immediately</span>
             </label>
@@ -615,13 +617,13 @@ const AdminAnime = () => {
       >
         <div className="space-y-4 max-h-[75vh] flex flex-col">
           {/* Header Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-[#6D8F63]/10 border border-[#6D8F63]/25 flex-shrink-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-white/[0.04] border border-white/20/25 flex-shrink-0">
             <div>
               <div className="text-xs font-bold text-white flex items-center gap-2">
                 <span className="text-[#39FF88] font-bold">{episodesList.length}</span>
                 <span>Episodes Registered</span>
               </div>
-              <p className="text-[11px] text-[#6D8F63]">Configure stream links and direct download buttons for each episode</p>
+              <p className="text-[11px] text-white/50">Configure stream links and direct download buttons for each episode</p>
             </div>
 
             <div className="flex items-center gap-2">
@@ -654,7 +656,7 @@ const AdminAnime = () => {
               episodesList.map((ep, idx) => (
                 <div
                   key={idx}
-                  className="p-3.5 rounded-xl bg-black/60 border border-[#6D8F63]/30 space-y-2.5 hover:border-[#39FF88]/50 transition-colors"
+                  className="p-3.5 rounded-xl bg-black/60 border border-white/20/30 space-y-2.5 hover:border-[#39FF88]/50 transition-colors"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
@@ -666,7 +668,7 @@ const AdminAnime = () => {
                         value={ep.title || ''}
                         onChange={(e) => handleUpdateEpisode(idx, 'title', e.target.value)}
                         placeholder="Episode Title (e.g. Awakening)"
-                        className="px-2.5 py-1 rounded-lg bg-black border border-[#6D8F63]/30 text-xs text-white font-semibold focus:outline-none focus:border-[#39FF88] w-48 sm:w-64"
+                        className="px-2.5 py-1 rounded-lg bg-black border border-white/20/30 text-xs text-white font-semibold focus:outline-none focus:border-[#39FF88] w-48 sm:w-64"
                       />
                     </div>
 
@@ -676,7 +678,7 @@ const AdminAnime = () => {
                         value={ep.duration || '24 min'}
                         onChange={(e) => handleUpdateEpisode(idx, 'duration', e.target.value)}
                         placeholder="24 min"
-                        className="px-2 py-1 rounded-lg bg-black border border-[#6D8F63]/30 text-[11px] text-white/80 font-mono focus:outline-none focus:border-[#39FF88] w-20 text-center"
+                        className="px-2 py-1 rounded-lg bg-black border border-white/20/30 text-[11px] text-white/80 font-mono focus:outline-none focus:border-[#39FF88] w-20 text-center"
                       />
                       <button
                         type="button"
@@ -713,7 +715,7 @@ const AdminAnime = () => {
                         value={ep.videoUrl || ''}
                         onChange={(e) => handleUpdateEpisode(idx, 'videoUrl', e.target.value)}
                         placeholder="https://.../video.mp4"
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-black border border-[#6D8F63]/30 text-[11px] text-white focus:outline-none focus:border-[#39FF88]"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black border border-white/20/30 text-[11px] text-white focus:outline-none focus:border-[#39FF88]"
                       />
                     </div>
 
@@ -740,7 +742,7 @@ const AdminAnime = () => {
                         value={ep.downloadUrl || ''}
                         onChange={(e) => handleUpdateEpisode(idx, 'downloadUrl', e.target.value)}
                         placeholder="https://.../download.mp4"
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-black border border-[#6D8F63]/30 text-[11px] text-white focus:outline-none focus:border-[#39FF88]"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black border border-white/20/30 text-[11px] text-white focus:outline-none focus:border-[#39FF88]"
                       />
                     </div>
                   </div>
@@ -750,7 +752,7 @@ const AdminAnime = () => {
           </div>
 
           {/* Footer Controls */}
-          <div className="flex items-center justify-between pt-3 border-t border-[#6D8F63]/25 flex-shrink-0">
+          <div className="flex items-center justify-between pt-3 border-t border-white/20/25 flex-shrink-0">
             <span className="text-xs text-white/50 font-mono">
               Total: {episodesList.length} episodes configured
             </span>

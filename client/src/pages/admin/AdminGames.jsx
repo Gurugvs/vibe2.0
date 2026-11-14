@@ -152,18 +152,20 @@ const AdminGames = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-4 border-b border-[#6D8F63]/25">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Gamepad2 className="w-5 h-5 text-[#39FF88]" />
+          <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-[#22D3EE]/15 text-[#22D3EE] border border-[#22D3EE]/30">
+              <Gamepad2 className="w-5 h-5" />
+            </div>
             <span>Games Management ({total})</span>
           </h2>
-          <p className="text-xs text-[#6D8F63]">Playable web browser games, official external launchers, and system requirement specs</p>
+          <p className="text-xs text-white/50 mt-1">Playable web browser games, official external launchers, and system requirement specs</p>
         </div>
 
         <button
           onClick={handleOpenAdd}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#39FF88] text-black text-xs font-bold shadow-glow-emerald hover:bg-[#52ff97] transition-all"
+          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#22D3EE] text-black text-xs font-bold shadow-[0_0_20px_rgba(34,211,238,0.3)] hover:bg-[#06b6d4] transition-all active:scale-95"
         >
           <Plus className="w-4 h-4" />
           <span>Add Game</span>
@@ -171,21 +173,21 @@ const AdminGames = () => {
       </div>
 
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <form onSubmit={handleSearchSubmit} className="relative sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+        <form onSubmit={handleSearchSubmit} className="relative sm:w-80">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
           <input
             type="text"
             placeholder="Search game title or developer..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-black border border-[#6D8F63]/30 text-xs text-white placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-[#39FF88]"
+            className="w-full pl-10 pr-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
           />
         </form>
 
         <select
           value={genreFilter}
           onChange={(e) => setGenreFilter(e.target.value)}
-          className="px-3 py-1.5 rounded-xl bg-black border border-[#6D8F63]/30 text-xs text-white focus:outline-none"
+          className="px-3.5 py-2 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#22D3EE]"
         >
           <option value="All">All Categories</option>
           <option value="Puzzle">Puzzle</option>
@@ -197,10 +199,10 @@ const AdminGames = () => {
       </div>
 
       {/* Table */}
-      <div className="rounded-2xl border border-[#6D8F63]/30 overflow-hidden bg-black shadow-xl">
+      <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#0A0D14]/90 backdrop-blur-xl shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#6D8F63]/10 border-b border-[#6D8F63]/20 text-[#39FF88] uppercase tracking-wider font-mono">
+            <thead className="bg-white/[0.03] border-b border-white/10 text-white/50 uppercase tracking-wider font-mono text-[11px]">
               <tr>
                 <th className="py-3 px-4">Game & Genre</th>
                 <th className="py-3 px-4">Platforms</th>
@@ -291,7 +293,7 @@ const AdminGames = () => {
               required
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
@@ -302,7 +304,7 @@ const AdminGames = () => {
                 type="text"
                 value={formData.genre}
                 onChange={(e) => setFormData({ ...formData, genre: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
@@ -311,7 +313,7 @@ const AdminGames = () => {
                 type="text"
                 value={formData.platform}
                 onChange={(e) => setFormData({ ...formData, platform: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
@@ -321,7 +323,7 @@ const AdminGames = () => {
                 step="0.1"
                 value={formData.rating}
                 onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               />
             </div>
           </div>
@@ -334,7 +336,7 @@ const AdminGames = () => {
                 required
                 value={formData.thumbnail}
                 onChange={(e) => setFormData({ ...formData, thumbnail: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
@@ -344,7 +346,7 @@ const AdminGames = () => {
                 required
                 value={formData.banner}
                 onChange={(e) => setFormData({ ...formData, banner: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               />
             </div>
           </div>
@@ -355,7 +357,7 @@ const AdminGames = () => {
               <select
                 value={formData.isEmbedded ? 'embedded' : 'external'}
                 onChange={(e) => setFormData({ ...formData, isEmbedded: e.target.value === 'embedded' })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               >
                 <option value="embedded">Browser Playable (Embedded Engine)</option>
                 <option value="external">External Official Launcher</option>
@@ -369,7 +371,7 @@ const AdminGames = () => {
                 <select
                   value={formData.gameType}
                   onChange={(e) => setFormData({ ...formData, gameType: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                  className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
                 >
                   <option value="playable_2048">Cyber 2048 (Glass Slide Engine)</option>
                   <option value="playable_space_shooter">AeroStrike Space Defender (Canvas Combat)</option>
@@ -380,7 +382,7 @@ const AdminGames = () => {
                   placeholder="https://official-game-site.com"
                   value={formData.launchUrl}
                   onChange={(e) => setFormData({ ...formData, launchUrl: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                  className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
                 />
               )}
             </div>
@@ -392,7 +394,7 @@ const AdminGames = () => {
               rows={3}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
@@ -402,7 +404,7 @@ const AdminGames = () => {
                 type="checkbox"
                 checked={formData.isPublished}
                 onChange={(e) => setFormData({ ...formData, isPublished: e.target.checked })}
-                className="rounded border-[#6D8F63] bg-black text-[#39FF88]"
+                className="rounded border-white/20 bg-black text-[#39FF88]"
               />
               <span>Published Immediately</span>
             </label>

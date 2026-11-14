@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Film, Plus, Edit, Trash2, Search, Eye, EyeOff, Star, CheckCircle, Download } from 'lucide-react';
+import { Film, Plus, Edit, Trash2, Search, Eye, EyeOff, Star, CheckCircle, Download, ExternalLink } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
@@ -13,17 +13,11 @@ const AdminMovies = () => {
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
 
-  useEffect(() => {
-    if (searchParams.get('create') === 'true') {
-      handleOpenAdd();
-      searchParams.delete('create');
-      setSearchParams(searchParams, { replace: true });
-    }
-  }, [searchParams]);
-
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingMovie, setEditingMovie] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -42,36 +36,6 @@ const AdminMovies = () => {
     isPublished: true,
     featured: false
   });
-  const [actionLoading, setActionLoading] = useState(false);
-
-  useEffect(() => {
-    fetchMovies();
-  }, [genreFilter]);
-
-  const fetchMovies = async () => {
-    try {
-      setLoading(true);
-      const params = new URLSearchParams();
-      if (genreFilter !== 'All') params.append('genre', genreFilter);
-      if (search) params.append('search', search);
-      params.append('limit', '50');
-
-      const res = await API.get(`/movies?${params.toString()}`);
-      if (res.data.success) {
-        setMovies(res.data.data);
-        setTotal(res.data.total);
-      }
-    } catch (err) {
-      console.error('[Admin Movies Error]', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSearchSubmit = (e) => {
-    e.preventDefault();
-    fetchMovies();
-  };
 
   const handleOpenAdd = () => {
     setEditingMovie(null);
@@ -106,6 +70,53 @@ const AdminMovies = () => {
       cast: Array.isArray(movie.cast) ? movie.cast.join(', ') : movie.cast
     });
     setIsModalOpen(true);
+  };
+
+  useEffect(() => {
+    fetchMovies();
+  }, [genreFilter]);
+
+  // Handle URL creation trigger (?create=true or ?edit=ID)
+  useEffect(() => {
+    if (searchParams.get('create') === 'true') {
+      handleOpenAdd();
+      searchParams.delete('create');
+      setSearchParams(searchParams, { replace: true });
+    }
+    const editId = searchParams.get('edit');
+    if (editId && movies.length > 0) {
+      const target = movies.find(m => m._id === editId);
+      if (target) {
+        handleOpenEdit(target);
+        searchParams.delete('edit');
+        setSearchParams(searchParams, { replace: true });
+      }
+    }
+  }, [searchParams, movies]);
+
+  const fetchMovies = async () => {
+    try {
+      setLoading(true);
+      const params = new URLSearchParams();
+      if (genreFilter !== 'All') params.append('genre', genreFilter);
+      if (search) params.append('search', search);
+      params.append('limit', '50');
+
+      const res = await API.get(`/movies?${params.toString()}`);
+      if (res.data.success) {
+        setMovies(res.data.data);
+        setTotal(res.data.total);
+      }
+    } catch (err) {
+      console.error('[Admin Movies Error]', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    fetchMovies();
   };
 
   const handleTogglePublish = async (movie) => {
@@ -160,19 +171,24 @@ const AdminMovies = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-4 border-b border-[#6D8F63]/25">
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Film className="w-5 h-5 text-[#39FF88]" />
+          <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-[#6366F1]/15 text-[#6366F1] border border-[#6366F1]/30">
+              <Film className="w-5 h-5" />
+            </div>
             <span>Movies Management ({total})</span>
           </h2>
-          <p className="text-xs text-[#6D8F63]">CRUD operations, stream sources, posters, metadata, and publishing controls</p>
+          <p className="text-xs text-white/50 mt-1">
+            CRUD operations, stream sources, posters, metadata, and publishing controls
+          </p>
         </div>
 
         <div className="flex items-center gap-3">
           <button
             onClick={handleOpenAdd}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#39FF88] text-black text-xs font-bold shadow-glow-emerald hover:bg-[#52ff97] transition-all"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#6366F1] text-white text-xs font-bold shadow-[0_0_20px_rgba(99,102,241,0.3)] hover:bg-[#5255e2] transition-all active:scale-95"
           >
             <Plus className="w-4 h-4" />
             <span>Add Movie</span>
@@ -180,23 +196,23 @@ const AdminMovies = () => {
         </div>
       </div>
 
-      {/* Filter & Search Bar */}
+      {/* Filter & Search Toolbar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <form onSubmit={handleSearchSubmit} className="relative sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+        <form onSubmit={handleSearchSubmit} className="relative sm:w-80">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
           <input
             type="text"
-            placeholder="Search movie title or director..."
+            placeholder="Search movie title, director..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-black border border-[#6D8F63]/30 text-xs text-white placeholder-white/30 focus:outline-none focus:ring-1 focus:ring-[#39FF88]"
+            className="w-full pl-10 pr-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
           />
         </form>
 
         <select
           value={genreFilter}
           onChange={(e) => setGenreFilter(e.target.value)}
-          className="px-3 py-1.5 rounded-xl bg-black border border-[#6D8F63]/30 text-xs text-white focus:outline-none"
+          className="px-3.5 py-2 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1]"
         >
           <option value="All">All Genres</option>
           <option value="Action">Action</option>
@@ -209,290 +225,309 @@ const AdminMovies = () => {
       </div>
 
       {/* Movies Table */}
-      <div className="rounded-2xl border border-[#6D8F63]/30 overflow-hidden bg-black shadow-xl">
+      <div className="rounded-2xl border border-white/10 overflow-hidden bg-[#0A0D14]/90 backdrop-blur-xl shadow-2xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#6D8F63]/10 border-b border-[#6D8F63]/20 text-[#39FF88] uppercase tracking-wider font-mono">
+            <thead className="bg-white/[0.03] border-b border-white/10 text-white/50 uppercase tracking-wider font-mono text-[11px]">
               <tr>
-                <th className="py-3 px-4">Poster & Title</th>
-                <th className="py-3 px-4">Genres</th>
-                <th className="py-3 px-4">Year / Duration</th>
-                <th className="py-3 px-4">Rating & Views</th>
-                <th className="py-3 px-4">Publish State</th>
-                <th className="py-3 px-4 text-right">Actions</th>
+                <th className="py-3.5 px-4">Poster & Title</th>
+                <th className="py-3.5 px-4">Genres</th>
+                <th className="py-3.5 px-4">Year / Duration</th>
+                <th className="py-3.5 px-4">Rating & Views</th>
+                <th className="py-3.5 px-4">Publish State</th>
+                <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {movies.map((m) => (
-                <tr key={m._id} className="hover:bg-white/5 transition-colors">
-                  <td className="py-3 px-4 flex items-center gap-3">
-                    <img
-                      src={m.posterUrl}
-                      alt={m.title}
-                      className="w-10 h-14 object-cover rounded-lg bg-white/5 flex-shrink-0"
-                    />
-                    <div>
-                      <p className="font-bold text-white max-w-[220px] truncate">{m.title}</p>
-                      <p className="text-[11px] text-white/50">{m.director}</p>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 text-white/70">
-                    {m.genres?.slice(0, 2).join(', ')}
-                  </td>
-                  <td className="py-3 px-4 text-white/50 font-mono">
-                    {m.releaseYear} • {m.duration}
-                  </td>
-                  <td className="py-3 px-4 font-mono">
-                    <span className="font-bold text-amber-400">{m.rating} ★</span>
-                    <span className="text-white/40 block text-[10px]">{m.views?.toLocaleString()} views</span>
-                  </td>
-                  <td className="py-3 px-4">
-                    <button
-                      onClick={() => handleTogglePublish(m)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold font-mono ${
-                        m.isPublished
-                          ? 'bg-[#39FF88]/20 text-[#39FF88] border border-[#39FF88]/40'
-                          : 'bg-red-500/20 text-red-400 border border-red-500/30'
-                      }`}
-                    >
-                      {m.isPublished ? 'PUBLISHED' : 'DRAFT'}
-                    </button>
-                  </td>
-                  <td className="py-3 px-4 text-right space-x-2">
-                    {m.trailerUrl && (
-                      <a
-                        href={m.trailerUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 inline-flex items-center justify-center align-middle"
-                        title="Watch Trailer on YouTube/Source"
+              {movies.length > 0 ? (
+                movies.map((m) => (
+                  <tr key={m._id} className="hover:bg-white/[0.03] transition-colors">
+                    <td className="py-3.5 px-4 flex items-center gap-3">
+                      <img
+                        src={m.posterUrl}
+                        alt={m.title}
+                        className="w-10 h-14 object-cover rounded-xl bg-white/5 flex-shrink-0 border border-white/10 shadow"
+                      />
+                      <div>
+                        <p className="font-bold text-white max-w-[220px] truncate">{m.title}</p>
+                        <p className="text-[11px] text-white/50">{m.director}</p>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4 text-white/70">
+                      {m.genres?.slice(0, 2).join(', ')}
+                    </td>
+                    <td className="py-3.5 px-4 text-white/50 font-mono">
+                      {m.releaseYear} • {m.duration}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono">
+                      <span className="font-bold text-amber-400">{m.rating} ★</span>
+                      <span className="text-white/40 block text-[10px]">{m.views?.toLocaleString()} views</span>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <button
+                        onClick={() => handleTogglePublish(m)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold font-mono transition-all ${
+                          m.isPublished
+                            ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                            : 'bg-red-500/15 text-red-400 border border-red-500/30'
+                        }`}
                       >
-                        <Film className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                    {m.downloadUrl && (
-                      <a
-                        href={m.downloadUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 inline-flex items-center justify-center align-middle"
-                        title="Download Source Video"
+                        {m.isPublished ? 'PUBLISHED' : 'DRAFT'}
+                      </button>
+                    </td>
+                    <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
+                      {m.trailerUrl && (
+                        <a
+                          href={m.trailerUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 inline-flex items-center justify-center align-middle transition-colors"
+                          title="Watch Trailer"
+                        >
+                          <Film className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                      {m.downloadUrl && (
+                        <a
+                          href={m.downloadUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="p-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 inline-flex items-center justify-center align-middle transition-colors"
+                          title="Download Source Video"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                      <button
+                        onClick={() => handleOpenEdit(m)}
+                        className="p-1.5 rounded-lg bg-white/5 hover:bg-[#6366F1]/20 text-white/70 hover:text-[#6366F1] transition-colors"
+                        title="Edit Movie"
                       >
-                        <Download className="w-3.5 h-3.5" />
-                      </a>
-                    )}
-                    <button
-                      onClick={() => handleOpenEdit(m)}
-                      className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white"
-                      title="Edit"
-                    >
-                      <Edit className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(m._id)}
-                      className="p-1.5 rounded-lg bg-red-500/20 text-red-400 hover:bg-red-500/30"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                        <Edit className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => handleDelete(m._id)}
+                        className="p-1.5 rounded-lg bg-red-500/15 text-red-400 hover:bg-red-500/25 transition-colors"
+                        title="Delete Movie"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-white/40 font-mono">
+                    {loading ? 'Loading catalog...' : 'No movies found.'}
                   </td>
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>
       </div>
 
-      {/* Add / Edit Movie Modal */}
+      {/* Add / Edit Movie Modal (Clean Portaled Architecture) */}
       <GlassModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingMovie ? `Edit Movie: ${editingMovie.title}` : 'Add New Movie'}
+        maxWidth="max-w-2xl"
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-white/70 mb-1">Movie Title</label>
+            <label className="block text-xs font-semibold text-white/80 mb-1">Movie Title</label>
             <input
               type="text"
               required
+              placeholder="e.g. Inception"
               value={formData.title}
               onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-white/70 mb-1">Director</label>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Director</label>
               <input
                 type="text"
+                placeholder="Christopher Nolan"
                 value={formData.director}
                 onChange={(e) => setFormData({ ...formData, director: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-white/70 mb-1">Cast (comma separated)</label>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Cast (comma separated)</label>
               <input
                 type="text"
+                placeholder="Leonardo DiCaprio, Joseph Gordon-Levitt"
                 value={formData.cast}
                 onChange={(e) => setFormData({ ...formData, cast: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-white/70 mb-1">Release Year</label>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Release Year</label>
               <input
                 type="number"
                 value={formData.releaseYear}
                 onChange={(e) => setFormData({ ...formData, releaseYear: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-white/70 mb-1">Duration</label>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Duration</label>
               <input
                 type="text"
+                placeholder="148 min"
                 value={formData.duration}
                 onChange={(e) => setFormData({ ...formData, duration: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-white/70 mb-1">Rating (1-10)</label>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Rating (1-10)</label>
               <input
                 type="number"
                 step="0.1"
+                min="0"
+                max="10"
                 value={formData.rating}
                 onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white/70 mb-1">Genres (comma separated)</label>
+            <label className="block text-xs font-semibold text-white/80 mb-1">Genres (comma separated)</label>
             <input
               type="text"
+              placeholder="Action, Sci-Fi, Thriller"
               value={formData.genres}
               onChange={(e) => setFormData({ ...formData, genres: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-white/70 mb-1">Poster Artwork URL</label>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Poster Artwork URL</label>
               <input
                 type="url"
                 required
                 value={formData.posterUrl}
                 onChange={(e) => setFormData({ ...formData, posterUrl: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-white/70 mb-1">Backdrop Image URL (1920x1080)</label>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Backdrop Image URL (1920x1080)</label>
               <input
                 type="url"
                 required
                 value={formData.backdropUrl}
                 onChange={(e) => setFormData({ ...formData, backdropUrl: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white/70 mb-1 flex items-center justify-between">
+            <label className="block text-xs font-semibold text-white/80 mb-1 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Film className="w-3.5 h-3.5 text-[#39FF88]" />
+                <Film className="w-3.5 h-3.5 text-[#6366F1]" />
                 <span>Official Trailer Video Link (YouTube / MP4)</span>
               </span>
-              <span className="text-[10px] text-white/40 font-mono">YouTube URL or direct video stream</span>
+              <span className="text-[10px] text-white/40 font-mono">YouTube URL or direct MP4</span>
             </label>
             <input
               type="url"
               placeholder="https://www.youtube.com/watch?v=..."
               value={formData.trailerUrl || ''}
               onChange={(e) => setFormData({ ...formData, trailerUrl: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none focus:border-[#39FF88]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white/70 mb-1">Authorized Stream Video URL</label>
+            <label className="block text-xs font-semibold text-white/80 mb-1">Authorized Stream Video URL</label>
             <input
               type="url"
               value={formData.videoUrl}
               onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white/70 mb-1 flex items-center justify-between">
+            <label className="block text-xs font-semibold text-white/80 mb-1 flex items-center justify-between">
               <span className="flex items-center gap-1.5">
-                <Download className="w-3.5 h-3.5 text-[#39FF88]" />
-                <span>Download Video Link</span>
+                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Download Video Link (Optional)</span>
               </span>
-              <span className="text-[10px] text-white/40 font-mono">Direct download URL</span>
             </label>
             <input
               type="url"
               placeholder="https://example.com/movie-download.mp4"
               value={formData.downloadUrl || ''}
               onChange={(e) => setFormData({ ...formData, downloadUrl: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none focus:border-[#39FF88]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-white/70 mb-1">Description</label>
+            <label className="block text-xs font-semibold text-white/80 mb-1">Synopsis / Description</label>
             <textarea
               rows={3}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl bg-black border border-[#6D8F63]/40 text-xs text-white focus:outline-none"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
           <div className="flex items-center gap-6 pt-1">
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-white">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-white select-none">
               <input
                 type="checkbox"
                 checked={formData.isPublished}
                 onChange={(e) => setFormData({ ...formData, isPublished: e.target.checked })}
-                className="rounded border-[#6D8F63] bg-black text-[#39FF88]"
+                className="rounded border-white/20 bg-black text-[#6366F1] focus:ring-0"
               />
               <span>Published Immediately</span>
             </label>
 
-            <label className="flex items-center gap-2 cursor-pointer text-xs text-white">
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-white select-none">
               <input
                 type="checkbox"
                 checked={formData.featured}
                 onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
-                className="rounded border-[#6D8F63] bg-black text-[#39FF88]"
+                className="rounded border-white/20 bg-black text-[#6366F1] focus:ring-0"
               />
               <span>Featured Spotlight</span>
             </label>
           </div>
 
-          <div className="flex justify-end gap-3 pt-3">
+          <div className="flex justify-end gap-3 pt-3 border-t border-white/10">
             <button
               type="button"
               onClick={() => setIsModalOpen(false)}
-              className="px-4 py-2 rounded-xl bg-white/10 text-xs font-semibold text-white"
+              className="px-4 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-xs font-semibold text-white/80 hover:text-white transition-all"
             >
               Cancel
             </button>
-            <GlassButton type="submit" loading={actionLoading} size="sm">
-              Save Movie
-            </GlassButton>
+            <button
+              type="submit"
+              disabled={actionLoading}
+              className="px-5 py-2.5 rounded-xl bg-[#6366F1] hover:bg-[#5255e2] text-white text-xs font-bold shadow-[0_0_20px_rgba(99,102,241,0.3)] transition-all flex items-center gap-1.5"
+            >
+              <span>{actionLoading ? 'Saving...' : 'Save Movie'}</span>
+            </button>
           </div>
         </form>
       </GlassModal>
