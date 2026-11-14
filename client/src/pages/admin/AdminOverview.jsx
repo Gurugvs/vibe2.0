@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users,
   Film,
@@ -21,24 +22,40 @@ import {
   Cpu,
   Star,
   Eye,
-  Play
+  Play,
+  Globe,
+  Power,
+  UserCheck,
+  UserX,
+  AlertTriangle,
+  Sliders,
+  Edit
 } from 'lucide-react';
 import API from '../../services/api';
-import PageLoader from '../../components/common/PageLoader';
 
 const AdminOverview = () => {
   const [dashboardData, setDashboardData] = useState(null);
+  const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [updatingSetting, setUpdatingSetting] = useState(false);
+  const navigate = useNavigate();
 
   const fetchOverview = async (isManual = false) => {
     try {
       if (isManual) setRefreshing(true);
       else setLoading(true);
 
-      const res = await API.get('/admin/dashboard');
-      if (res.data.success) {
-        setDashboardData(res.data.data);
+      const [dashRes, settingsRes] = await Promise.all([
+        API.get('/admin/dashboard'),
+        API.get('/admin/settings').catch(() => ({ data: { data: {} } }))
+      ]);
+
+      if (dashRes.data?.success) {
+        setDashboardData(dashRes.data.data);
+      }
+      if (settingsRes.data?.success) {
+        setSettings(settingsRes.data.data);
       }
     } catch (err) {
       console.error('[Admin Dashboard Error]', err);
@@ -51,6 +68,37 @@ const AdminOverview = () => {
   useEffect(() => {
     fetchOverview();
   }, []);
+
+  // Quick live site controls
+  const handleToggleMaintenance = async () => {
+    if (updatingSetting) return;
+    try {
+      setUpdatingSetting(true);
+      const nextVal = !settings?.maintenanceMode;
+      setSettings((prev) => ({ ...prev, maintenanceMode: nextVal }));
+      await API.put('/admin/settings', { maintenanceMode: nextVal });
+    } catch (err) {
+      console.error('[Maintenance Mode Toggle Failed]', err);
+      fetchOverview();
+    } finally {
+      setUpdatingSetting(false);
+    }
+  };
+
+  const handleToggleRegistration = async () => {
+    if (updatingSetting) return;
+    try {
+      setUpdatingSetting(true);
+      const nextVal = !settings?.allowRegistration;
+      setSettings((prev) => ({ ...prev, allowRegistration: nextVal }));
+      await API.put('/admin/settings', { allowRegistration: nextVal });
+    } catch (err) {
+      console.error('[Registration Toggle Failed]', err);
+      fetchOverview();
+    } finally {
+      setUpdatingSetting(false);
+    }
+  };
 
   // Format seconds into human readable duration
   const formatUptime = (totalSeconds) => {
@@ -76,6 +124,7 @@ const AdminOverview = () => {
   if (loading) {
     return (
       <div className="space-y-6 animate-pulse">
+        <div className="h-32 rounded-2xl bg-white/[0.04] border border-white/[0.06]" />
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {Array(5).fill(0).map((_, i) => (
             <div key={i} className="h-32 rounded-2xl bg-white/[0.04] border border-white/[0.06]" />
@@ -111,46 +160,109 @@ const AdminOverview = () => {
 
   return (
     <div className="space-y-7">
-      {/* 0. WELCOME / MISSION CONTROL HEADER */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-emerald-500/10 via-[#0A0D14] to-indigo-500/10 border border-white/[0.08] relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+      {/* 0. PLATFORM MISSION CONTROL HERO & LIVE SITE QUICK CONTROL SWITCHES */}
+      <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-500/15 via-[#090C13] to-indigo-500/15 border border-emerald-500/25 relative overflow-hidden shadow-2xl">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-20 -left-20 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="space-y-1 relative z-10">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
-            <span className="text-[11px] font-bold tracking-widest text-emerald-400 uppercase font-mono">
-              All Systems Operational
-            </span>
+        <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          {/* Status & Title */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400" />
+              </span>
+              <span className="text-[11px] font-bold tracking-widest text-emerald-400 uppercase font-mono">
+                {settings?.maintenanceMode ? 'Maintenance Mode Active' : 'All Systems Operational'}
+              </span>
+            </div>
+
+            <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              Platform Mission Control
+            </h1>
+
+            <p className="text-xs sm:text-sm text-white/60 max-w-xl">
+              Real-time telemetry, direct live site controls, catalog management, and audit stream across VIBE.
+            </p>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-            Platform Mission Control
-          </h1>
-          <p className="text-xs text-white/50">
-            Real-time telemetry, content inventory, security logs, and user activity across VIBE.
-          </p>
-        </div>
 
-        <div className="flex items-center gap-3 relative z-10">
-          <button
-            onClick={() => fetchOverview(true)}
-            disabled={refreshing}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-xs font-semibold text-white/80 hover:text-white border border-white/[0.08] transition-all"
-            title="Refresh Dashboard Data"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-400' : ''}`} />
-            <span>{refreshing ? 'Refreshing...' : 'Sync Telemetry'}</span>
-          </button>
+          {/* Direct Live Site Controls & Switches Toolbar */}
+          <div className="flex flex-wrap items-center gap-3 bg-black/40 p-3 rounded-2xl border border-white/10 backdrop-blur-xl">
+            {/* Maintenance Mode Instant Toggle */}
+            <button
+              onClick={handleToggleMaintenance}
+              disabled={updatingSetting}
+              className={`
+                flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all
+                ${
+                  settings?.maintenanceMode
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-[0_0_15px_rgba(245,158,11,0.2)]'
+                    : 'bg-white/[0.04] text-white/70 hover:text-white border-white/[0.08]'
+                }
+              `}
+              title="Toggle Live Site Maintenance Mode"
+            >
+              <Power className={`w-3.5 h-3.5 ${settings?.maintenanceMode ? 'text-amber-400 animate-pulse' : 'text-emerald-400'}`} />
+              <div className="text-left">
+                <span className="block text-[10px] text-white/40 font-mono leading-none">MAINTENANCE</span>
+                <span className="text-xs font-bold leading-tight">
+                  {settings?.maintenanceMode ? 'GATE ON' : 'LIVE (OFF)'}
+                </span>
+              </div>
+            </button>
 
-          <Link
-            to="/admin/settings"
-            className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold border border-emerald-500/30 transition-all shadow-[0_0_15px_rgba(57,255,136,0.1)]"
-          >
-            Settings
-          </Link>
+            {/* Allow Registration Toggle */}
+            <button
+              onClick={handleToggleRegistration}
+              disabled={updatingSetting}
+              className={`
+                flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all
+                ${
+                  settings?.allowRegistration !== false
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                }
+              `}
+              title="Toggle New User Registrations"
+            >
+              {settings?.allowRegistration !== false ? (
+                <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
+              ) : (
+                <UserX className="w-3.5 h-3.5 text-rose-400" />
+              )}
+              <div className="text-left">
+                <span className="block text-[10px] text-white/40 font-mono leading-none">REGISTRATION</span>
+                <span className="text-xs font-bold leading-tight">
+                  {settings?.allowRegistration !== false ? 'OPEN' : 'LOCKED'}
+                </span>
+              </div>
+            </button>
+
+            {/* Sync Telemetry */}
+            <button
+              onClick={() => fetchOverview(true)}
+              disabled={refreshing}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-xs font-semibold text-white/80 hover:text-white border border-white/[0.08] transition-all"
+              title="Refresh Dashboard Data"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin text-emerald-400' : ''}`} />
+              <span>{refreshing ? 'Syncing...' : 'Sync'}</span>
+            </button>
+
+            {/* Preview Public Site */}
+            <Link
+              to="/"
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-xs font-bold border border-emerald-500/40 transition-all shadow-[0_0_15px_rgba(57,255,136,0.15)] group"
+            >
+              <Globe className="w-3.5 h-3.5 text-emerald-400 group-hover:rotate-45 transition-transform" />
+              <span>View Site</span>
+            </Link>
+          </div>
         </div>
       </div>
 
-      {/* 1. TOP METRICS CARDS (Multi-tone Color System) */}
+      {/* 1. TOP METRICS CARDS WITH DIRECT 1-CLICK ACTION BUTTONS */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4">
         {[
           {
@@ -160,6 +272,8 @@ const AdminOverview = () => {
             color: '#39FF88',
             link: '/admin/users',
             tag: 'Members',
+            actionText: 'Manage Users',
+            actionLink: '/admin/users',
             bgGlow: 'rgba(57, 255, 136, 0.08)'
           },
           {
@@ -169,6 +283,8 @@ const AdminOverview = () => {
             color: '#6366F1',
             link: '/admin/movies',
             tag: 'Cinematic',
+            actionText: '+ Add Movie',
+            actionLink: '/admin/movies?create=true',
             bgGlow: 'rgba(99, 102, 241, 0.08)'
           },
           {
@@ -178,6 +294,8 @@ const AdminOverview = () => {
             color: '#F43F5E',
             link: '/admin/anime',
             tag: 'Series & Eps',
+            actionText: '+ Add Anime',
+            actionLink: '/admin/anime?create=true',
             bgGlow: 'rgba(244, 63, 94, 0.08)'
           },
           {
@@ -187,6 +305,8 @@ const AdminOverview = () => {
             color: '#A855F7',
             link: '/admin/music',
             tag: 'Audio Tracks',
+            actionText: '+ Add Song',
+            actionLink: '/admin/music?create=true',
             bgGlow: 'rgba(168, 85, 247, 0.08)'
           },
           {
@@ -196,55 +316,78 @@ const AdminOverview = () => {
             color: '#22D3EE',
             link: '/admin/games',
             tag: 'Playable',
+            actionText: '+ Add Game',
+            actionLink: '/admin/games?create=true',
             bgGlow: 'rgba(34, 211, 238, 0.08)'
           }
         ].map((stat, i) => {
           const Icon = stat.icon;
           return (
-            <Link
+            <div
               key={i}
-              to={stat.link}
-              className="group p-5 rounded-2xl bg-[#0A0D14] border border-white/[0.08] hover:border-white/[0.2] transition-all duration-300 relative overflow-hidden shadow-lg hover:-translate-y-1 hover:shadow-2xl"
+              className="group p-5 rounded-2xl bg-[#090C13] border border-white/[0.08] hover:border-white/[0.2] transition-all duration-300 relative overflow-hidden shadow-lg hover:-translate-y-1 hover:shadow-2xl flex flex-col justify-between"
               style={{
                 boxShadow: `0 10px 30px -10px rgba(0,0,0,0.8), 0 0 20px -5px ${stat.bgGlow}`
               }}
             >
+              {/* Background Glow */}
               <div
                 className="absolute top-0 right-0 w-24 h-24 rounded-full blur-2xl opacity-40 pointer-events-none transition-opacity duration-300 group-hover:opacity-70"
                 style={{ backgroundColor: stat.color }}
               />
 
-              <div className="flex items-center justify-between mb-3 relative z-10">
-                <span className="text-[11px] font-semibold text-white/50 uppercase tracking-wider font-mono">
-                  {stat.label}
-                </span>
-                <div
-                  className="p-2 rounded-xl transition-all duration-300 group-hover:scale-110"
-                  style={{
-                    backgroundColor: `${stat.color}18`,
-                    color: stat.color,
-                    border: `1px solid ${stat.color}35`
-                  }}
-                >
-                  <Icon className="w-4 h-4" />
+              <div>
+                {/* Header Row */}
+                <div className="flex items-center justify-between mb-3 relative z-10">
+                  <span className="text-[11px] font-semibold text-white/50 uppercase tracking-wider font-mono">
+                    {stat.label}
+                  </span>
+                  <div
+                    className="p-2 rounded-xl transition-all duration-300 group-hover:scale-110"
+                    style={{
+                      backgroundColor: `${stat.color}18`,
+                      color: stat.color,
+                      border: `1px solid ${stat.color}35`
+                    }}
+                  >
+                    <Icon className="w-4 h-4" />
+                  </div>
+                </div>
+
+                {/* Stat Number */}
+                <div className="relative z-10 flex items-baseline justify-between mb-3">
+                  <Link
+                    to={stat.link}
+                    className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight hover:opacity-80 transition-opacity"
+                  >
+                    {stat.value}
+                  </Link>
+                  <span
+                    className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider font-mono"
+                    style={{
+                      backgroundColor: `${stat.color}15`,
+                      color: stat.color
+                    }}
+                  >
+                    {stat.tag}
+                  </span>
                 </div>
               </div>
 
-              <div className="relative z-10 flex items-baseline justify-between">
-                <p className="text-2xl sm:text-3xl font-black text-white font-mono tracking-tight">
-                  {stat.value}
-                </p>
-                <span
-                  className="text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider"
-                  style={{
-                    backgroundColor: `${stat.color}15`,
-                    color: stat.color
-                  }}
-                >
-                  {stat.tag}
-                </span>
-              </div>
-            </Link>
+              {/* Direct Quick Action Button */}
+              <Link
+                to={stat.actionLink}
+                className="relative z-10 mt-2 w-full py-1.5 px-3 rounded-xl text-center text-xs font-bold transition-all border flex items-center justify-center gap-1.5"
+                style={{
+                  backgroundColor: `${stat.color}15`,
+                  color: stat.color,
+                  borderColor: `${stat.color}35`
+                }}
+              >
+                <span>{stat.actionText}</span>
+                <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+              </Link>
+            </div>
           );
         })}
       </div>
@@ -252,7 +395,7 @@ const AdminOverview = () => {
       {/* 2. REAL-TIME SERVER TELEMETRY & CATALOG DISTRIBUTION */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Telemetry HUD (2 cols) */}
-        <div className="lg:col-span-2 p-5 rounded-2xl bg-[#0A0D14] border border-white/[0.08] space-y-4">
+        <div className="lg:col-span-2 p-5 rounded-2xl bg-[#090C13] border border-white/[0.08] space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
             <div className="flex items-center gap-2">
               <Server className="w-4 h-4 text-emerald-400" />
@@ -308,7 +451,7 @@ const AdminOverview = () => {
         </div>
 
         {/* Content Catalog Breakdown Bar (1 col) */}
-        <div className="p-5 rounded-2xl bg-[#0A0D14] border border-white/[0.08] flex flex-col justify-between space-y-3">
+        <div className="p-5 rounded-2xl bg-[#090C13] border border-white/[0.08] flex flex-col justify-between space-y-3">
           <div>
             <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
               <h3 className="text-xs font-bold text-white uppercase tracking-wider font-mono">
@@ -319,42 +462,42 @@ const AdminOverview = () => {
               </span>
             </div>
 
-            {/* Segmented Bar */}
-            <div className="w-full h-2.5 bg-white/[0.05] rounded-full overflow-hidden flex my-4 border border-white/[0.05]">
-              <div style={{ width: `${moviesPct}%` }} className="h-full bg-[#6366F1]" title={`Movies: ${moviesPct}%`} />
-              <div style={{ width: `${animePct}%` }} className="h-full bg-[#F43F5E]" title={`Anime: ${animePct}%`} />
-              <div style={{ width: `${musicPct}%` }} className="h-full bg-[#A855F7]" title={`Music: ${musicPct}%`} />
-              <div style={{ width: `${gamesPct}%` }} className="h-full bg-[#22D3EE]" title={`Games: ${gamesPct}%`} />
+            {/* Segmented Ratio Bar */}
+            <div className="w-full h-3 bg-white/[0.05] rounded-full overflow-hidden flex my-4 border border-white/[0.05]">
+              <div style={{ width: `${moviesPct}%` }} className="h-full bg-[#6366F1] transition-all" title={`Movies: ${moviesPct}%`} />
+              <div style={{ width: `${animePct}%` }} className="h-full bg-[#F43F5E] transition-all" title={`Anime: ${animePct}%`} />
+              <div style={{ width: `${musicPct}%` }} className="h-full bg-[#A855F7] transition-all" title={`Music: ${musicPct}%`} />
+              <div style={{ width: `${gamesPct}%` }} className="h-full bg-[#22D3EE] transition-all" title={`Games: ${gamesPct}%`} />
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-[11px] font-mono">
-            <div className="flex items-center gap-2">
+            <Link to="/admin/movies" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
               <span className="w-2.5 h-2.5 rounded-full bg-[#6366F1]" />
               <span className="text-white/60">Movies:</span>
               <span className="font-bold text-white ml-auto">{stats.totalMovies || 0}</span>
-            </div>
-            <div className="flex items-center gap-2">
+            </Link>
+            <Link to="/admin/anime" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
               <span className="w-2.5 h-2.5 rounded-full bg-[#F43F5E]" />
               <span className="text-white/60">Anime:</span>
               <span className="font-bold text-white ml-auto">{stats.totalAnime || 0}</span>
-            </div>
-            <div className="flex items-center gap-2">
+            </Link>
+            <Link to="/admin/music" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
               <span className="w-2.5 h-2.5 rounded-full bg-[#A855F7]" />
               <span className="text-white/60">Music:</span>
               <span className="font-bold text-white ml-auto">{stats.totalMusic || 0}</span>
-            </div>
-            <div className="flex items-center gap-2">
+            </Link>
+            <Link to="/admin/games" className="flex items-center gap-2 hover:opacity-80 transition-opacity">
               <span className="w-2.5 h-2.5 rounded-full bg-[#22D3EE]" />
               <span className="text-white/60">Games:</span>
               <span className="font-bold text-white ml-auto">{stats.totalGames || 0}</span>
-            </div>
+            </Link>
           </div>
         </div>
       </div>
 
       {/* 3. QUICK ACTION COMMAND CENTER */}
-      <div className="p-4 rounded-2xl bg-[#0A0D14] border border-white/[0.08]">
+      <div className="p-4 rounded-2xl bg-[#090C13] border border-white/[0.08]">
         <div className="flex items-center justify-between mb-3 px-1">
           <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider font-mono">
             Quick Operations
@@ -364,50 +507,50 @@ const AdminOverview = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
           <Link
-            to="/admin/movies"
-            className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.03] hover:bg-[#6366F1]/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-[#6366F1]/40 text-xs font-semibold transition-all group"
+            to="/admin/movies?create=true"
+            className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.03] hover:bg-[#6366F1]/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-[#6366F1]/40 text-xs font-semibold transition-all group shadow-sm"
           >
-            <Plus className="w-3.5 h-3.5 text-[#6366F1] group-hover:scale-125 transition-transform" />
+            <Plus className="w-4 h-4 text-[#6366F1] group-hover:scale-125 transition-transform" />
             <span className="truncate">Add Movie</span>
           </Link>
 
           <Link
-            to="/admin/anime"
-            className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.03] hover:bg-[#F43F5E]/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-[#F43F5E]/40 text-xs font-semibold transition-all group"
+            to="/admin/anime?create=true"
+            className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.03] hover:bg-[#F43F5E]/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-[#F43F5E]/40 text-xs font-semibold transition-all group shadow-sm"
           >
-            <Plus className="w-3.5 h-3.5 text-[#F43F5E] group-hover:scale-125 transition-transform" />
+            <Plus className="w-4 h-4 text-[#F43F5E] group-hover:scale-125 transition-transform" />
             <span className="truncate">Add Anime</span>
           </Link>
 
           <Link
-            to="/admin/music"
-            className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.03] hover:bg-[#A855F7]/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-[#A855F7]/40 text-xs font-semibold transition-all group"
+            to="/admin/music?create=true"
+            className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.03] hover:bg-[#A855F7]/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-[#A855F7]/40 text-xs font-semibold transition-all group shadow-sm"
           >
-            <Plus className="w-3.5 h-3.5 text-[#A855F7] group-hover:scale-125 transition-transform" />
+            <Plus className="w-4 h-4 text-[#A855F7] group-hover:scale-125 transition-transform" />
             <span className="truncate">Add Music</span>
           </Link>
 
           <Link
-            to="/admin/games"
-            className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.03] hover:bg-[#22D3EE]/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-[#22D3EE]/40 text-xs font-semibold transition-all group"
+            to="/admin/games?create=true"
+            className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.03] hover:bg-[#22D3EE]/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-[#22D3EE]/40 text-xs font-semibold transition-all group shadow-sm"
           >
-            <Plus className="w-3.5 h-3.5 text-[#22D3EE] group-hover:scale-125 transition-transform" />
+            <Plus className="w-4 h-4 text-[#22D3EE] group-hover:scale-125 transition-transform" />
             <span className="truncate">Add Game</span>
           </Link>
 
           <Link
             to="/admin/users"
-            className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.03] hover:bg-emerald-500/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-emerald-500/40 text-xs font-semibold transition-all group"
+            className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.03] hover:bg-emerald-500/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-emerald-500/40 text-xs font-semibold transition-all group shadow-sm"
           >
-            <Users className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-125 transition-transform" />
+            <Users className="w-4 h-4 text-emerald-400 group-hover:scale-125 transition-transform" />
             <span className="truncate">Manage Users</span>
           </Link>
 
           <Link
             to="/admin/homepage"
-            className="flex items-center gap-2 p-2.5 rounded-xl bg-white/[0.03] hover:bg-amber-400/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-amber-400/40 text-xs font-semibold transition-all group"
+            className="flex items-center gap-2.5 p-3 rounded-xl bg-white/[0.03] hover:bg-amber-400/15 text-white/80 hover:text-white border border-white/[0.06] hover:border-amber-400/40 text-xs font-semibold transition-all group shadow-sm"
           >
-            <Sparkles className="w-3.5 h-3.5 text-amber-400 group-hover:scale-125 transition-transform" />
+            <Sparkles className="w-4 h-4 text-amber-400 group-hover:scale-125 transition-transform" />
             <span className="truncate">Curate Home</span>
           </Link>
         </div>
@@ -416,7 +559,7 @@ const AdminOverview = () => {
       {/* 4. ACTIVITY & TOP CONTENT 4-PANEL DASHBOARD */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Panel 1: Recent Admin Activity Logs */}
-        <div className="p-5 rounded-2xl bg-[#0A0D14] border border-white/[0.08] flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-[#090C13] border border-white/[0.08] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.06]">
               <div className="flex items-center gap-2">
@@ -481,7 +624,7 @@ const AdminOverview = () => {
         </div>
 
         {/* Panel 2: Top Streamed Movies */}
-        <div className="p-5 rounded-2xl bg-[#0A0D14] border border-white/[0.08] flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-[#090C13] border border-white/[0.08] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.06]">
               <div className="flex items-center gap-2">
@@ -502,7 +645,7 @@ const AdminOverview = () => {
             <div className="divide-y divide-white/[0.04] max-h-80 overflow-y-auto pr-1">
               {topMovies?.length > 0 ? (
                 topMovies.map((m, idx) => (
-                  <div key={m._id} className="py-2.5 flex items-center justify-between text-xs gap-3">
+                  <div key={m._id} className="py-2.5 flex items-center justify-between text-xs gap-3 group">
                     <div className="flex items-center gap-3 min-w-0">
                       <span
                         className={`font-mono text-xs font-bold w-5 text-center ${
@@ -535,11 +678,21 @@ const AdminOverview = () => {
                       </div>
                     </div>
 
-                    <div className="text-right whitespace-nowrap">
-                      <span className="font-mono font-bold text-white text-xs block">
-                        {(m.views || 0).toLocaleString()}
-                      </span>
-                      <span className="text-[10px] text-white/40 font-mono">views</span>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right whitespace-nowrap">
+                        <span className="font-mono font-bold text-white text-xs block">
+                          {(m.views || 0).toLocaleString()}
+                        </span>
+                        <span className="text-[10px] text-white/40 font-mono">views</span>
+                      </div>
+
+                      <Link
+                        to={`/admin/movies?edit=${m._id}`}
+                        className="p-1.5 rounded-lg bg-white/5 hover:bg-[#6366F1]/20 text-white/40 hover:text-[#6366F1] transition-colors"
+                        title="Edit Movie"
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                      </Link>
                     </div>
                   </div>
                 ))
@@ -553,7 +706,7 @@ const AdminOverview = () => {
         </div>
 
         {/* Panel 3: Top Played Games */}
-        <div className="p-5 rounded-2xl bg-[#0A0D14] border border-white/[0.08] flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-[#090C13] border border-white/[0.08] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.06]">
               <div className="flex items-center gap-2">
@@ -574,7 +727,7 @@ const AdminOverview = () => {
             <div className="divide-y divide-white/[0.04] max-h-80 overflow-y-auto pr-1">
               {topGames?.length > 0 ? (
                 topGames.map((g, idx) => (
-                  <div key={g._id} className="py-2.5 flex items-center justify-between text-xs gap-3">
+                  <div key={g._id} className="py-2.5 flex items-center justify-between text-xs gap-3 group">
                     <div className="flex items-center gap-3 min-w-0">
                       <span
                         className={`font-mono text-xs font-bold w-5 text-center ${
@@ -608,11 +761,21 @@ const AdminOverview = () => {
                       </div>
                     </div>
 
-                    <div className="text-right whitespace-nowrap">
-                      <span className="font-mono font-bold text-white text-xs block">
-                        {(g.plays || 0).toLocaleString()}
-                      </span>
-                      <span className="text-[10px] text-white/40 font-mono">sessions</span>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right whitespace-nowrap">
+                        <span className="font-mono font-bold text-white text-xs block">
+                          {(g.plays || 0).toLocaleString()}
+                        </span>
+                        <span className="text-[10px] text-white/40 font-mono">sessions</span>
+                      </div>
+
+                      <Link
+                        to={`/admin/games?edit=${g._id}`}
+                        className="p-1.5 rounded-lg bg-white/5 hover:bg-[#22D3EE]/20 text-white/40 hover:text-[#22D3EE] transition-colors"
+                        title="Edit Game"
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                      </Link>
                     </div>
                   </div>
                 ))
@@ -626,7 +789,7 @@ const AdminOverview = () => {
         </div>
 
         {/* Panel 4: Recently Joined Users */}
-        <div className="p-5 rounded-2xl bg-[#0A0D14] border border-white/[0.08] flex flex-col justify-between">
+        <div className="p-5 rounded-2xl bg-[#090C13] border border-white/[0.08] flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between pb-3 mb-3 border-b border-white/[0.06]">
               <div className="flex items-center gap-2">

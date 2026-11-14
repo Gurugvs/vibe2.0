@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Film, Plus, Edit, Trash2, Search, Eye, EyeOff, Star, CheckCircle, Download } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
@@ -10,6 +11,15 @@ const AdminMovies = () => {
   const [search, setSearch] = useState('');
   const [genreFilter, setGenreFilter] = useState('All');
   const [loading, setLoading] = useState(true);
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  useEffect(() => {
+    if (searchParams.get('create') === 'true') {
+      handleOpenAdd();
+      searchParams.delete('create');
+      setSearchParams(searchParams, { replace: true });
+    }
+  }, [searchParams]);
 
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
