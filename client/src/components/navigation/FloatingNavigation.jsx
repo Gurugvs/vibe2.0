@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../themes/ThemeContext';
 import { useMusicPlayer } from '../../context/MusicPlayerContext';
+import { useAuth } from '../../context/AuthContext';
 
 const NAV_ITEMS = [
   { path: '/movies', label: 'Movies', icon: Film, color: '#6366F1' },
@@ -89,8 +90,10 @@ const FloatingNavigation = () => {
   const lastScrollY = useRef(0);
   const hideTimeoutRef = useRef(null);
 
-  // Suppress dock if inside admin dashboard
+  const { user } = useAuth();
+  // Suppress dock if inside admin dashboard or for unauthenticated visitors on auth pages
   const isAdmin = location.pathname.startsWith('/admin');
+  const isAuthRoute = ['/login', '/register', '/forgot-password', '/reset-password'].includes(location.pathname);
 
   // Close overflow menu and expanded music drawer when clicking outside
   useEffect(() => {
@@ -154,7 +157,7 @@ const FloatingNavigation = () => {
     };
   }, [isHovered, menuOpen, musicExpanded, isAdmin]);
 
-  if (isAdmin) return null;
+  if (isAdmin || !user || isAuthRoute) return null;
 
   const formatTime = (secs) => {
     if (isNaN(secs)) return '0:00';

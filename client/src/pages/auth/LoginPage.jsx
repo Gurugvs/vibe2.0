@@ -47,14 +47,21 @@ const LoginPage = () => {
           <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/30 to-transparent" />
 
           {/* Brand Header */}
-          <div className="text-center mb-8">
-            <Link to="/" className="inline-flex items-center gap-2 mb-2">
+          <div className="text-center mb-6">
+            <Link to="/login" className="inline-flex items-center gap-2 mb-2">
               <span className="text-3xl font-black tracking-widest text-white">VIBE</span>
               <span className="w-2.5 h-2.5 rounded-full bg-[#FFC900] shadow-glow-gold" />
             </Link>
-            <h2 className="text-xl font-bold text-white tracking-tight">Welcome Back</h2>
-            <p className="text-xs text-white/50 mt-1">One platform. Every vibe.</p>
+            <h2 className="text-xl font-bold text-white tracking-tight">Welcome to VIBE</h2>
+            <p className="text-xs text-white/50 mt-1">Sign in to access Movies, Anime, Music & Games</p>
           </div>
+
+          {location.state?.from && (
+            <div className="mb-5 p-3 rounded-xl bg-amber-400/10 border border-amber-400/25 flex items-center gap-2.5 text-xs text-amber-300">
+              <Sparkles className="w-4 h-4 flex-shrink-0 text-amber-400" />
+              <span>Please sign in or create an account to use the platform.</span>
+            </div>
+          )}
 
           {error && (
             <div className="mb-6 p-3 rounded-xl bg-red-500/20 border border-red-500/40 text-red-200 text-xs font-semibold">
@@ -159,7 +166,7 @@ const LoginPage = () => {
           {/* Footer Link */}
           <div className="mt-6 text-center text-xs text-white/60">
             Don't have an account?{' '}
-            <Link to="/register" className="text-amber-400 font-bold hover:underline">
+            <Link to="/register" state={{ from: location.state?.from }} className="text-amber-400 font-bold hover:underline">
               Create an account
             </Link>
           </div>

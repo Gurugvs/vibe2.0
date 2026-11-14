@@ -12,6 +12,7 @@ import FloatingNavigation from './components/navigation/FloatingNavigation';
 import FloatingMusicPlayer from './components/players/FloatingMusicPlayer';
 import PageTransition from './components/common/PageTransition';
 import RouteProgressBar from './components/common/RouteProgressBar';
+import { ProtectedRoute, GuestRoute } from './components/common/ProtectedRoute';
 
 // Public Pages
 import HomePage from './pages/home/HomePage';
@@ -66,23 +67,23 @@ function App() {
               <main className="flex-1 flex flex-col">
                 <AnimatePresence mode="wait">
                   <Routes location={location} key={location.pathname.startsWith('/admin') ? '/admin' : location.pathname}>
-                    {/* Public Entertainment Sections */}
-                    <Route path="/" element={<PageTransition><HomePage /></PageTransition>} />
-                    <Route path="/movies" element={<PageTransition><MoviesPage /></PageTransition>} />
-                    <Route path="/movies/:id" element={<PageTransition><MovieDetailsPage /></PageTransition>} />
-                    <Route path="/anime" element={<PageTransition><AnimePage /></PageTransition>} />
-                    <Route path="/anime/:id" element={<PageTransition><AnimeDetailsPage /></PageTransition>} />
-                    <Route path="/music" element={<PageTransition><MusicPage /></PageTransition>} />
-                    <Route path="/games" element={<PageTransition><GamesPage /></PageTransition>} />
-                    <Route path="/games/:id" element={<PageTransition><GameDetailsPage /></PageTransition>} />
-                    <Route path="/search" element={<PageTransition><SearchResultsPage /></PageTransition>} />
-                    <Route path="/profile" element={<PageTransition><ProfilePage /></PageTransition>} />
+                    {/* Protected Entertainment Sections (Sign In / Login Required) */}
+                    <Route path="/" element={<ProtectedRoute><PageTransition><HomePage /></PageTransition></ProtectedRoute>} />
+                    <Route path="/movies" element={<ProtectedRoute><PageTransition><MoviesPage /></PageTransition></ProtectedRoute>} />
+                    <Route path="/movies/:id" element={<ProtectedRoute><PageTransition><MovieDetailsPage /></PageTransition></ProtectedRoute>} />
+                    <Route path="/anime" element={<ProtectedRoute><PageTransition><AnimePage /></PageTransition></ProtectedRoute>} />
+                    <Route path="/anime/:id" element={<ProtectedRoute><PageTransition><AnimeDetailsPage /></PageTransition></ProtectedRoute>} />
+                    <Route path="/music" element={<ProtectedRoute><PageTransition><MusicPage /></PageTransition></ProtectedRoute>} />
+                    <Route path="/games" element={<ProtectedRoute><PageTransition><GamesPage /></PageTransition></ProtectedRoute>} />
+                    <Route path="/games/:id" element={<ProtectedRoute><PageTransition><GameDetailsPage /></PageTransition></ProtectedRoute>} />
+                    <Route path="/search" element={<ProtectedRoute><PageTransition><SearchResultsPage /></PageTransition></ProtectedRoute>} />
+                    <Route path="/profile" element={<ProtectedRoute><PageTransition><ProfilePage /></PageTransition></ProtectedRoute>} />
 
-                    {/* Authentication Routes */}
-                    <Route path="/login" element={<PageTransition><LoginPage /></PageTransition>} />
-                    <Route path="/register" element={<PageTransition><RegisterPage /></PageTransition>} />
-                    <Route path="/forgot-password" element={<PageTransition><ForgotPasswordPage /></PageTransition>} />
-                    <Route path="/reset-password" element={<PageTransition><ResetPasswordPage /></PageTransition>} />
+                    {/* Authentication Routes (Guest Access Only) */}
+                    <Route path="/login" element={<GuestRoute><PageTransition><LoginPage /></PageTransition></GuestRoute>} />
+                    <Route path="/register" element={<GuestRoute><PageTransition><RegisterPage /></PageTransition></GuestRoute>} />
+                    <Route path="/forgot-password" element={<GuestRoute><PageTransition><ForgotPasswordPage /></PageTransition></GuestRoute>} />
+                    <Route path="/reset-password" element={<GuestRoute><PageTransition><ResetPasswordPage /></PageTransition></GuestRoute>} />
 
                     {/* Admin Control Dashboard (All 12 Platform Control Sections) */}
                     <Route path="/admin" element={<AdminLayout />}>

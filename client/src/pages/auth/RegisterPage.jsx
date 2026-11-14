@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Mail, User, ShieldCheck } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Eye, EyeOff, Lock, Mail, User, ShieldCheck, Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import GlassButton from '../../components/common/GlassButton';
 
 const RegisterPage = () => {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -16,6 +17,8 @@ const RegisterPage = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const from = location.state?.from?.pathname || '/';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -37,7 +40,7 @@ const RegisterPage = () => {
 
     try {
       await register(name, email, password);
-      navigate('/');
+      navigate(from, { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Registration failed');
     } finally {
@@ -53,13 +56,20 @@ const RegisterPage = () => {
 
           {/* Brand Header */}
           <div className="text-center mb-6">
-            <Link to="/" className="inline-flex items-center gap-2 mb-2">
+            <Link to="/login" className="inline-flex items-center gap-2 mb-2">
               <span className="text-3xl font-black tracking-widest text-white">VIBE</span>
               <span className="w-2.5 h-2.5 rounded-full bg-[#FFC900] shadow-glow-gold" />
             </Link>
             <h2 className="text-xl font-bold text-white tracking-tight">Create Your Account</h2>
             <p className="text-xs text-white/50 mt-1">One unified account for Movies, Anime, Music & Games</p>
           </div>
+
+          {location.state?.from && (
+            <div className="mb-5 p-3 rounded-xl bg-amber-400/10 border border-amber-400/25 flex items-center gap-2.5 text-xs text-amber-300">
+              <Sparkles className="w-4 h-4 flex-shrink-0 text-amber-400" />
+              <span>Create an account to start enjoying VIBE.</span>
+            </div>
+          )}
 
           {error && (
             <div className="mb-5 p-3 rounded-xl bg-red-500/20 border border-red-500/40 text-red-200 text-xs font-semibold">
@@ -168,7 +178,7 @@ const RegisterPage = () => {
 
           <div className="mt-6 text-center text-xs text-white/60">
             Already have an account?{' '}
-            <Link to="/login" className="text-amber-400 font-bold hover:underline">
+            <Link to="/login" state={{ from: location.state?.from }} className="text-amber-400 font-bold hover:underline">
               Sign In
             </Link>
           </div>

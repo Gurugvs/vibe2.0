@@ -151,8 +151,9 @@ const Header = () => {
     }, 60);
   };
 
-  // Skip showing global consumer header if in admin layout
-  if (location.pathname.startsWith('/admin')) {
+  // Skip showing global consumer header if in admin layout or auth routes
+  const isAuthRoute = ['/login', '/register', '/forgot-password', '/reset-password'].includes(location.pathname);
+  if (location.pathname.startsWith('/admin') || isAuthRoute) {
     return null;
   }
 
