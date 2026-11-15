@@ -36,39 +36,39 @@ import { useAuth } from '../../context/AuthContext';
 import API from '../../services/api';
 import AdminCommandPalette from '../../components/admin/AdminCommandPalette';
 
-// Grouped navigation structure for enterprise administration
+// Grouped navigation structure for enterprise administration with keyboard shortcuts
 const ADMIN_NAV_GROUPS = [
   {
     group: 'DASHBOARD',
     items: [
-      { path: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true },
-      { path: '/admin/analytics', label: 'Analytics', icon: BarChart3 },
-      { path: '/admin/activity', label: 'Activity Logs', icon: History }
+      { path: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true, shortcut: 'Alt+1', keyChar: '1' },
+      { path: '/admin/analytics', label: 'Analytics', icon: BarChart3, shortcut: 'Alt+2', keyChar: '2' },
+      { path: '/admin/activity', label: 'Activity Logs', icon: History, shortcut: 'Alt+3', keyChar: '3' }
     ]
   },
   {
     group: 'CATALOG MANAGEMENT',
     items: [
-      { path: '/admin/movies', label: 'Movies', icon: Film, accent: '#6366F1', countKey: 'totalMovies' },
-      { path: '/admin/anime', label: 'Anime', icon: Tv, accent: '#F43F5E', countKey: 'totalAnime' },
-      { path: '/admin/music', label: 'Music', icon: Music, accent: '#A855F7', countKey: 'totalMusic' },
-      { path: '/admin/games', label: 'Games', icon: Gamepad2, accent: '#22D3EE', countKey: 'totalGames' }
+      { path: '/admin/movies', label: 'Movies', icon: Film, accent: '#6366F1', countKey: 'totalMovies', shortcut: 'Alt+4', keyChar: '4' },
+      { path: '/admin/anime', label: 'Anime', icon: Tv, accent: '#F43F5E', countKey: 'totalAnime', shortcut: 'Alt+5', keyChar: '5' },
+      { path: '/admin/music', label: 'Music', icon: Music, accent: '#A855F7', countKey: 'totalMusic', shortcut: 'Alt+6', keyChar: '6' },
+      { path: '/admin/games', label: 'Games', icon: Gamepad2, accent: '#22D3EE', countKey: 'totalGames', shortcut: 'Alt+7', keyChar: '7' }
     ]
   },
   {
     group: 'CURATION & FEEDS',
     items: [
-      { path: '/admin/homepage', label: 'Homepage Layout', icon: Sliders },
-      { path: '/admin/categories', label: 'Categories', icon: FolderTree },
-      { path: '/admin/sources', label: 'Content Sources', icon: Radio }
+      { path: '/admin/homepage', label: 'Homepage Layout', icon: Sliders, shortcut: 'Alt+8', keyChar: '8' },
+      { path: '/admin/categories', label: 'Categories', icon: FolderTree, shortcut: 'Alt+9', keyChar: '9' },
+      { path: '/admin/sources', label: 'Content Sources', icon: Radio, shortcut: 'Alt+0', keyChar: '0' }
     ]
   },
   {
     group: 'ACCESS & SYSTEM',
     items: [
-      { path: '/admin/users', label: 'Users', icon: Users, countKey: 'totalUsers' },
-      { path: '/admin/roles', label: 'Roles & Permissions', icon: Shield },
-      { path: '/admin/settings', label: 'Settings', icon: Settings }
+      { path: '/admin/users', label: 'Users', icon: Users, countKey: 'totalUsers', shortcut: 'Alt+U', keyChar: 'u' },
+      { path: '/admin/roles', label: 'Roles & Permissions', icon: Shield, shortcut: 'Alt+R', keyChar: 'r' },
+      { path: '/admin/settings', label: 'Settings', icon: Settings, shortcut: 'Alt+S', keyChar: 's' }
     ]
   }
 ];
@@ -83,6 +83,7 @@ const AdminLayout = () => {
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [catalogStats, setCatalogStats] = useState({});
   const [hoveredNavPath, setHoveredNavPath] = useState(null);
+  const [mousePos, setMousePos] = useState({ x: 0, y: 0, active: false });
 
   const liveSiteRef = useRef(null);
   const createMenuRef = useRef(null);
@@ -106,17 +107,56 @@ const AdminLayout = () => {
     }
   }, [user, isAdmin, location.pathname]);
 
-  // Global Ctrl+K / Cmd+K Command Palette shortcut
+  // Global Keyboard Shortcuts (Alt+1..Alt+0, Alt+U, Alt+R, Alt+S, Alt+H, Ctrl+B, Ctrl+K)
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      const targetTag = e.target.tagName ? e.target.tagName.toLowerCase() : '';
+      const isInput = targetTag === 'input' || targetTag === 'textarea' || targetTag === 'select' || e.target.isContentEditable;
+
+      // 1. Sidebar Toggle: Ctrl+B or Cmd+B
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        setCollapsed((prev) => !prev);
+        return;
+      }
+
+      // 2. Command Palette: Ctrl+K or Cmd+K
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommandPaletteOpen((prev) => !prev);
+        return;
+      }
+
+      // 3. Alt+H: Switch to public live site
+      if (e.altKey && e.key.toLowerCase() === 'h') {
+        e.preventDefault();
+        navigate('/');
+        return;
+      }
+
+      // If user is focused on an input field, do not trigger navigation shortcuts
+      if (isInput) return;
+
+      // 4. Alt + Key navigation shortcuts
+      if (e.altKey) {
+        const item = ADMIN_NAV_GROUPS.flatMap(g => g.items).find(i => i.keyChar === e.key.toLowerCase());
+        if (item) {
+          e.preventDefault();
+          navigate(item.path);
+          return;
+        }
+      }
+
+      // 5. Quick bracket toggle when not typing
+      if (e.key === '[' || e.key === '\\') {
+        e.preventDefault();
+        setCollapsed((prev) => !prev);
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [navigate]);
 
   // Close dropdown menus when clicking outside
   useEffect(() => {
@@ -302,6 +342,14 @@ const AdminLayout = () => {
           transition={{
             layout: { type: 'spring', stiffness: 320, damping: 28, mass: 0.8 }
           }}
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top, active: true });
+          }}
+          onMouseLeave={() => {
+            setMousePos((prev) => ({ ...prev, active: false }));
+            setHoveredNavPath(null);
+          }}
           className={`
             relative flex flex-col justify-between
             h-[calc(100vh-1rem)] sm:h-[calc(100vh-1.5rem)]
@@ -317,6 +365,19 @@ const AdminLayout = () => {
 
           {/* Bottom Specular Liquid Glass Highlight Ridge */}
           <div className="absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none rounded-b-3xl z-10" />
+
+          {/* Real-Time Mouse Spotlight Glowing Animation */}
+          <div
+            className="pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-300 z-0 overflow-hidden"
+            style={{ opacity: mousePos.active ? 1 : 0 }}
+          >
+            <div
+              className="w-full h-full transition-transform duration-75 ease-out"
+              style={{
+                background: `radial-gradient(150px circle at ${mousePos.x}px ${mousePos.y}px, ${activeColor}35, transparent 75%)`
+              }}
+            />
+          </div>
 
           {/* Animated Specular Glass Sheen Sweep */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl z-0">
@@ -352,27 +413,56 @@ const AdminLayout = () => {
                   </Link>
 
                   <motion.button
-                    whileHover={{ scale: 1.15 }}
+                    whileHover={{ scale: 1.15, rotate: -4 }}
                     whileTap={{ scale: 0.9 }}
                     onClick={() => setCollapsed(true)}
                     className="p-2 rounded-xl text-white/50 hover:text-emerald-400 hover:bg-white/10 transition-colors"
-                    title="Collapse Sidebar"
+                    title="Collapse Sidebar (Ctrl+B)"
                   >
                     <ChevronLeft className="w-5 h-5" />
                   </motion.button>
                 </>
               ) : (
-                <motion.button
-                  whileHover={{ scale: 1.08 }}
-                  whileTap={{ scale: 0.94 }}
-                  onClick={() => setCollapsed(false)}
-                  className="relative group flex flex-col items-center justify-center w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-emerald-500/15 border border-white/15 hover:border-emerald-500/40 transition-all cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.5)]"
-                  title="Click to Expand Sidebar"
-                >
-                  <span className="text-lg font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#39FF88] mt-0.5" />
-                  <ChevronRight className="w-3 h-3 text-emerald-400 absolute -right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
-                </motion.button>
+                <div className="relative">
+                  <motion.button
+                    whileHover={{ scale: 1.12, rotate: [0, -3, 3, 0] }}
+                    whileTap={{ scale: 0.92 }}
+                    transition={{ type: 'spring', stiffness: 450, damping: 20 }}
+                    onClick={() => setCollapsed(false)}
+                    onMouseEnter={() => setHoveredNavPath('brand-v')}
+                    onMouseLeave={() => setHoveredNavPath(null)}
+                    className="relative group flex flex-col items-center justify-center w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-emerald-500/15 border border-white/15 hover:border-emerald-500/40 transition-all cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.5)]"
+                    title="Click to Expand Sidebar (Ctrl+B)"
+                  >
+                    <span className="text-lg font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#39FF88] mt-0.5" />
+                    <ChevronRight className="w-3 h-3 text-emerald-400 absolute -right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                  </motion.button>
+
+                  <AnimatePresence>
+                    {hoveredNavPath === 'brand-v' && (
+                      <motion.div
+                        initial={{ opacity: 0, x: -8, scale: 0.92 }}
+                        animate={{ opacity: 1, x: 0, scale: 1 }}
+                        exit={{ opacity: 0, x: -8, scale: 0.92 }}
+                        transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                        className="
+                          absolute left-full ml-3.5 top-1/2 -translate-y-1/2 z-50
+                          px-3 py-1.5 rounded-2xl
+                          bg-[#050811]/95 backdrop-blur-3xl
+                          border border-white/20
+                          shadow-[0_12px_35px_rgba(0,0,0,0.95)]
+                          flex items-center gap-2 whitespace-nowrap pointer-events-none text-xs font-bold text-white
+                        "
+                      >
+                        <span className="text-emerald-400">Expand</span>
+                        <kbd className="px-1.5 py-0.5 text-[9px] font-mono text-emerald-300 bg-white/10 border border-white/15 rounded-md">
+                          Ctrl+B
+                        </kbd>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
               )}
             </div>
 
@@ -479,11 +569,11 @@ const AdminLayout = () => {
                             />
                           )}
 
-                          {/* Icon with Micro-Spring Scale */}
+                          {/* Icon with Micro-Spring Scale & Interactive Hover Wobble */}
                           <motion.div
-                            whileHover={{ scale: 1.18 }}
+                            whileHover={{ scale: 1.22, rotate: [0, -4, 4, 0] }}
                             whileTap={{ scale: 0.9 }}
-                            transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+                            transition={{ type: 'spring', stiffness: 450, damping: 18 }}
                             className="relative z-10 flex items-center justify-center flex-shrink-0"
                           >
                             <Icon
@@ -508,11 +598,18 @@ const AdminLayout = () => {
                             </span>
                           )}
 
+                          {/* Shortcut Key Tag (Expanded Only) */}
+                          {!collapsed && item.shortcut && (
+                            <kbd className="relative z-10 px-1.5 py-0.5 text-[9px] font-mono text-white/35 group-hover:text-emerald-300 rounded bg-white/[0.04] border border-white/[0.08] transition-colors ml-1">
+                              {item.shortcut}
+                            </kbd>
+                          )}
+
                           {/* Live Counter Badge (Expanded Only) */}
                           {!collapsed && count !== null && count !== undefined && (
                             <span
                               className={`
-                                relative z-10 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-all
+                                relative z-10 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-all ml-1.5
                                 ${
                                   isActive
                                     ? 'bg-white/20 text-white'
@@ -529,16 +626,16 @@ const AdminLayout = () => {
                         <AnimatePresence>
                           {collapsed && hoveredNavPath === item.path && (
                             <motion.div
-                              initial={{ opacity: 0, x: -8, scale: 0.92 }}
+                              initial={{ opacity: 0, x: -10, scale: 0.9 }}
                               animate={{ opacity: 1, x: 0, scale: 1 }}
-                              exit={{ opacity: 0, x: -8, scale: 0.92 }}
-                              transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                              exit={{ opacity: 0, x: -10, scale: 0.9 }}
+                              transition={{ type: 'spring', stiffness: 450, damping: 24 }}
                               className="
                                 absolute left-full ml-3.5 top-1/2 -translate-y-1/2 z-50
                                 px-3.5 py-2 rounded-2xl
-                                bg-[#000000]/95 backdrop-blur-3xl
+                                bg-[#050811]/95 backdrop-blur-3xl
                                 border border-white/20
-                                shadow-[0_12px_35px_rgba(0,0,0,0.9)]
+                                shadow-[0_12px_35px_rgba(0,0,0,0.95)]
                                 flex items-center gap-2.5 whitespace-nowrap pointer-events-none
                               "
                             >
@@ -560,6 +657,12 @@ const AdminLayout = () => {
                                 >
                                   {count}
                                 </span>
+                              )}
+                              {/* Keyboard Shortcut Badge */}
+                              {item.shortcut && (
+                                <kbd className="ml-0.5 px-1.5 py-0.5 text-[9px] font-mono font-bold text-emerald-300 bg-white/10 border border-white/15 rounded-md shadow-inner">
+                                  {item.shortcut}
+                                </kbd>
                               )}
                             </motion.div>
                           )}
@@ -597,21 +700,24 @@ const AdminLayout = () => {
               <AnimatePresence>
                 {collapsed && hoveredNavPath === 'live-site-btn' && (
                   <motion.div
-                    initial={{ opacity: 0, x: -8, scale: 0.92 }}
+                    initial={{ opacity: 0, x: -10, scale: 0.9 }}
                     animate={{ opacity: 1, x: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: -8, scale: 0.92 }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                    exit={{ opacity: 0, x: -10, scale: 0.9 }}
+                    transition={{ type: 'spring', stiffness: 450, damping: 24 }}
                     className="
                       absolute left-full ml-3.5 top-1/2 -translate-y-1/2 z-50
                       px-3.5 py-2 rounded-2xl
-                      bg-[#000000]/95 backdrop-blur-3xl
+                      bg-[#050811]/95 backdrop-blur-3xl
                       border border-emerald-500/30
-                      shadow-[0_12px_35px_rgba(0,0,0,0.9)]
-                      flex items-center gap-2 whitespace-nowrap pointer-events-none text-xs font-bold text-emerald-300
+                      shadow-[0_12px_35px_rgba(0,0,0,0.95)]
+                      flex items-center gap-2.5 whitespace-nowrap pointer-events-none text-xs font-bold text-emerald-300
                     "
                   >
                     <Globe className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Switch to Live Site</span>
+                    <kbd className="px-1.5 py-0.5 text-[9px] font-mono rounded-md bg-white/10 text-emerald-300 border border-white/15 shadow-inner">
+                      Alt+H
+                    </kbd>
                   </motion.div>
                 )}
               </AnimatePresence>
