@@ -55,8 +55,8 @@ const movieSchema = new mongoose.Schema({
     default: ''
   },
   videoUrl: {
-    type: String, // Authorized stream URL or approved sample
-    default: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+    type: String, // Authorized stream URL (Optional)
+    default: ''
   },
   downloadUrl: {
     type: String,

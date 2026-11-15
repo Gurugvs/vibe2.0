@@ -518,37 +518,41 @@ const AdminAnime = () => {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-white/70 mb-1 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Play className="w-3.5 h-3.5 text-[#39FF88]" />
-                <span>Episodes Stream Video Link (URL)</span>
+          {/* Download Video Link (Important) */}
+          <div className="p-3.5 rounded-2xl bg-[#39FF88]/[0.06] border border-[#39FF88]/30 space-y-1.5 shadow-[0_0_20px_rgba(57,255,136,0.06)]">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-white flex items-center gap-2">
+                <Download className="w-4 h-4 text-[#39FF88]" />
+                <span>Download Video Link</span>
+              </label>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#39FF88]/20 text-[#39FF88] border border-[#39FF88]/40">
+                Important
               </span>
-              <span className="text-[10px] text-white/40 font-mono">Default stream source for episodes</span>
-            </label>
-            <input
-              type="url"
-              value={formData.episodeUrl || ''}
-              onChange={(e) => setFormData({ ...formData, episodeUrl: e.target.value })}
-              placeholder="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
-              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all focus:border-[#39FF88]"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-white/70 mb-1 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Download className="w-3.5 h-3.5 text-[#39FF88]" />
-                <span>Download Video Link (URL)</span>
-              </span>
-              <span className="text-[10px] text-white/40 font-mono">Direct download link for episodes</span>
-            </label>
+            </div>
+            <p className="text-[11px] text-white/50">
+              Direct download link for episodes. Provided to viewers for fast offline downloads.
+            </p>
             <input
               type="url"
               value={formData.downloadUrl || ''}
               onChange={(e) => setFormData({ ...formData, downloadUrl: e.target.value })}
               placeholder="https://example.com/anime-episode-download.mp4"
-              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all focus:border-[#39FF88]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[#39FF88]/40 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#39FF88] focus:ring-1 focus:ring-[#39FF88] transition-all font-mono"
+            />
+          </div>
+
+          {/* Episodes Stream Video Link (Optional) */}
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-white/80">Authorized Stream Video Link (Optional)</label>
+              <span className="text-[10px] text-white/40 font-mono">Optional</span>
+            </div>
+            <input
+              type="url"
+              value={formData.episodeUrl || ''}
+              onChange={(e) => setFormData({ ...formData, episodeUrl: e.target.value })}
+              placeholder="https://.../stream.mp4 (optional, leave blank to use Download Link)"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all font-mono"
             />
           </div>
 

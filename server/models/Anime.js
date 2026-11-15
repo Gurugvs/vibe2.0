@@ -5,7 +5,7 @@ const episodeSchema = new mongoose.Schema({
   title: { type: String, required: true },
   duration: { type: String, default: '24 min' },
   durationMinutes: { type: Number, default: 24 },
-  videoUrl: { type: String, default: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4' },
+  videoUrl: { type: String, default: '' },
   downloadUrl: { type: String, default: '' },
   thumbnail: { type: String, default: '' },
   synopsis: { type: String, default: '' }

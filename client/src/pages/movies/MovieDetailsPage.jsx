@@ -153,7 +153,7 @@ const MovieDetailsPage = () => {
                   onClick={() => setActiveMedia({
                     title: movie.title,
                     subtitle: `${movie.releaseYear} • ${movie.duration}`,
-                    videoUrl: movie.videoUrl || movie.trailerUrl,
+                    videoUrl: movie.videoUrl || movie.downloadUrl || movie.trailerUrl,
                     downloadUrl: movie.downloadUrl || movie.videoUrl
                   })}
                   className="px-7 py-3.5 rounded-2xl bg-[#6366F1] hover:bg-[#7577F5] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-xl transition-all active:scale-95"
@@ -183,11 +183,11 @@ const MovieDetailsPage = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     download
-                    className="px-5 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border border-white/20 text-white hover:bg-white/10 hover:border-[#6366F1]/50 hover:text-[#6366F1] transition-all active:scale-95"
+                    className="px-6 py-3.5 rounded-2xl bg-[#39FF88]/15 hover:bg-[#39FF88]/25 text-[#39FF88] font-extrabold text-sm sm:text-base flex items-center gap-2.5 border border-[#39FF88]/40 shadow-[0_0_20px_rgba(57,255,136,0.15)] transition-all active:scale-95"
                     title="Download Movie"
                   >
-                    <Download className="w-4 h-4" />
-                    <span>Download</span>
+                    <Download className="w-4 h-4 text-[#39FF88]" />
+                    <span>Download Video</span>
                   </a>
                 )}
 

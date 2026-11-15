@@ -30,7 +30,7 @@ const AdminMovies = () => {
     backdropUrl: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1920&q=80',
     rating: 8.5,
     ratingSource: 'IMDb',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+    videoUrl: '',
     downloadUrl: '',
     trailerUrl: '',
     isPublished: true,
@@ -51,7 +51,7 @@ const AdminMovies = () => {
       backdropUrl: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1920&q=80',
       rating: 8.5,
       ratingSource: 'IMDb',
-      videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+      videoUrl: '',
       downloadUrl: '',
       trailerUrl: '',
       isPublished: true,
@@ -455,29 +455,41 @@ const AdminMovies = () => {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-white/80 mb-1">Authorized Stream Video URL</label>
+          {/* Download Video Link (Important) */}
+          <div className="p-3.5 rounded-2xl bg-[#39FF88]/[0.06] border border-[#39FF88]/30 space-y-1.5 shadow-[0_0_20px_rgba(57,255,136,0.06)]">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-white flex items-center gap-2">
+                <Download className="w-4 h-4 text-[#39FF88]" />
+                <span>Download Video Link</span>
+              </label>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#39FF88]/20 text-[#39FF88] border border-[#39FF88]/40">
+                Important
+              </span>
+            </div>
+            <p className="text-[11px] text-white/50">
+              Direct video download link for users. Also used for stream playback if the optional stream URL is omitted.
+            </p>
             <input
               type="url"
-              value={formData.videoUrl}
-              onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
+              placeholder="https://example.com/movie-download.mp4 or direct MP4/stream URL"
+              value={formData.downloadUrl || ''}
+              onChange={(e) => setFormData({ ...formData, downloadUrl: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[#39FF88]/40 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#39FF88] focus:ring-1 focus:ring-[#39FF88] transition-all font-mono"
             />
           </div>
 
+          {/* Authorized Stream Video URL (Optional) */}
           <div>
-            <label className="block text-xs font-semibold text-white/80 mb-1 flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                <Download className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Download Video Link (Optional)</span>
-              </span>
-            </label>
+            <div className="flex items-center justify-between mb-1">
+              <label className="block text-xs font-semibold text-white/80">Authorized Stream Video URL (Optional)</label>
+              <span className="text-[10px] text-white/40 font-mono">Optional</span>
+            </div>
             <input
               type="url"
-              placeholder="https://example.com/movie-download.mp4"
-              value={formData.downloadUrl || ''}
-              onChange={(e) => setFormData({ ...formData, downloadUrl: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
+              placeholder="https://commondatastorage.googleapis.com/... (optional, leave blank to use Download Link)"
+              value={formData.videoUrl || ''}
+              onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all font-mono"
             />
           </div>
 
