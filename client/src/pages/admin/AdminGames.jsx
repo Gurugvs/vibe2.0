@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Gamepad2, Plus, Edit, Trash2, Search, ExternalLink, Play, Film, Download, Rocket } from 'lucide-react';
+import { Gamepad2, Plus, Edit, Trash2, Search, ExternalLink, Play, Film, Download, Rocket, Sparkles, CheckCircle } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
@@ -44,6 +44,48 @@ const AdminGames = () => {
     featured: false
   });
   const [actionLoading, setActionLoading] = useState(false);
+  const [autofillLoading, setAutofillLoading] = useState(false);
+  const [autofillStatus, setAutofillStatus] = useState('');
+
+  // 1-Click Game Auto-Fill Engine
+  const handleAutofill = async (customTitle) => {
+    const query = (customTitle || formData.title || '').trim();
+    if (!query) {
+      alert('Please enter a game title first (e.g. Cyberpunk 2077, Elden Ring, Hollow Knight, GTA V)');
+      return;
+    }
+
+    setAutofillLoading(true);
+    setAutofillStatus('');
+    try {
+      const res = await API.get(`/games/autofill?title=${encodeURIComponent(query)}`);
+      if (res.data?.success && res.data?.data) {
+        const d = res.data.data;
+        setFormData(prev => ({
+          ...prev,
+          title: d.title || prev.title,
+          genre: d.genre || prev.genre,
+          platform: d.platform || prev.platform,
+          rating: d.rating || prev.rating,
+          thumbnail: d.thumbnail || prev.thumbnail,
+          banner: d.banner || prev.banner,
+          trailerUrl: d.trailerUrl || prev.trailerUrl,
+          downloadUrl: d.downloadUrl || prev.downloadUrl,
+          launchUrl: d.launchUrl || prev.launchUrl,
+          developer: d.developer || prev.developer,
+          publisher: d.publisher || prev.publisher,
+          releaseYear: d.releaseYear || prev.releaseYear,
+          description: d.description || prev.description
+        }));
+        setAutofillStatus(`Auto-filled details for "${d.title}"!`);
+        setTimeout(() => setAutofillStatus(''), 4500);
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not find details for this game title. Please enter details manually.');
+    } finally {
+      setAutofillLoading(false);
+    }
+  };
 
   useEffect(() => {
     fetchGames();
@@ -76,6 +118,7 @@ const AdminGames = () => {
 
   const handleOpenAdd = () => {
     setEditingGame(null);
+    setAutofillStatus('');
     setFormData({
       title: '',
       description: '',
@@ -100,6 +143,7 @@ const AdminGames = () => {
 
   const handleOpenEdit = (game) => {
     setEditingGame(game);
+    setAutofillStatus('');
     setFormData({
       ...game,
       trailerUrl: game.trailerUrl || '',
@@ -338,16 +382,96 @@ const AdminGames = () => {
         title={editingGame ? `Edit Game: ${editingGame.title}` : 'Add New Game'}
       >
         <form onSubmit={handleSave} className="space-y-4">
+          {/* Game Title with 1-Click Auto Fill */}
           <div>
-            <label className="block text-xs font-semibold text-white/70 mb-1">Game Title</label>
-            <input
-              type="text"
-              required
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
-            />
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-semibold text-white/80">Game Title</label>
+              <button
+                type="button"
+                onClick={() => handleAutofill()}
+                disabled={autofillLoading || !formData.title.trim()}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#22D3EE]/15 hover:bg-[#22D3EE]/25 text-[#22D3EE] hover:text-white border border-[#22D3EE]/40 text-xs font-bold transition-all shadow-sm active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                title="Auto-fill Genre, Platforms, Rating, Cover, Banner, Trailer, Download Link, and Description from game title"
+              >
+                {autofillLoading ? (
+                  <>
+                    <span className="w-3 h-3 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin" />
+                    <span>Auto-filling Game...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5 text-[#22D3EE]" />
+                    <span>✨ Auto Fill Details</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <div className="relative">
+              <input
+                type="text"
+                required
+                placeholder="e.g. Cyberpunk 2077, Elden Ring, Hollow Knight, Grand Theft Auto V, God of War..."
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !formData.genre) {
+                    e.preventDefault();
+                    handleAutofill(e.target.value);
+                  }
+                }}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
+              />
+            </div>
+            {autofillStatus && (
+              <p className="text-[11px] font-bold text-emerald-400 mt-1.5 flex items-center gap-1.5 animate-fade-in">
+                <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{autofillStatus}</span>
+              </p>
+            )}
           </div>
+
+          {/* Visual Artwork & Banner Live Preview Card */}
+          {(formData.thumbnail || formData.banner) && (
+            <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.02] border border-white/[0.08] shadow-inner">
+              {formData.thumbnail && (
+                <img
+                  src={formData.thumbnail}
+                  alt="Game Cover preview"
+                  className="w-11 h-16 object-cover rounded-xl border border-white/10 bg-black/40 shadow-sm flex-shrink-0"
+                  onError={(e) => { e.target.style.display = 'none'; }}
+                />
+              )}
+              {formData.banner && (
+                <div className="relative w-28 h-16 rounded-xl overflow-hidden border border-white/10 bg-black/40 flex-shrink-0">
+                  <img
+                    src={formData.banner}
+                    alt="Game Banner preview"
+                    className="w-full h-full object-cover"
+                    onError={(e) => { e.target.style.display = 'none'; }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-1">
+                    <span className="text-[9px] text-white/70 font-mono">1080p Art</span>
+                  </div>
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#22D3EE]/20 text-[#22D3EE] border border-[#22D3EE]/30 uppercase">
+                    {formData.genre || 'Action'}
+                  </span>
+                  <span className="text-[10px] font-bold text-amber-400">
+                    ★ {formData.rating || 9.0}
+                  </span>
+                </div>
+                <p className="text-xs font-semibold text-white truncate mt-0.5">
+                  {formData.title || 'Live Game Preview'}
+                </p>
+                <p className="text-[10px] text-white/50 truncate">
+                  {formData.platform || 'Web, PC'}
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-3 gap-3">
             <div>
@@ -356,7 +480,7 @@ const AdminGames = () => {
                 type="text"
                 value={formData.genre}
                 onChange={(e) => setFormData({ ...formData, genre: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
@@ -365,7 +489,7 @@ const AdminGames = () => {
                 type="text"
                 value={formData.platform}
                 onChange={(e) => setFormData({ ...formData, platform: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
@@ -375,7 +499,7 @@ const AdminGames = () => {
                 step="0.1"
                 value={formData.rating}
                 onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               />
             </div>
           </div>
@@ -388,7 +512,7 @@ const AdminGames = () => {
                 required
                 value={formData.thumbnail}
                 onChange={(e) => setFormData({ ...formData, thumbnail: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
@@ -398,7 +522,7 @@ const AdminGames = () => {
                 required
                 value={formData.banner}
                 onChange={(e) => setFormData({ ...formData, banner: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               />
             </div>
           </div>
@@ -508,7 +632,7 @@ const AdminGames = () => {
               rows={3}
               value={formData.description}
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
             />
           </div>
 

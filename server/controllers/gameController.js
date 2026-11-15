@@ -1,6 +1,30 @@
 import Game from '../models/Game.js';
 import WatchHistory from '../models/WatchHistory.js';
 import { logAdminActivity } from '../utils/logger.js';
+import { fetchGameMetadata } from '../utils/gameMetadata.js';
+
+// @desc    Auto-fill game details by title
+// @route   GET /api/games/autofill
+export const autofillGame = async (req, res, next) => {
+  try {
+    const { title } = req.query;
+    if (!title || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Please enter a game title to auto-fill details' });
+    }
+
+    const metadata = await fetchGameMetadata(title.trim());
+    if (!metadata) {
+      return res.status(404).json({ success: false, message: `Could not find game details for "${title}". Please enter manually.` });
+    }
+
+    res.json({
+      success: true,
+      data: metadata
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 // @desc    Get all games
 // @route   GET /api/games
