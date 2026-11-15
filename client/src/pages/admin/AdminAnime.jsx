@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Tv, Plus, Edit, Trash2, Search, CheckCircle, Layers, Download, ExternalLink, Play, Film } from 'lucide-react';
+import { Tv, Plus, Edit, Trash2, Search, CheckCircle, Layers, Download, ExternalLink, Play, Film, Sparkles } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
@@ -42,6 +42,46 @@ const AdminAnime = () => {
     featured: false
   });
   const [actionLoading, setActionLoading] = useState(false);
+  const [autofillLoading, setAutofillLoading] = useState(false);
+  const [autofillStatus, setAutofillStatus] = useState('');
+
+  // 1-Click Anime Auto-Fill Engine
+  const handleAutofill = async (customTitle) => {
+    const query = (customTitle || formData.title || '').trim();
+    if (!query) {
+      alert('Please enter an anime title first (e.g. Demon Slayer, Solo Leveling, Attack on Titan, Naruto)');
+      return;
+    }
+
+    setAutofillLoading(true);
+    setAutofillStatus('');
+    try {
+      const res = await API.get(`/anime/autofill?title=${encodeURIComponent(query)}`);
+      if (res.data?.success && res.data?.data) {
+        const d = res.data.data;
+        setFormData(prev => ({
+          ...prev,
+          title: d.title || prev.title,
+          altTitle: d.altTitle || prev.altTitle,
+          status: d.status || prev.status,
+          totalEpisodes: d.totalEpisodes || prev.totalEpisodes,
+          rating: d.rating || prev.rating,
+          genres: d.genres || prev.genres,
+          posterUrl: d.posterUrl || prev.posterUrl,
+          backdropUrl: d.backdropUrl || prev.backdropUrl,
+          trailerUrl: d.trailerUrl || prev.trailerUrl,
+          synopsis: d.synopsis || prev.synopsis,
+          releaseYear: d.releaseYear || prev.releaseYear
+        }));
+        setAutofillStatus(`Auto-filled details for "${d.title}"!`);
+        setTimeout(() => setAutofillStatus(''), 4500);
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not find details for this anime title. Please enter details manually.');
+    } finally {
+      setAutofillLoading(false);
+    }
+  };
 
   // Episode Manager Modal
   const [isEpisodesModalOpen, setIsEpisodesModalOpen] = useState(false);
@@ -80,6 +120,7 @@ const AdminAnime = () => {
 
   const handleOpenAdd = () => {
     setEditingAnime(null);
+    setAutofillStatus('');
     setFormData({
       title: '',
       altTitle: '',
@@ -102,6 +143,7 @@ const AdminAnime = () => {
 
   const handleOpenEdit = (anime) => {
     setEditingAnime(anime);
+    setAutofillStatus('');
     setFormData({
       ...anime,
       trailerUrl: anime.trailerUrl || '',
@@ -417,16 +459,99 @@ const AdminAnime = () => {
         title={editingAnime ? `Edit Anime: ${editingAnime.title}` : 'Add New Anime Series'}
       >
         <form onSubmit={handleSave} className="space-y-4">
+          {/* Anime Title with 1-Click Auto Fill */}
           <div>
-            <label className="block text-xs font-semibold text-white/70 mb-1">Anime Title (English)</label>
-            <input
-              type="text"
-              required
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
-            />
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-semibold text-white/80">Anime Title (English)</label>
+              <button
+                type="button"
+                onClick={() => handleAutofill()}
+                disabled={autofillLoading || !formData.title.trim()}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#F43F5E]/15 hover:bg-[#F43F5E]/25 text-[#F43F5E] hover:text-white border border-[#F43F5E]/40 text-xs font-bold transition-all shadow-sm active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                title="Auto-fill Romaji Title, Status, Episodes, Rating, Genres, Poster, Backdrop, Trailer, and Synopsis from title"
+              >
+                {autofillLoading ? (
+                  <>
+                    <span className="w-3 h-3 rounded-full border-2 border-rose-400 border-t-transparent animate-spin" />
+                    <span>Auto-filling Anime...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5 text-[#F43F5E]" />
+                    <span>✨ Auto Fill Details</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <div className="relative">
+              <input
+                type="text"
+                required
+                placeholder="e.g. Demon Slayer, Solo Leveling, Attack on Titan, Jujutsu Kaisen, One Piece..."
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !formData.altTitle) {
+                    e.preventDefault();
+                    handleAutofill(e.target.value);
+                  }
+                }}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
+              />
+            </div>
+            {autofillStatus && (
+              <p className="text-[11px] font-bold text-emerald-400 mt-1.5 flex items-center gap-1.5 animate-fade-in">
+                <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{autofillStatus}</span>
+              </p>
+            )}
           </div>
+
+          {/* Visual Artwork & Trailer Live Preview Card */}
+          {(formData.posterUrl || formData.backdropUrl) && (
+            <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.02] border border-white/[0.08] shadow-inner">
+              {formData.posterUrl && (
+                <img
+                  src={formData.posterUrl}
+                  alt="Poster preview"
+                  className="w-11 h-16 object-cover rounded-xl border border-white/10 bg-black/40 shadow-sm flex-shrink-0"
+                  onError={(e) => { e.target.style.display = 'none'; }}
+                />
+              )}
+              {formData.backdropUrl && (
+                <div className="relative w-28 h-16 rounded-xl overflow-hidden border border-white/10 bg-black/40 flex-shrink-0">
+                  <img
+                    src={formData.backdropUrl}
+                    alt="Backdrop preview"
+                    className="w-full h-full object-cover"
+                    onError={(e) => { e.target.style.display = 'none'; }}
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent flex items-end p-1">
+                    <span className="text-[9px] text-white/70 font-mono">1080p Art</span>
+                  </div>
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-[#F43F5E]/20 text-[#F43F5E] border border-[#F43F5E]/30 uppercase">
+                    {formData.status || 'Ongoing'}
+                  </span>
+                  <span className="text-[10px] font-semibold text-white/50">
+                    {formData.totalEpisodes || 12} Episodes
+                  </span>
+                  <span className="text-[10px] font-bold text-amber-400">
+                    ★ {formData.rating || 8.8}
+                  </span>
+                </div>
+                <p className="text-xs font-semibold text-white truncate mt-0.5">
+                  {formData.title || 'Live Anime Preview'}
+                </p>
+                <p className="text-[10px] text-white/50 truncate">
+                  {formData.altTitle || formData.genres || 'No alternative title specified'}
+                </p>
+              </div>
+            </div>
+          )}
 
           <div>
             <label className="block text-xs font-semibold text-white/70 mb-1">Alternative Title (Romaji)</label>
@@ -434,7 +559,7 @@ const AdminAnime = () => {
               type="text"
               value={formData.altTitle}
               onChange={(e) => setFormData({ ...formData, altTitle: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
@@ -444,7 +569,7 @@ const AdminAnime = () => {
               <select
                 value={formData.status}
                 onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] transition-all"
               >
                 <option value="Ongoing">Ongoing</option>
                 <option value="Completed">Completed</option>
@@ -457,7 +582,7 @@ const AdminAnime = () => {
                 type="number"
                 value={formData.totalEpisodes}
                 onChange={(e) => setFormData({ ...formData, totalEpisodes: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
@@ -467,7 +592,7 @@ const AdminAnime = () => {
                 step="0.1"
                 value={formData.rating}
                 onChange={(e) => setFormData({ ...formData, rating: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
               />
             </div>
           </div>
@@ -478,7 +603,7 @@ const AdminAnime = () => {
               type="text"
               value={formData.genres}
               onChange={(e) => setFormData({ ...formData, genres: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
             />
           </div>
 
@@ -490,7 +615,7 @@ const AdminAnime = () => {
                 required
                 value={formData.posterUrl}
                 onChange={(e) => setFormData({ ...formData, posterUrl: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
               />
             </div>
             <div>
@@ -500,7 +625,7 @@ const AdminAnime = () => {
                 required
                 value={formData.backdropUrl}
                 onChange={(e) => setFormData({ ...formData, backdropUrl: e.target.value })}
-                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
               />
             </div>
           </div>
@@ -518,7 +643,7 @@ const AdminAnime = () => {
               placeholder="https://www.youtube.com/watch?v=..."
               value={formData.trailerUrl || ''}
               onChange={(e) => setFormData({ ...formData, trailerUrl: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all focus:border-[#39FF88]"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all focus:border-[#39FF88]"
             />
           </div>
 
@@ -566,7 +691,7 @@ const AdminAnime = () => {
               rows={3}
               value={formData.synopsis}
               onChange={(e) => setFormData({ ...formData, synopsis: e.target.value })}
-              className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all"
             />
           </div>
 

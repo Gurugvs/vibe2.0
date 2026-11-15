@@ -1,5 +1,29 @@
 import Anime from '../models/Anime.js';
 import { logAdminActivity } from '../utils/logger.js';
+import { fetchAnimeMetadata } from '../utils/animeMetadata.js';
+
+// @desc    Auto-fill anime details by title
+// @route   GET /api/anime/autofill
+export const autofillAnime = async (req, res, next) => {
+  try {
+    const { title } = req.query;
+    if (!title || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Please enter an anime title to auto-fill details' });
+    }
+
+    const metadata = await fetchAnimeMetadata(title.trim());
+    if (!metadata) {
+      return res.status(404).json({ success: false, message: `Could not find anime details for "${title}". Please enter manually.` });
+    }
+
+    res.json({
+      success: true,
+      data: metadata
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 // @desc    Get all anime with filters & pagination
 // @route   GET /api/anime

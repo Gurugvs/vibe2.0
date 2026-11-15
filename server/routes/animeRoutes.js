@@ -4,11 +4,14 @@ import {
   getAnimeById,
   createAnime,
   updateAnime,
-  deleteAnime
+  deleteAnime,
+  autofillAnime
 } from '../controllers/animeController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
+
+router.get('/autofill', protect, authorize('admin', 'super_admin', 'content_manager'), autofillAnime);
 
 router.route('/')
   .get(getAnime)
