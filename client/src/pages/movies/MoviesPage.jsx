@@ -109,13 +109,22 @@ const MoviesPage = () => {
               </p>
 
               <div className="flex items-center gap-3 pt-2">
-                <button
-                  onClick={() => setActivePlayer(featuredMovie)}
-                  className="px-6 py-3 rounded-2xl bg-[#6366F1] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 hover:bg-[#7577F5] transition-all shadow-lg active:scale-95"
+                {Boolean(featuredMovie.videoUrl && featuredMovie.videoUrl.trim()) && (
+                  <button
+                    onClick={() => setActivePlayer(featuredMovie)}
+                    className="px-6 py-3 rounded-2xl bg-[#6366F1] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 hover:bg-[#7577F5] transition-all shadow-lg active:scale-95"
+                  >
+                    <Play className="w-5 h-5 fill-white" />
+                    <span>Watch Movie</span>
+                  </button>
+                )}
+                <Link
+                  to={`/movies/${featuredMovie._id}`}
+                  className="px-6 py-3 rounded-2xl liquid-glass text-white font-bold text-sm sm:text-base flex items-center gap-2 hover:bg-white/10 transition-all active:scale-95 border border-white/15"
                 >
-                  <Play className="w-5 h-5 fill-white" />
-                  <span>Watch Movie</span>
-                </button>
+                  <Info className="w-4 h-4" />
+                  <span>View Details</span>
+                </Link>
               </div>
             </div>
           </div>

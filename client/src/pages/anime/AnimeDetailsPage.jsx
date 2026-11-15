@@ -174,13 +174,15 @@ const AnimeDetailsPage = () => {
 
               {/* CTA Actions */}
               <div className="flex flex-wrap items-center gap-4 pt-4">
-                <button
-                  onClick={() => setActiveEpisode(firstEp)}
-                  className="px-7 py-3.5 rounded-2xl bg-[#F43F5E] hover:bg-[#fb7185] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-[0_0_20px_rgba(244,63,94,0.35)] transition-all active:scale-95"
-                >
-                  <Play className="w-5 h-5 fill-white" />
-                  <span>Watch Episode 1</span>
-                </button>
+                {Boolean((firstEp?.videoUrl && firstEp.videoUrl.trim()) || (anime.videoUrl && anime.videoUrl.trim())) && (
+                  <button
+                    onClick={() => setActiveEpisode(firstEp)}
+                    className="px-7 py-3.5 rounded-2xl bg-[#F43F5E] hover:bg-[#fb7185] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-[0_0_20px_rgba(244,63,94,0.35)] transition-all active:scale-95"
+                  >
+                    <Play className="w-5 h-5 fill-white" />
+                    <span>Watch Episode 1</span>
+                  </button>
+                )}
 
                 {anime.trailerUrl && (
                   <button
