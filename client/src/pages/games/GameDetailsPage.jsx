@@ -127,28 +127,13 @@ const GameDetailsPage = () => {
 
               {/* Actions */}
               <div className="flex flex-wrap items-center gap-3.5 pt-4">
-                {/* 1. Embedded Browser Playable Engine */}
-                {game.isEmbedded && (
-                  <button
-                    onClick={() => setIsGameModalOpen(true)}
-                    className="px-6 py-3.5 rounded-2xl bg-[#22D3EE] hover:bg-[#38bdf8] text-black font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-[0_0_25px_rgba(34,211,238,0.3)] transition-all active:scale-95"
-                  >
-                    <Gamepad2 className="w-5 h-5" />
-                    <span>Play Game Now</span>
-                  </button>
-                )}
-
-                {/* 2. Launch Now Link (Web / Cloud Gaming) */}
+                {/* 1. Launch Now Link (Web / Cloud Gaming) */}
                 {game.launchUrl && (
                   <a
                     href={game.launchUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`px-6 py-3.5 rounded-2xl font-extrabold text-sm sm:text-base flex items-center gap-2.5 transition-all active:scale-95 ${
-                      !game.isEmbedded
-                        ? 'bg-[#22D3EE] hover:bg-[#38bdf8] text-black shadow-[0_0_25px_rgba(34,211,238,0.3)]'
-                        : 'liquid-glass border border-[#22D3EE]/40 text-[#22D3EE] hover:bg-[#22D3EE]/10'
-                    }`}
+                    className="px-6 py-3.5 rounded-2xl bg-[#22D3EE] hover:bg-[#38bdf8] text-black font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-[0_0_25px_rgba(34,211,238,0.3)] transition-all active:scale-95"
                   >
                     <Rocket className="w-5 h-5" />
                     <span>Launch Now</span>
