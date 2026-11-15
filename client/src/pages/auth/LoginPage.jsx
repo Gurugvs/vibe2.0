@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, Sparkles, ArrowRight, ShieldCheck, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import GlassButton from '../../components/common/GlassButton';
 
 const LoginPage = () => {
-  const { login } = useAuth();
+  const { user, login, isAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -18,14 +18,33 @@ const LoginPage = () => {
 
   const from = location.state?.from?.pathname || '/';
 
+  // If already logged in as admin, route directly to Admin Control Panel
+  useEffect(() => {
+    if (user) {
+      if (isAdmin) {
+        navigate('/admin', { replace: true });
+      } else {
+        navigate(from, { replace: true });
+      }
+    }
+  }, [user, isAdmin, navigate, from]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
 
     try {
-      await login(email, password);
-      navigate(from, { replace: true });
+      const data = await login(email, password);
+      const role = data?.user?.role;
+      const isAdminRole = ['admin', 'super_admin', 'content_manager', 'moderator'].includes(role);
+
+      // When admin logs in, open the Admin Control Panel first
+      if (isAdminRole) {
+        navigate('/admin', { replace: true });
+      } else {
+        navigate(from, { replace: true });
+      }
     } catch (err) {
       setError(err.response?.data?.message || err.message || 'Login failed');
     } finally {

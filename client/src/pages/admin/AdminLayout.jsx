@@ -88,6 +88,39 @@ const AdminLayout = () => {
   const liveSiteRef = useRef(null);
   const createMenuRef = useRef(null);
 
+  // Keyboard Shortcuts preferences (synced with Admin Settings in real-time)
+  const [shortcutsConfig, setShortcutsConfig] = useState(() => {
+    try {
+      const saved = localStorage.getItem('vibe_admin_shortcuts_config');
+      return saved ? JSON.parse(saved) : {
+        enableShortcuts: true,
+        showSidebarShortcutBadges: false,
+        enableHoverShortcuts: true
+      };
+    } catch (e) {
+      return {
+        enableShortcuts: true,
+        showSidebarShortcutBadges: false,
+        enableHoverShortcuts: true
+      };
+    }
+  });
+
+  useEffect(() => {
+    const handleShortcutsUpdate = (e) => {
+      if (e.detail) {
+        setShortcutsConfig(e.detail);
+      } else {
+        try {
+          const saved = localStorage.getItem('vibe_admin_shortcuts_config');
+          if (saved) setShortcutsConfig(JSON.parse(saved));
+        } catch (err) {}
+      }
+    };
+    window.addEventListener('vibe-shortcuts-updated', handleShortcutsUpdate);
+    return () => window.removeEventListener('vibe-shortcuts-updated', handleShortcutsUpdate);
+  }, []);
+
   // Dedicated in-portal admin login state
   const [adminEmail, setAdminEmail] = useState('admin@vibe.io');
   const [adminPassword, setAdminPassword] = useState('VibeAdmin2026!');
@@ -109,6 +142,8 @@ const AdminLayout = () => {
 
   // Global Keyboard Shortcuts (Alt+1..Alt+0, Alt+U, Alt+R, Alt+S, Alt+H, Ctrl+B, Ctrl+K)
   useEffect(() => {
+    if (!shortcutsConfig.enableShortcuts) return;
+
     const handleKeyDown = (e) => {
       const targetTag = e.target.tagName ? e.target.tagName.toLowerCase() : '';
       const isInput = targetTag === 'input' || targetTag === 'textarea' || targetTag === 'select' || e.target.isContentEditable;
@@ -466,30 +501,12 @@ const AdminLayout = () => {
               )}
             </div>
 
-            {/* Quick Search Launcher Button inside Sidebar (Expanded only) */}
-            {!collapsed && (
-              <div className="p-3 pb-1">
-                <button
-                  onClick={() => setCommandPaletteOpen(true)}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-xs text-white/50 hover:text-white transition-all group shadow-sm"
-                >
-                  <div className="flex items-center gap-2">
-                    <Search className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform" />
-                    <span>Quick Actions...</span>
-                  </div>
-                  <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-white/10 text-white/60">
-                    Ctrl+K
-                  </kbd>
-                </button>
-              </div>
-            )}
-
             {/* Grouped Dynamic Island Navigation */}
-            <nav className={`py-3 space-y-4 ${collapsed ? 'px-2' : 'px-3'}`}>
+            <nav className={`py-4 space-y-4 ${collapsed ? 'px-2' : 'px-3'}`}>
               {ADMIN_NAV_GROUPS.map((group, groupIdx) => (
                 <div key={group.group} className="space-y-1">
                   {!collapsed ? (
-                    <p className="px-3 text-[10px] font-bold tracking-widest text-white/40 uppercase font-mono mb-2">
+                    <p className="px-3 text-[10px] font-bold tracking-widest text-white/35 uppercase font-mono mb-2">
                       {group.group}
                     </p>
                   ) : groupIdx > 0 ? (
@@ -598,9 +615,9 @@ const AdminLayout = () => {
                             </span>
                           )}
 
-                          {/* Shortcut Key Tag (Expanded Only) */}
-                          {!collapsed && item.shortcut && (
-                            <kbd className="relative z-10 px-1.5 py-0.5 text-[9px] font-mono text-white/35 group-hover:text-emerald-300 rounded bg-white/[0.04] border border-white/[0.08] transition-colors ml-1">
+                          {/* Shortcut Key Tag (Expanded Only) — controlled via Settings */}
+                          {!collapsed && item.shortcut && (shortcutsConfig.showSidebarShortcutBadges || (shortcutsConfig.enableHoverShortcuts && hoveredNavPath === item.path)) && (
+                            <kbd className="relative z-10 px-1.5 py-0.5 text-[9px] font-mono font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 rounded-md transition-all ml-1 shadow-sm">
                               {item.shortcut}
                             </kbd>
                           )}
@@ -612,8 +629,8 @@ const AdminLayout = () => {
                                 relative z-10 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-all ml-1.5
                                 ${
                                   isActive
-                                    ? 'bg-white/20 text-white'
-                                    : 'bg-white/[0.06] text-white/50 group-hover:text-white group-hover:bg-white/10'
+                                    ? 'bg-white/20 text-white shadow-sm'
+                                    : 'bg-white/[0.06] text-white/50 border border-white/[0.06] group-hover:text-white group-hover:bg-white/10 group-hover:border-white/15'
                                 }
                               `}
                             >

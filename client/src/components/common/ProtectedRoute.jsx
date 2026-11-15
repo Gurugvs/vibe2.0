@@ -29,7 +29,7 @@ export const ProtectedRoute = ({ children }) => {
  * If the user is already signed in, they are redirected to their destination or Home.
  */
 export const GuestRoute = ({ children }) => {
-  const { user, loading } = useAuth();
+  const { user, loading, isAdmin } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -37,7 +37,7 @@ export const GuestRoute = ({ children }) => {
   }
 
   if (user) {
-    const destination = location.state?.from?.pathname || '/';
+    const destination = location.state?.from?.pathname || (isAdmin ? '/admin' : '/');
     return <Navigate to={destination} replace />;
   }
 
