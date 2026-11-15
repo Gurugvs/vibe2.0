@@ -41,9 +41,9 @@ const ADMIN_NAV_GROUPS = [
   {
     group: 'DASHBOARD',
     items: [
-      { path: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true, shortcut: 'Alt+1', keyChar: '1' },
-      { path: '/admin/analytics', label: 'Analytics', icon: BarChart3, shortcut: 'Alt+2', keyChar: '2' },
-      { path: '/admin/activity', label: 'Activity Logs', icon: History, shortcut: 'Alt+3', keyChar: '3' }
+      { path: '/admin', label: 'Overview', icon: LayoutDashboard, exact: true, accent: '#22D3EE', shortcut: 'Alt+1', keyChar: '1' },
+      { path: '/admin/analytics', label: 'Analytics', icon: BarChart3, accent: '#38BDF8', shortcut: 'Alt+2', keyChar: '2' },
+      { path: '/admin/activity', label: 'Activity Logs', icon: History, accent: '#A78BFA', shortcut: 'Alt+3', keyChar: '3' }
     ]
   },
   {
@@ -58,17 +58,17 @@ const ADMIN_NAV_GROUPS = [
   {
     group: 'CURATION & FEEDS',
     items: [
-      { path: '/admin/homepage', label: 'Homepage Layout', icon: Sliders, shortcut: 'Alt+8', keyChar: '8' },
-      { path: '/admin/categories', label: 'Categories', icon: FolderTree, shortcut: 'Alt+9', keyChar: '9' },
-      { path: '/admin/sources', label: 'Content Sources', icon: Radio, shortcut: 'Alt+0', keyChar: '0' }
+      { path: '/admin/homepage', label: 'Homepage Layout', icon: Sliders, accent: '#F59E0B', shortcut: 'Alt+8', keyChar: '8' },
+      { path: '/admin/categories', label: 'Categories', icon: FolderTree, accent: '#10B981', shortcut: 'Alt+9', keyChar: '9' },
+      { path: '/admin/sources', label: 'Content Sources', icon: Radio, accent: '#EC4899', shortcut: 'Alt+0', keyChar: '0' }
     ]
   },
   {
     group: 'ACCESS & SYSTEM',
     items: [
-      { path: '/admin/users', label: 'Users', icon: Users, countKey: 'totalUsers', shortcut: 'Alt+U', keyChar: 'u' },
-      { path: '/admin/roles', label: 'Roles & Permissions', icon: Shield, shortcut: 'Alt+R', keyChar: 'r' },
-      { path: '/admin/settings', label: 'Settings', icon: Settings, shortcut: 'Alt+S', keyChar: 's' }
+      { path: '/admin/users', label: 'Users', icon: Users, accent: '#06B6D4', countKey: 'totalUsers', shortcut: 'Alt+U', keyChar: 'u' },
+      { path: '/admin/roles', label: 'Roles & Permissions', icon: Shield, accent: '#8B5CF6', shortcut: 'Alt+R', keyChar: 'r' },
+      { path: '/admin/settings', label: 'Settings', icon: Settings, accent: '#39FF88', shortcut: 'Alt+S', keyChar: 's' }
     ]
   }
 ];
@@ -367,7 +367,7 @@ const AdminLayout = () => {
             scale: 1.02
           }}
           transition={{ duration: 0.6 }}
-          className="absolute inset-2 sm:inset-3 rounded-3xl blur-2xl pointer-events-none transition-colors duration-500"
+          className={`absolute inset-2 sm:inset-3 blur-2xl pointer-events-none transition-colors duration-500 ${collapsed ? 'rounded-full' : 'rounded-3xl'}`}
           style={{ backgroundColor: activeColor }}
         />
 
@@ -388,18 +388,18 @@ const AdminLayout = () => {
           className={`
             relative flex flex-col justify-between
             h-[calc(100vh-1rem)] sm:h-[calc(100vh-1.5rem)]
-            bg-[#050811]/90 backdrop-blur-3xl
-            border border-white/15 rounded-3xl
-            shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_30px_rgba(16,185,129,0.08)]
+            bg-[#050811]/92 backdrop-blur-3xl
+            border border-white/15
+            shadow-[0_20px_50px_rgba(0,0,0,0.85)]
             overflow-visible transition-all duration-300
-            ${collapsed ? 'w-[74px]' : 'w-72'}
+            ${collapsed ? 'w-[68px] rounded-full sm:rounded-[36px] py-2.5' : 'w-72 rounded-3xl'}
           `}
         >
           {/* Top Specular Liquid Glass Highlight Ridge */}
-          <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none rounded-t-3xl z-10" />
+          <div className={`absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none z-10 ${collapsed ? 'rounded-full' : 'rounded-t-3xl'}`} />
 
           {/* Bottom Specular Liquid Glass Highlight Ridge */}
-          <div className="absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none rounded-b-3xl z-10" />
+          <div className={`absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none z-10 ${collapsed ? 'rounded-full' : 'rounded-b-3xl'}`} />
 
           {/* Real-Time Mouse Spotlight Glowing Animation */}
           <div
@@ -433,8 +433,8 @@ const AdminLayout = () => {
           <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar select-none flex flex-col min-h-0 relative z-10">
             {/* Dynamic Island Header */}
             <div className={`
-              h-20 flex items-center border-b border-white/[0.08] sticky top-0 bg-[#050811]/75 backdrop-blur-xl z-20 px-3
-              ${collapsed ? 'justify-center' : 'justify-between px-4'}
+              flex items-center sticky top-0 bg-[#050811]/75 backdrop-blur-xl z-20 px-3
+              ${collapsed ? 'h-16 justify-center border-b border-transparent' : 'h-20 justify-between px-4 border-b border-white/[0.08]'}
             `}>
               {!collapsed ? (
                 <>
@@ -460,18 +460,17 @@ const AdminLayout = () => {
               ) : (
                 <div className="relative">
                   <motion.button
-                    whileHover={{ scale: 1.12, rotate: [0, -3, 3, 0] }}
+                    whileHover={{ scale: 1.12 }}
                     whileTap={{ scale: 0.92 }}
                     transition={{ type: 'spring', stiffness: 450, damping: 20 }}
                     onClick={() => setCollapsed(false)}
                     onMouseEnter={() => setHoveredNavPath('brand-v')}
                     onMouseLeave={() => setHoveredNavPath(null)}
-                    className="relative group flex flex-col items-center justify-center w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-emerald-500/15 border border-white/15 hover:border-emerald-500/40 transition-all cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.5)]"
+                    className="relative group flex flex-col items-center justify-center w-10 h-10 rounded-full bg-white/[0.06] hover:bg-emerald-500/15 border border-white/15 hover:border-emerald-500/40 transition-all cursor-pointer shadow-md"
                     title="Click to Expand Sidebar (Ctrl+B)"
                   >
-                    <span className="text-lg font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
+                    <span className="text-base font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#39FF88] mt-0.5" />
-                    <ChevronRight className="w-3 h-3 text-emerald-400 absolute -right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                   </motion.button>
 
                   <AnimatePresence>
@@ -502,7 +501,7 @@ const AdminLayout = () => {
             </div>
 
             {/* Grouped Dynamic Island Navigation */}
-            <nav className={`py-4 space-y-4 ${collapsed ? 'px-2' : 'px-3'}`}>
+            <nav className={`py-3 space-y-3 ${collapsed ? 'px-1.5' : 'px-3'}`}>
               {ADMIN_NAV_GROUPS.map((group, groupIdx) => (
                 <div key={group.group} className="space-y-1">
                   {!collapsed ? (
@@ -510,7 +509,7 @@ const AdminLayout = () => {
                       {group.group}
                     </p>
                   ) : groupIdx > 0 ? (
-                    <div className="w-7 h-px bg-white/10 mx-auto my-2" />
+                    <div className="w-6 h-[1px] bg-white/10 mx-auto my-2.5" />
                   ) : null}
 
                   {group.items.map((item) => {
@@ -520,7 +519,7 @@ const AdminLayout = () => {
                       : location.pathname.startsWith(item.path);
 
                     const count = item.countKey ? catalogStats[item.countKey] : null;
-                    const itemAccent = item.accent || '#10B981';
+                    const itemAccent = item.accent || '#22D3EE';
 
                     return (
                       <div
@@ -535,7 +534,7 @@ const AdminLayout = () => {
                             relative flex items-center select-none group transition-all duration-200
                             ${
                               collapsed
-                                ? 'w-11 h-11 mx-auto justify-center rounded-2xl'
+                                ? 'w-10 h-10 sm:w-11 sm:h-11 mx-auto justify-center rounded-full'
                                 : 'justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold'
                             }
                             ${
@@ -545,7 +544,7 @@ const AdminLayout = () => {
                             }
                           `}
                         >
-                          {/* Gliding Active Capsule with Spring Physics */}
+                          {/* Gliding Active Capsule with Spring Physics (Matching First Image) */}
                           {isActive && (
                             <motion.div
                               layoutId="adminDynamicIslandActivePill"
@@ -555,11 +554,10 @@ const AdminLayout = () => {
                                 damping: 28,
                                 mass: 0.8
                               }}
-                              className="absolute inset-0 rounded-2xl shadow-md"
+                              className={`absolute inset-0 shadow-md ${collapsed ? 'rounded-full' : 'rounded-2xl'}`}
                               style={{
-                                backgroundColor: `${itemAccent}25`,
-                                border: `1px solid ${itemAccent}60`,
-                                boxShadow: `0 0 16px ${itemAccent}60, inset 0 1px 1px rgba(255, 255, 255, 0.4)`
+                                backgroundColor: itemAccent,
+                                boxShadow: `0 0 20px ${itemAccent}95, 0 0 40px ${itemAccent}40, inset 0 1px 1px rgba(255, 255, 255, 0.5)`
                               }}
                             />
                           )}
@@ -574,33 +572,25 @@ const AdminLayout = () => {
                                 damping: 28,
                                 mass: 0.8
                               }}
-                              className="absolute inset-0 rounded-2xl bg-white/10"
+                              className={`absolute inset-0 bg-white/10 ${collapsed ? 'rounded-full' : 'rounded-2xl'}`}
                             />
                           )}
 
-                          {/* Left Neon Accent Bar in Collapsed Mode */}
-                          {collapsed && isActive && (
-                            <span
-                              className="absolute left-1 top-1/2 -translate-y-1/2 w-1 h-4 rounded-full shadow-[0_0_8px_currentColor]"
-                              style={{ backgroundColor: itemAccent, color: itemAccent }}
-                            />
-                          )}
-
-                          {/* Icon with Micro-Spring Scale & Interactive Hover Wobble */}
+                          {/* Minimal Icon with Scale */}
                           <motion.div
-                            whileHover={{ scale: 1.22, rotate: [0, -4, 4, 0] }}
-                            whileTap={{ scale: 0.9 }}
+                            whileHover={{ scale: 1.18 }}
+                            whileTap={{ scale: 0.92 }}
                             transition={{ type: 'spring', stiffness: 450, damping: 18 }}
                             className="relative z-10 flex items-center justify-center flex-shrink-0"
                           >
                             <Icon
-                              className="w-4 h-4 transition-colors"
+                              className="w-4 h-4 sm:w-[18px] sm:h-[18px] transition-colors"
                               style={{
                                 color: isActive
-                                  ? itemAccent
+                                  ? '#08090B'
                                   : hoveredNavPath === item.path
                                   ? '#FFFFFF'
-                                  : 'rgba(255, 255, 255, 0.6)'
+                                  : 'rgba(255, 255, 255, 0.7)'
                               }}
                             />
                           </motion.div>
@@ -608,8 +598,8 @@ const AdminLayout = () => {
                           {/* Text Label (Expanded Only) */}
                           {!collapsed && (
                             <span
-                              className="relative z-10 truncate ml-3 flex-1"
-                              style={{ color: isActive ? '#FFFFFF' : undefined }}
+                              className="relative z-10 truncate ml-3 flex-1 font-bold"
+                              style={{ color: isActive ? '#08090B' : undefined }}
                             >
                               {item.label}
                             </span>
@@ -617,7 +607,13 @@ const AdminLayout = () => {
 
                           {/* Shortcut Key Tag (Expanded Only) — controlled via Settings */}
                           {!collapsed && item.shortcut && (shortcutsConfig.showSidebarShortcutBadges || (shortcutsConfig.enableHoverShortcuts && hoveredNavPath === item.path)) && (
-                            <kbd className="relative z-10 px-1.5 py-0.5 text-[9px] font-mono font-bold text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 rounded-md transition-all ml-1 shadow-sm">
+                            <kbd
+                              className={`relative z-10 px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-md transition-all ml-1 shadow-sm ${
+                                isActive
+                                  ? 'bg-black/20 text-black border border-black/30'
+                                  : 'text-emerald-400 bg-emerald-500/15 border border-emerald-500/30'
+                              }`}
+                            >
                               {item.shortcut}
                             </kbd>
                           )}
@@ -629,7 +625,7 @@ const AdminLayout = () => {
                                 relative z-10 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-all ml-1.5
                                 ${
                                   isActive
-                                    ? 'bg-white/20 text-white shadow-sm'
+                                    ? 'bg-black/20 text-black shadow-sm font-black'
                                     : 'bg-white/[0.06] text-white/50 border border-white/[0.06] group-hover:text-white group-hover:bg-white/10 group-hover:border-white/15'
                                 }
                               `}
@@ -693,7 +689,7 @@ const AdminLayout = () => {
           </div>
 
           {/* Dynamic Island Bottom Controls: Live Site & Profile */}
-          <div className={`p-2.5 border-t border-white/[0.08] space-y-2 bg-[#050811]/75 backdrop-blur-xl rounded-b-3xl relative z-20 ${collapsed ? 'flex flex-col items-center' : ''}`}>
+          <div className={`p-2 border-t border-white/[0.08] space-y-2 bg-[#050811]/75 backdrop-blur-xl relative z-20 ${collapsed ? 'flex flex-col items-center border-none' : 'rounded-b-3xl'}`}>
             {/* Return to Public Site */}
             <div className="relative w-full">
               <Link
@@ -702,7 +698,7 @@ const AdminLayout = () => {
                 onMouseLeave={() => setHoveredNavPath(null)}
                 className={`
                   flex items-center text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition-all group shadow-sm
-                  ${collapsed ? 'w-11 h-11 mx-auto justify-center rounded-2xl p-0' : 'justify-between px-3.5 py-2 rounded-2xl w-full'}
+                  ${collapsed ? 'w-10 h-10 mx-auto justify-center rounded-full p-0' : 'justify-between px-3.5 py-2 rounded-2xl w-full'}
                 `}
                 title="Go to Live Public Homepage"
               >
@@ -742,8 +738,8 @@ const AdminLayout = () => {
 
             {/* User Profile Card */}
             <div className={`
-              flex items-center rounded-2xl bg-white/[0.03] border border-white/[0.06] relative
-              ${collapsed ? 'w-11 h-11 justify-center p-0' : 'justify-between p-2 w-full'}
+              flex items-center bg-white/[0.03] border border-white/[0.06] relative
+              ${collapsed ? 'w-10 h-10 justify-center p-0 rounded-full mx-auto' : 'justify-between p-2 rounded-2xl w-full'}
             `}>
               <div
                 className="flex items-center gap-2.5 min-w-0"
