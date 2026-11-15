@@ -1,5 +1,29 @@
 import Movie from '../models/Movie.js';
 import { logAdminActivity } from '../utils/logger.js';
+import { fetchMovieMetadata } from '../utils/movieMetadata.js';
+
+// @desc    Auto-fill movie details by title
+// @route   GET /api/movies/autofill
+export const autofillMovie = async (req, res, next) => {
+  try {
+    const { title } = req.query;
+    if (!title || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Please enter a movie title to auto-fill details' });
+    }
+
+    const metadata = await fetchMovieMetadata(title.trim());
+    if (!metadata) {
+      return res.status(404).json({ success: false, message: `Could not find metadata for "${title}". Please enter manually.` });
+    }
+
+    res.json({
+      success: true,
+      data: metadata
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 // @desc    Get all movies with filters & pagination
 // @route   GET /api/movies

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Film, Plus, Edit, Trash2, Search, Eye, EyeOff, Star, CheckCircle, Download, ExternalLink } from 'lucide-react';
+import { Film, Plus, Edit, Trash2, Search, Eye, EyeOff, Star, CheckCircle, Download, ExternalLink, Sparkles, Wand2 } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
@@ -17,6 +17,8 @@ const AdminMovies = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingMovie, setEditingMovie] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [autofillLoading, setAutofillLoading] = useState(false);
+  const [autofillStatus, setAutofillStatus] = useState('');
 
   const [formData, setFormData] = useState({
     title: '',
@@ -37,8 +39,46 @@ const AdminMovies = () => {
     featured: false
   });
 
+  const handleAutofill = async (targetTitle = formData.title) => {
+    const query = (targetTitle || '').trim();
+    if (!query) {
+      alert('Please enter a movie title first (e.g. Inception, Interstellar, Dune)');
+      return;
+    }
+
+    setAutofillLoading(true);
+    setAutofillStatus('');
+    try {
+      const res = await API.get(`/movies/autofill?title=${encodeURIComponent(query)}`);
+      if (res.data?.success && res.data?.data) {
+        const d = res.data.data;
+        setFormData(prev => ({
+          ...prev,
+          title: d.title || prev.title,
+          director: d.director || prev.director,
+          cast: d.cast || prev.cast,
+          releaseYear: d.releaseYear || prev.releaseYear,
+          duration: d.duration || prev.duration,
+          rating: d.rating || prev.rating,
+          genres: d.genres || prev.genres,
+          posterUrl: d.posterUrl || prev.posterUrl,
+          backdropUrl: d.backdropUrl || prev.backdropUrl,
+          trailerUrl: d.trailerUrl || prev.trailerUrl,
+          description: d.description || prev.description
+        }));
+        setAutofillStatus(`Auto-filled details for "${d.title}"!`);
+        setTimeout(() => setAutofillStatus(''), 4500);
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not find details for this title. Please enter details manually.');
+    } finally {
+      setAutofillLoading(false);
+    }
+  };
+
   const handleOpenAdd = () => {
     setEditingMovie(null);
+    setAutofillStatus('');
     setFormData({
       title: '',
       description: '',
@@ -62,6 +102,7 @@ const AdminMovies = () => {
 
   const handleOpenEdit = (movie) => {
     setEditingMovie(movie);
+    setAutofillStatus('');
     setFormData({
       ...movie,
       trailerUrl: movie.trailerUrl || '',
@@ -337,17 +378,94 @@ const AdminMovies = () => {
         maxWidth="max-w-2xl"
       >
         <form onSubmit={handleSave} className="space-y-4">
+          {/* Movie Title with 1-Click Auto Fill */}
           <div>
-            <label className="block text-xs font-semibold text-white/80 mb-1">Movie Title</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Inception"
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
-            />
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-semibold text-white/80">Movie Title</label>
+              <button
+                type="button"
+                onClick={() => handleAutofill()}
+                disabled={autofillLoading || !formData.title.trim()}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#6366F1]/15 hover:bg-[#6366F1]/25 text-[#6366F1] hover:text-white border border-[#6366F1]/40 text-xs font-bold transition-all shadow-sm active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                title="Auto-fill Director, Cast, Release Year, Duration, Genres, Poster, Backdrop, Trailer, and Description from title"
+              >
+                {autofillLoading ? (
+                  <>
+                    <span className="w-3 h-3 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin" />
+                    <span>Auto-filling Details...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5 text-[#6366F1]" />
+                    <span>✨ Auto Fill Details</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <div className="relative">
+              <input
+                type="text"
+                required
+                placeholder="e.g. Inception, Interstellar, Avengers: Endgame, Oppenheimer..."
+                value={formData.title}
+                onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !formData.director) {
+                    e.preventDefault();
+                    handleAutofill(e.target.value);
+                  }
+                }}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
+              />
+            </div>
+            {autofillStatus && (
+              <p className="text-[11px] font-bold text-emerald-400 mt-1.5 flex items-center gap-1.5 animate-fade-in">
+                <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
+                <span>{autofillStatus}</span>
+              </p>
+            )}
           </div>
+
+          {/* Visual Artwork & Trailer Live Preview Card */}
+          {(formData.posterUrl || formData.backdropUrl) && (
+            <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.02] border border-white/[0.08] shadow-inner">
+              {formData.posterUrl && (
+                <img
+                  src={formData.posterUrl}
+                  alt="Poster preview"
+                  className="w-11 h-16 object-cover rounded-xl border border-white/10 bg-black/40 shadow-sm flex-shrink-0"
+                  onError={(e) => { e.target.style.display = 'none'; }}
+                />
+              )}
+              {formData.backdropUrl && (
+                <img
+                  src={formData.backdropUrl}
+                  alt="Backdrop preview"
+                  className="w-24 h-16 object-cover rounded-xl border border-white/10 bg-black/40 shadow-sm flex-shrink-0"
+                  onError={(e) => { e.target.style.display = 'none'; }}
+                />
+              )}
+              <div className="min-w-0 flex-1 text-xs">
+                <p className="font-bold text-white truncate">{formData.title || 'Movie Metadata Loaded'}</p>
+                <p className="text-[11px] text-white/50 truncate mt-0.5">
+                  {[formData.releaseYear, formData.duration, formData.genres].filter(Boolean).join(' • ')}
+                </p>
+                <div className="flex items-center gap-2 mt-1">
+                  {formData.rating && (
+                    <span className="text-[10px] font-bold text-amber-400 flex items-center gap-0.5">
+                      <Star className="w-3 h-3 fill-amber-400" />
+                      {formData.rating}
+                    </span>
+                  )}
+                  {formData.trailerUrl && (
+                    <span className="text-[10px] font-mono text-[#39FF88] bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20">
+                      Trailer Linked
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>

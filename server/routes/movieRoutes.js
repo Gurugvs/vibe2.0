@@ -4,11 +4,15 @@ import {
   getMovieById,
   createMovie,
   updateMovie,
-  deleteMovie
+  deleteMovie,
+  autofillMovie
 } from '../controllers/movieController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
+
+// Auto-fill movie metadata by title (Admin only)
+router.get('/autofill', protect, authorize('admin', 'super_admin', 'content_manager'), autofillMovie);
 
 router.route('/')
   .get(getMovies)
