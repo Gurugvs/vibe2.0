@@ -283,60 +283,75 @@ const AdminLayout = () => {
           className={`
             relative flex flex-col justify-between
             h-[calc(100vh-1rem)] sm:h-[calc(100vh-1.5rem)]
-            bg-[#000000]/92 backdrop-blur-3xl
+            bg-[#050811]/90 backdrop-blur-3xl
             border border-white/15 rounded-3xl
-            shadow-[0_20px_50px_rgba(0,0,0,0.85)]
+            shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_30px_rgba(16,185,129,0.08)]
             overflow-visible transition-all duration-300
             ${collapsed ? 'w-[74px]' : 'w-72'}
           `}
         >
           {/* Top Specular Liquid Glass Highlight Ridge */}
-          <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none rounded-t-3xl" />
+          <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none rounded-t-3xl z-10" />
+
+          {/* Bottom Specular Liquid Glass Highlight Ridge */}
+          <div className="absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none rounded-b-3xl z-10" />
+
+          {/* Animated Specular Glass Sheen Sweep */}
+          <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl z-0">
+            <div className="w-full h-full bg-gradient-to-r from-transparent via-white/[0.06] to-transparent animate-glass-sheen" />
+          </div>
 
           {/* Living Liquid Glass Background Layer */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl -z-10">
             <div
-              className="absolute -top-10 -right-10 w-40 h-40 rounded-full blur-3xl opacity-20 transition-colors duration-700"
+              className="absolute -top-12 -right-10 w-44 h-44 rounded-full blur-3xl opacity-25 transition-colors duration-700 animate-liquid-blob-1"
               style={{ backgroundColor: activeColor }}
             />
-            <div className="absolute -bottom-12 -left-10 w-44 h-44 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-14 -left-10 w-48 h-48 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none animate-liquid-blob-2" />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 rounded-full bg-cyan-500/10 blur-2xl pointer-events-none animate-liquid-blob-3" />
           </div>
 
           {/* Scrollable Upper Section */}
-          <div className="overflow-y-auto max-h-[82vh] pr-0.5 select-none no-scrollbar flex-1 flex flex-col">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar select-none flex flex-col min-h-0 relative z-10">
             {/* Dynamic Island Header */}
             <div className={`
-              h-20 flex items-center border-b border-white/[0.08] sticky top-0 bg-[#000000]/80 backdrop-blur-md z-10 px-3
+              h-20 flex items-center border-b border-white/[0.08] sticky top-0 bg-[#050811]/75 backdrop-blur-xl z-20 px-3
               ${collapsed ? 'justify-center' : 'justify-between px-4'}
             `}>
               {!collapsed ? (
-                <Link to="/admin" className="flex items-center gap-2.5 group">
-                  <span className="text-2xl font-black tracking-widest text-white group-hover:text-emerald-400 transition-colors">
-                    VIBE
-                  </span>
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono tracking-wider shadow-[0_0_12px_rgba(57,255,136,0.15)]">
-                    CONTROL
-                  </span>
-                </Link>
-              ) : (
-                <div className="relative flex items-center justify-center">
-                  <span className="text-xl font-black tracking-wider text-white">V</span>
-                  <span className="absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#39FF88]" />
-                </div>
-              )}
+                <>
+                  <Link to="/admin" className="flex items-center gap-2.5 group">
+                    <span className="text-2xl font-black tracking-widest text-white group-hover:text-emerald-400 transition-colors">
+                      VIBE
+                    </span>
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono tracking-wider shadow-[0_0_12px_rgba(57,255,136,0.15)]">
+                      CONTROL
+                    </span>
+                  </Link>
 
-              <motion.button
-                whileHover={{ scale: 1.15 }}
-                whileTap={{ scale: 0.9 }}
-                onClick={() => setCollapsed(!collapsed)}
-                className={`
-                  p-2 rounded-xl text-white/50 hover:text-emerald-400 hover:bg-white/10 transition-colors
-                  ${collapsed ? 'absolute -right-3 top-6 w-6 h-6 p-0 rounded-full bg-[#0B0E17] border border-white/20 flex items-center justify-center shadow-lg z-20' : ''}
-                `}
-                title={collapsed ? 'Expand Dynamic Island Sidebar' : 'Collapse Sidebar'}
-              >
-                {collapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-5 h-5" />}
-              </motion.button>
+                  <motion.button
+                    whileHover={{ scale: 1.15 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={() => setCollapsed(true)}
+                    className="p-2 rounded-xl text-white/50 hover:text-emerald-400 hover:bg-white/10 transition-colors"
+                    title="Collapse Sidebar"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </motion.button>
+                </>
+              ) : (
+                <motion.button
+                  whileHover={{ scale: 1.08 }}
+                  whileTap={{ scale: 0.94 }}
+                  onClick={() => setCollapsed(false)}
+                  className="relative group flex flex-col items-center justify-center w-11 h-11 rounded-2xl bg-white/[0.06] hover:bg-emerald-500/15 border border-white/15 hover:border-emerald-500/40 transition-all cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.5)]"
+                  title="Click to Expand Sidebar"
+                >
+                  <span className="text-lg font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#39FF88] mt-0.5" />
+                  <ChevronRight className="w-3 h-3 text-emerald-400 absolute -right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                </motion.button>
+              )}
             </div>
 
             {/* Quick Search Launcher Button inside Sidebar (Expanded only) */}
@@ -536,7 +551,7 @@ const AdminLayout = () => {
           </div>
 
           {/* Dynamic Island Bottom Controls: Live Site & Profile */}
-          <div className={`p-2.5 border-t border-white/[0.08] space-y-2 bg-[#000000]/60 rounded-b-3xl ${collapsed ? 'flex flex-col items-center' : ''}`}>
+          <div className={`p-2.5 border-t border-white/[0.08] space-y-2 bg-[#050811]/75 backdrop-blur-xl rounded-b-3xl relative z-20 ${collapsed ? 'flex flex-col items-center' : ''}`}>
             {/* Return to Public Site */}
             <div className="relative w-full">
               <Link
