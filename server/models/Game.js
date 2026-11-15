@@ -58,6 +58,10 @@ const gameSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  downloadUrl: {
+    type: String,
+    default: ''
+  },
   isEmbedded: {
     type: Boolean,
     default: true

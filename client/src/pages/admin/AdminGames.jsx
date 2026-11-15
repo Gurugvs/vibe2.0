@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Gamepad2, Plus, Edit, Trash2, Search, ExternalLink, Play } from 'lucide-react';
+import { Gamepad2, Plus, Edit, Trash2, Search, ExternalLink, Play, Film, Download, Rocket } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
@@ -35,6 +35,8 @@ const AdminGames = () => {
     rating: 9.0,
     thumbnail: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80',
     banner: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1920&q=80',
+    trailerUrl: '',
+    downloadUrl: '',
     launchUrl: '',
     isEmbedded: true,
     gameType: 'playable_2048',
@@ -85,6 +87,8 @@ const AdminGames = () => {
       rating: 9.0,
       thumbnail: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80',
       banner: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1920&q=80',
+      trailerUrl: '',
+      downloadUrl: '',
       launchUrl: '',
       isEmbedded: true,
       gameType: 'playable_2048',
@@ -98,6 +102,9 @@ const AdminGames = () => {
     setEditingGame(game);
     setFormData({
       ...game,
+      trailerUrl: game.trailerUrl || '',
+      downloadUrl: game.downloadUrl || '',
+      launchUrl: game.launchUrl || '',
       platform: Array.isArray(game.platform) ? game.platform.join(', ') : game.platform
     });
     setIsModalOpen(true);
@@ -256,7 +263,41 @@ const AdminGames = () => {
                       {g.isPublished ? 'PUBLISHED' : 'DRAFT'}
                     </button>
                   </td>
-                  <td className="py-3 px-4 text-right space-x-2">
+                  <td className="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                    {g.trailerUrl && (
+                      <a
+                        href={g.trailerUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block p-1.5 rounded-lg bg-amber-400/10 text-amber-400 hover:bg-amber-400/20 transition-colors"
+                        title="Watch Trailer"
+                      >
+                        <Film className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    {g.downloadUrl && (
+                      <a
+                        href={g.downloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        download
+                        className="inline-block p-1.5 rounded-lg bg-[#39FF88]/10 text-[#39FF88] hover:bg-[#39FF88]/20 transition-colors"
+                        title="Download Game File"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                      </a>
+                    )}
+                    {g.launchUrl && (
+                      <a
+                        href={g.launchUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block p-1.5 rounded-lg bg-cyan-400/10 text-cyan-400 hover:bg-cyan-400/20 transition-colors"
+                        title="Launch Game URL"
+                      >
+                        <Rocket className="w-3.5 h-3.5" />
+                      </a>
+                    )}
                     <button
                       onClick={() => handleOpenEdit(g)}
                       className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white"
@@ -351,39 +392,101 @@ const AdminGames = () => {
             </div>
           </div>
 
+          {/* Game Trailer Link */}
+          <div>
+            <label className="block text-xs font-semibold text-white/70 mb-1 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Film className="w-3.5 h-3.5 text-[#22D3EE]" />
+                <span>Game Trailer Video Link (YouTube / MP4)</span>
+              </span>
+              <span className="text-[10px] text-white/40 font-mono">Supports YouTube & MP4</span>
+            </label>
+            <input
+              type="url"
+              placeholder="https://www.youtube.com/watch?v=... or direct MP4 trailer link"
+              value={formData.trailerUrl || ''}
+              onChange={(e) => setFormData({ ...formData, trailerUrl: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all font-mono"
+            />
+          </div>
+
+          {/* Game Download Link (Important) */}
+          <div className="p-3.5 rounded-2xl bg-[#39FF88]/[0.06] border border-[#39FF88]/30 space-y-1.5 shadow-[0_0_20px_rgba(57,255,136,0.06)]">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-white flex items-center gap-2">
+                <Download className="w-4 h-4 text-[#39FF88]" />
+                <span>Game Download Link</span>
+              </label>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#39FF88]/20 text-[#39FF88] border border-[#39FF88]/40">
+                Important
+              </span>
+            </div>
+            <p className="text-[11px] text-white/50">
+              Direct download link (PC Installer, Steam, ZIP, APK, ROM, or setup package) provided to players for 1-click download.
+            </p>
+            <input
+              type="url"
+              placeholder="https://example.com/game-setup.exe or direct download link"
+              value={formData.downloadUrl || ''}
+              onChange={(e) => setFormData({ ...formData, downloadUrl: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[#39FF88]/40 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#39FF88] focus:ring-1 focus:ring-[#39FF88] transition-all font-mono"
+            />
+          </div>
+
+          {/* Launch Now Link Option */}
+          <div className="p-3.5 rounded-2xl bg-[#22D3EE]/[0.06] border border-[#22D3EE]/30 space-y-1.5 shadow-[0_0_20px_rgba(34,211,238,0.06)]">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-white flex items-center gap-2">
+                <Rocket className="w-4 h-4 text-[#22D3EE]" />
+                <span>Launch Now Link (Direct Web Play / Cloud Gaming Portal)</span>
+              </label>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#22D3EE]/20 text-[#22D3EE] border border-[#22D3EE]/40">
+                Play Online
+              </span>
+            </div>
+            <p className="text-[11px] text-white/50">
+              Direct browser play URL, WebGL, itch.io, cloud gaming, or external web portal triggered by the "Launch Now" button.
+            </p>
+            <input
+              type="url"
+              placeholder="https://play.game-site.com or external playable URL"
+              value={formData.launchUrl || ''}
+              onChange={(e) => setFormData({ ...formData, launchUrl: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[#22D3EE]/40 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:ring-1 focus:ring-[#22D3EE] transition-all font-mono"
+            />
+          </div>
+
+          {/* Execution Mode & Engine */}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-white/70 mb-1">Execution Mode</label>
               <select
                 value={formData.isEmbedded ? 'embedded' : 'external'}
                 onChange={(e) => setFormData({ ...formData, isEmbedded: e.target.value === 'embedded' })}
-                className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
               >
-                <option value="embedded">Browser Playable (Embedded Engine)</option>
-                <option value="external">External Official Launcher</option>
+                <option value="embedded">Browser Playable (Embedded VIBE Engine)</option>
+                <option value="external">External Web / Cloud Launcher (Uses Launch Now Link)</option>
               </select>
             </div>
             <div>
               <label className="block text-xs font-semibold text-white/70 mb-1">
-                {formData.isEmbedded ? 'Select Browser Game Engine' : 'Official Portal Launch URL'}
+                {formData.isEmbedded ? 'Select Browser Game Engine' : 'Launcher Integration'}
               </label>
               {formData.isEmbedded ? (
                 <select
                   value={formData.gameType}
                   onChange={(e) => setFormData({ ...formData, gameType: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
                 >
                   <option value="playable_2048">Cyber 2048 (Glass Slide Engine)</option>
                   <option value="playable_space_shooter">AeroStrike Space Defender (Canvas Combat)</option>
                 </select>
               ) : (
-                <input
-                  type="url"
-                  placeholder="https://official-game-site.com"
-                  value={formData.launchUrl}
-                  onChange={(e) => setFormData({ ...formData, launchUrl: e.target.value })}
-                  className="w-full px-3.5 py-2 rounded-xl px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
-                />
+                <div className="px-3.5 py-2.5 rounded-xl bg-white/[0.02] border border-white/10 text-xs text-white/60 flex items-center gap-2">
+                  <ExternalLink className="w-3.5 h-3.5 text-[#22D3EE]" />
+                  <span>Will open Launch Now Link above</span>
+                </div>
               )}
             </div>
           </div>

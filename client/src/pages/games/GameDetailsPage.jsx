@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Gamepad2, Bookmark, Star, ExternalLink, Cpu, HardDrive, Monitor, ArrowLeft } from 'lucide-react';
+import { Gamepad2, Bookmark, Star, ExternalLink, Cpu, HardDrive, Monitor, ArrowLeft, Film, Download, Rocket, Play } from 'lucide-react';
 import API from '../../services/api';
 import { useLibrary } from '../../context/LibraryContext';
 import GameCard from '../../components/cards/GameCard';
 import PlayableGameModal from '../../components/games/PlayableGameModal';
+import MediaPlayer from '../../components/players/MediaPlayer';
 import PageLoader from '../../components/common/PageLoader';
 import SafeImage from '../../components/common/SafeImage';
 
@@ -16,6 +17,7 @@ const GameDetailsPage = () => {
   const [similar, setSimilar] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isGameModalOpen, setIsGameModalOpen] = useState(false);
+  const [activeTrailer, setActiveTrailer] = useState(null);
 
   useEffect(() => {
     const fetchGame = async () => {
@@ -124,29 +126,71 @@ const GameDetailsPage = () => {
               </p>
 
               {/* Actions */}
-              <div className="flex items-center gap-4 pt-4">
-                <button
-                  onClick={() => setIsGameModalOpen(true)}
-                  className="px-7 py-3.5 rounded-2xl bg-[#A31C1B] hover:bg-[#b82221] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-xl transition-all active:scale-95"
-                >
-                  {game.isEmbedded ? (
-                    <>
-                      <Gamepad2 className="w-5 h-5" />
-                      <span>Play Game Now</span>
-                    </>
-                  ) : (
-                    <>
-                      <ExternalLink className="w-5 h-5" />
-                      <span>Launch Game</span>
-                    </>
-                  )}
-                </button>
+              <div className="flex flex-wrap items-center gap-3.5 pt-4">
+                {/* 1. Embedded Browser Playable Engine */}
+                {game.isEmbedded && (
+                  <button
+                    onClick={() => setIsGameModalOpen(true)}
+                    className="px-6 py-3.5 rounded-2xl bg-[#22D3EE] hover:bg-[#38bdf8] text-black font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-[0_0_25px_rgba(34,211,238,0.3)] transition-all active:scale-95"
+                  >
+                    <Gamepad2 className="w-5 h-5" />
+                    <span>Play Game Now</span>
+                  </button>
+                )}
 
+                {/* 2. Launch Now Link (Web / Cloud Gaming) */}
+                {game.launchUrl && (
+                  <a
+                    href={game.launchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`px-6 py-3.5 rounded-2xl font-extrabold text-sm sm:text-base flex items-center gap-2.5 transition-all active:scale-95 ${
+                      !game.isEmbedded
+                        ? 'bg-[#22D3EE] hover:bg-[#38bdf8] text-black shadow-[0_0_25px_rgba(34,211,238,0.3)]'
+                        : 'liquid-glass border border-[#22D3EE]/40 text-[#22D3EE] hover:bg-[#22D3EE]/10'
+                    }`}
+                  >
+                    <Rocket className="w-5 h-5" />
+                    <span>Launch Now</span>
+                  </a>
+                )}
+
+                {/* 3. Official Game Trailer */}
+                {game.trailerUrl && (
+                  <button
+                    onClick={() => setActiveTrailer({
+                      title: `${game.title} — Official Trailer`,
+                      subtitle: `${game.developer || 'VIBE Games'} • Official Game Trailer`,
+                      videoUrl: game.trailerUrl
+                    })}
+                    className="px-5 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border border-amber-400/40 text-amber-400 hover:bg-amber-400/10 transition-all active:scale-95"
+                  >
+                    <Film className="w-4 h-4" />
+                    <span>Watch Trailer</span>
+                  </button>
+                )}
+
+                {/* 4. Game Download Link */}
+                {game.downloadUrl && (
+                  <a
+                    href={game.downloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    download
+                    className="px-6 py-3.5 rounded-2xl bg-[#39FF88]/15 hover:bg-[#39FF88]/25 text-[#39FF88] font-extrabold text-sm sm:text-base flex items-center gap-2.5 border border-[#39FF88]/40 shadow-[0_0_20px_rgba(57,255,136,0.15)] transition-all active:scale-95"
+                    title="Download Game Setup / ROM"
+                  >
+                    <Download className="w-5 h-5 text-[#39FF88]" />
+                    <span>Download Game</span>
+                  </a>
+                )}
+
+                {/* 5. Save to Library */}
                 <button
                   onClick={() => toggleSave('game', game)}
                   className={`px-5 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border transition-all active:scale-95 ${
                     saved
-                      ? 'border-[#A31C1B] text-[#A31C1B] bg-[#A31C1B]/10'
+                      ? 'border-[#22D3EE] text-[#22D3EE] bg-[#22D3EE]/10'
                       : 'border-white/20 text-white hover:bg-white/10'
                   }`}
                 >
@@ -226,6 +270,15 @@ const GameDetailsPage = () => {
         isOpen={isGameModalOpen}
         onClose={() => setIsGameModalOpen(false)}
         game={game}
+      />
+
+      {/* Game Trailer Stream Modal */}
+      <MediaPlayer
+        isOpen={!!activeTrailer}
+        onClose={() => setActiveTrailer(null)}
+        title={activeTrailer?.title}
+        subtitle={activeTrailer?.subtitle}
+        videoUrl={activeTrailer?.videoUrl}
       />
     </div>
   );
