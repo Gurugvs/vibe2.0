@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Film, Play, Star, Sparkles, Filter, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Film, Play, Star, Sparkles, Filter, Search, Info } from 'lucide-react';
 import API from '../../services/api';
 import MovieCard from '../../components/cards/MovieCard';
 import CategoryFilter from '../../components/common/CategoryFilter';
