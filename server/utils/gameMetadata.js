@@ -112,6 +112,8 @@ export async function fetchGameMetadata(queryTitle) {
 
             const downloadUrl = `https://store.steampowered.com/app/${appId}`;
             const launchUrl = game.website || `https://store.steampowered.com/app/${appId}`;
+            const screenshots = (game.screenshots || []).map(s => s.path_full).slice(0, 8);
+            const streamUrl = game.movies?.[0]?.mp4?.max || game.movies?.[0]?.webm?.max || trailerUrl || '';
 
             return {
               title: game.name || cleanTitle,
@@ -120,7 +122,9 @@ export async function fetchGameMetadata(queryTitle) {
               rating,
               thumbnail,
               banner,
+              screenshots,
               trailerUrl,
+              streamUrl,
               downloadUrl,
               launchUrl,
               developer: game.developers?.[0] || 'Game Studio',
@@ -160,7 +164,9 @@ export async function fetchGameMetadata(queryTitle) {
             rating: 9.0,
             thumbnail,
             banner,
+            screenshots: [],
             trailerUrl,
+            streamUrl: trailerUrl || '',
             downloadUrl: '',
             launchUrl: '',
             developer: 'Game Studio',

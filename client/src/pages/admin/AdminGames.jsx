@@ -36,6 +36,8 @@ const AdminGames = () => {
     thumbnail: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80',
     banner: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1920&q=80',
     trailerUrl: '',
+    streamUrl: '',
+    screenshots: [],
     downloadUrl: '',
     launchUrl: '',
     isEmbedded: true,
@@ -70,6 +72,8 @@ const AdminGames = () => {
           thumbnail: d.thumbnail || prev.thumbnail,
           banner: d.banner || prev.banner,
           trailerUrl: d.trailerUrl || prev.trailerUrl,
+          streamUrl: d.streamUrl || prev.streamUrl,
+          screenshots: (d.screenshots && d.screenshots.length > 0) ? d.screenshots : prev.screenshots,
           downloadUrl: d.downloadUrl || prev.downloadUrl,
           launchUrl: d.launchUrl || prev.launchUrl,
           developer: d.developer || prev.developer,
@@ -131,6 +135,8 @@ const AdminGames = () => {
       thumbnail: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=600&q=80',
       banner: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=1920&q=80',
       trailerUrl: '',
+      streamUrl: '',
+      screenshots: [],
       downloadUrl: '',
       launchUrl: '',
       isEmbedded: true,
@@ -147,6 +153,8 @@ const AdminGames = () => {
     setFormData({
       ...game,
       trailerUrl: game.trailerUrl || '',
+      streamUrl: game.streamUrl || '',
+      screenshots: game.screenshots || [],
       downloadUrl: game.downloadUrl || '',
       launchUrl: game.launchUrl || '',
       platform: Array.isArray(game.platform) ? game.platform.join(', ') : game.platform
@@ -543,6 +551,27 @@ const AdminGames = () => {
               onChange={(e) => setFormData({ ...formData, trailerUrl: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all font-mono"
             />
+          </div>
+
+          {/* Authorized Stream Video Link (Optional) */}
+          <div>
+            <label className="block text-xs font-semibold text-white/70 mb-1 flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                <Play className="w-3.5 h-3.5 text-[#6366F1]" />
+                <span>Authorized Stream Video Link (Optional)</span>
+              </span>
+              <span className="text-[10px] text-white/40 font-mono">Optional Stream URL</span>
+            </label>
+            <input
+              type="url"
+              placeholder="https://commondatastorage.googleapis.com/... or direct MP4/HLS/YouTube stream link"
+              value={formData.streamUrl || ''}
+              onChange={(e) => setFormData({ ...formData, streamUrl: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all font-mono"
+            />
+            <p className="text-[10px] text-white/40 mt-1">
+              When provided, displays a prominent "Watch Stream" button on the game details page.
+            </p>
           </div>
 
           {/* Game Download Link (Important) */}

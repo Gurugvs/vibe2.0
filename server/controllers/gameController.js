@@ -96,11 +96,40 @@ export const getGameById = async (req, res, next) => {
       );
     }
 
-    const similar = await Game.find({
-      _id: { $ne: game._id },
-      isPublished: true,
-      genre: game.genre
-    }).limit(4);
+    // Find similar & recommended games
+    const genreTokens = (game.genre || '')
+      .split(/[,/|]+/)
+      .map(g => g.trim())
+      .filter(Boolean);
+
+    const orClauses = [];
+    if (genreTokens.length > 0) {
+      orClauses.push({ genre: { $regex: new RegExp(genreTokens.join('|'), 'i') } });
+    }
+    if (Array.isArray(game.platform) && game.platform.length > 0) {
+      orClauses.push({ platform: { $in: game.platform } });
+    }
+
+    let similar = [];
+    if (orClauses.length > 0) {
+      similar = await Game.find({
+        _id: { $ne: game._id },
+        isPublished: true,
+        $or: orClauses
+      }).limit(6);
+    }
+
+    if (similar.length < 4) {
+      const existingIds = [game._id, ...similar.map(s => s._id)];
+      const fallbacks = await Game.find({
+        _id: { $nin: existingIds },
+        isPublished: true
+      })
+      .sort({ rating: -1, plays: -1, createdAt: -1 })
+      .limit(6 - similar.length);
+
+      similar = [...similar, ...fallbacks];
+    }
 
     res.json({ success: true, data: game, similar });
   } catch (error) {
