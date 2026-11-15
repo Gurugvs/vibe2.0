@@ -254,7 +254,9 @@ const AdminMovies = () => {
                       </div>
                     </td>
                     <td className="py-3.5 px-4 text-white/70">
-                      {m.genres?.slice(0, 2).join(', ')}
+                      {Array.isArray(m.genres)
+                        ? m.genres.slice(0, 2).join(', ')
+                        : (typeof m.genres === 'string' ? m.genres : '—')}
                     </td>
                     <td className="py-3.5 px-4 text-white/50 font-mono">
                       {m.releaseYear} • {m.duration}

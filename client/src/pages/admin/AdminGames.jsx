@@ -220,22 +220,33 @@ const AdminGames = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {games.map((g) => (
-                <tr key={g._id} className="hover:bg-white/5 transition-colors">
-                  <td className="py-3 px-4 flex items-center gap-3">
-                    <img
-                      src={g.thumbnail}
-                      alt={g.title}
-                      className="w-12 h-8 object-cover rounded-md bg-white/5 flex-shrink-0"
-                    />
-                    <div>
-                      <p className="font-bold text-white max-w-[200px] truncate">{g.title}</p>
-                      <p className="text-[11px] text-[#39FF88]">{g.genre}</p>
-                    </div>
+              {games.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-white/40">
+                    <Gamepad2 className="w-8 h-8 mx-auto mb-2 opacity-30 text-[#22D3EE]" />
+                    <p className="text-sm font-semibold text-white/60">No game records found</p>
+                    <p className="text-xs text-white/40 mt-1">Use "+ Add Game" to publish browser or launchable games.</p>
                   </td>
-                  <td className="py-3 px-4 text-white/60">
-                    {g.platform?.slice(0, 2).join(', ')}
-                  </td>
+                </tr>
+              ) : (
+                games.map((g) => (
+                  <tr key={g._id} className="hover:bg-white/5 transition-colors">
+                    <td className="py-3 px-4 flex items-center gap-3">
+                      <img
+                        src={g.thumbnail}
+                        alt={g.title}
+                        className="w-12 h-8 object-cover rounded-md bg-white/5 flex-shrink-0"
+                      />
+                      <div>
+                        <p className="font-bold text-white max-w-[200px] truncate">{g.title}</p>
+                        <p className="text-[11px] text-[#39FF88]">{g.genre}</p>
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-white/60">
+                      {Array.isArray(g.platform)
+                        ? g.platform.slice(0, 2).join(', ')
+                        : (typeof g.platform === 'string' ? g.platform : '—')}
+                    </td>
                   <td className="py-3 px-4 font-mono">
                     {g.isEmbedded ? (
                       <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-[#39FF88] text-[10px] font-bold">
@@ -314,7 +325,7 @@ const AdminGames = () => {
                     </button>
                   </td>
                 </tr>
-              ))}
+              )))}
             </tbody>
           </table>
         </div>

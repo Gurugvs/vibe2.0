@@ -12,6 +12,7 @@ import FloatingNavigation from './components/navigation/FloatingNavigation';
 import FloatingMusicPlayer from './components/players/FloatingMusicPlayer';
 import PageTransition from './components/common/PageTransition';
 import RouteProgressBar from './components/common/RouteProgressBar';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import { ProtectedRoute, GuestRoute } from './components/common/ProtectedRoute';
 
 // Public Pages
@@ -65,8 +66,9 @@ function App() {
 
               {/* Main Routing Views with Animated Transitions */}
               <main className="flex-1 flex flex-col">
-                <AnimatePresence mode="wait">
-                  <Routes location={location} key={location.pathname.startsWith('/admin') ? '/admin' : location.pathname}>
+                <ErrorBoundary>
+                  <AnimatePresence mode="wait">
+                    <Routes location={location} key={location.pathname.startsWith('/admin') ? '/admin' : location.pathname}>
                     {/* Protected Entertainment Sections (Sign In / Login Required) */}
                     <Route path="/" element={<ProtectedRoute><PageTransition><HomePage /></PageTransition></ProtectedRoute>} />
                     <Route path="/movies" element={<ProtectedRoute><PageTransition><MoviesPage /></PageTransition></ProtectedRoute>} />
@@ -116,7 +118,8 @@ function App() {
                     } />
                   </Routes>
                 </AnimatePresence>
-              </main>
+              </ErrorBoundary>
+            </main>
 
               {/* Persistent Bottom Floating Navigation Dock */}
               <FloatingNavigation />

@@ -74,7 +74,7 @@ const ADMIN_NAV_GROUPS = [
 ];
 
 const AdminLayout = () => {
-  const { user, login, logout, isAdmin } = useAuth();
+  const { user, login, logout, isAdmin, loading } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(false);
@@ -82,6 +82,7 @@ const AdminLayout = () => {
   const [liveSiteMenuOpen, setLiveSiteMenuOpen] = useState(false);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [catalogStats, setCatalogStats] = useState({});
+  const [hoveredNavPath, setHoveredNavPath] = useState(null);
 
   const liveSiteRef = useRef(null);
   const createMenuRef = useRef(null);
@@ -156,7 +157,36 @@ const AdminLayout = () => {
     }
   };
 
-  // If visitor is not authenticated or lacks admin permissions, show Emerald Admin Login
+  // Compute current page label for breadcrumb and active accent color (unconditional)
+  const currentNav = ADMIN_NAV_GROUPS.flatMap(g => g.items).find(item =>
+    item.exact ? location.pathname === item.path : location.pathname.startsWith(item.path)
+  ) || ADMIN_NAV_GROUPS[0].items[0];
+
+  const activeColor = currentNav.accent || '#10B981';
+
+  // 1. Session verification in progress on page refresh
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#06080D] flex items-center justify-center p-4">
+        <div className="flex flex-col items-center gap-4">
+          <div className="relative">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center shadow-[0_0_30px_rgba(57,255,136,0.25)]">
+              <ShieldCheck className="w-7 h-7 text-[#39FF88]" />
+            </div>
+            <div className="absolute inset-0 rounded-2xl border-2 border-emerald-400/40 animate-ping opacity-25" />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+            <p className="text-xs font-mono font-bold text-emerald-400 tracking-widest uppercase">
+              Connecting to VIBE Control...
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 2. If visitor is not authenticated or lacks admin permissions, show Emerald Admin Login
   if (!user || !isAdmin) {
     return (
       <div className="min-h-screen bg-[#000000] text-white flex items-center justify-center p-4">
@@ -244,14 +274,6 @@ const AdminLayout = () => {
       </div>
     );
   }
-
-  // Compute current page label for breadcrumb and active accent color
-  const currentNav = ADMIN_NAV_GROUPS.flatMap(g => g.items).find(item =>
-    item.exact ? location.pathname === item.path : location.pathname.startsWith(item.path)
-  ) || ADMIN_NAV_GROUPS[0].items[0];
-
-  const activeColor = currentNav.accent || '#10B981';
-  const [hoveredNavPath, setHoveredNavPath] = useState(null);
 
   return (
     <div className="min-h-screen bg-[#06080D] text-white flex">

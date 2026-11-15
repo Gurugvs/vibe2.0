@@ -328,7 +328,11 @@ const AdminAnime = () => {
                     />
                     <div>
                       <p className="font-bold text-white max-w-[200px] truncate">{a.title}</p>
-                      <p className="text-[11px] text-white/50">{a.genres?.slice(0, 2).join(', ')}</p>
+                      <p className="text-[11px] text-white/50">
+                        {Array.isArray(a.genres)
+                          ? a.genres.slice(0, 2).join(', ')
+                          : (typeof a.genres === 'string' ? a.genres : '—')}
+                      </p>
                     </div>
                   </td>
                   <td className="py-3 px-4 text-white/70 font-mono text-[11px]">
