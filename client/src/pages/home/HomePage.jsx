@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Play, Info, Sparkles, ChevronRight, Bookmark } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Play, Info, Sparkles, ChevronRight, Bookmark, Sliders, ExternalLink } from 'lucide-react';
 import API from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useLibrary } from '../../context/LibraryContext';
@@ -16,8 +16,9 @@ import { BannerSkeleton } from '../../components/common/LoadingSkeleton';
 import SafeImage from '../../components/common/SafeImage';
 
 const HomePage = () => {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const { continueWatching } = useLibrary();
+  const navigate = useNavigate();
 
   const [homeData, setHomeData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -67,6 +68,18 @@ const HomePage = () => {
     <div className="min-h-screen pb-32 w-full">
       {/* SECTION 1: CINEMATIC HERO BANNER (Golden Theme Highlights) */}
       <section className="relative w-full h-[58vh] sm:h-[65vh] min-h-[460px] max-h-[660px] overflow-hidden flex items-center bg-[#08090B]">
+        {/* Quick Admin Floating Control Pill */}
+        {isAdmin && (
+          <Link
+            to="/admin/homepage"
+            className="absolute top-5 right-5 sm:right-10 z-30 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/70 hover:bg-black/90 text-[#FFC900] hover:text-white border border-[#FFC900]/40 text-xs font-bold backdrop-blur-xl shadow-[0_4px_20px_rgba(0,0,0,0.8)] transition-all active:scale-95 group cursor-pointer"
+            title="Open Homepage & Hero Banner Manager in Admin Portal"
+          >
+            <Sliders className="w-3.5 h-3.5 text-[#FFC900] group-hover:rotate-45 transition-transform" />
+            <span>⚙️ Admin Banner Controls</span>
+          </Link>
+        )}
+
         {/* Ambient Glowing Backdrop (Ensures zero black void even when offline) */}
         <div className="absolute inset-0 bg-gradient-to-br from-[#08090B] via-[#1c1602] to-[#08090B] overflow-hidden">
           <div className="absolute w-[600px] h-[600px] rounded-full blur-3xl opacity-30 bg-[#FFC900] -top-32 -left-20" />
@@ -103,7 +116,7 @@ const HomePage = () => {
               {currentBanner?.title}
             </h1>
 
-            {/* Subtitle / Description */}
+            {/* Subtitle / Description / What's New */}
             <p className="text-sm sm:text-base text-[#F5F3EF]/80 line-clamp-3 max-w-2xl font-normal leading-relaxed drop-shadow">
               {currentBanner?.subtitle}
             </p>
@@ -112,20 +125,34 @@ const HomePage = () => {
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 onClick={() => {
-                  setActiveMedia({
-                    title: currentBanner?.title,
-                    subtitle: currentBanner?.subtitle,
-                    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
-                  });
+                  if (currentBanner?.videoUrl) {
+                    setActiveMedia({
+                      title: currentBanner?.title,
+                      subtitle: currentBanner?.subtitle,
+                      videoUrl: currentBanner.videoUrl
+                    });
+                  } else if (currentBanner?.ctaLink) {
+                    if (currentBanner.ctaLink.startsWith('http')) {
+                      window.open(currentBanner.ctaLink, '_blank');
+                    } else {
+                      navigate(currentBanner.ctaLink);
+                    }
+                  } else {
+                    setActiveMedia({
+                      title: currentBanner?.title,
+                      subtitle: currentBanner?.subtitle,
+                      videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4'
+                    });
+                  }
                 }}
-                className="px-6 py-3.5 rounded-2xl bg-[#FFC900] text-[#08090B] font-extrabold text-sm sm:text-base flex items-center gap-2 shadow-glow-gold hover:bg-[#ffd429] hover:scale-105 active:scale-95 transition-all duration-200"
+                className="px-6 py-3.5 rounded-2xl bg-[#FFC900] text-[#08090B] font-extrabold text-sm sm:text-base flex items-center gap-2 shadow-glow-gold hover:bg-[#ffd429] hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer"
               >
                 <Play className="w-5 h-5 fill-current" />
                 <span>{currentBanner?.ctaText || 'Watch Now'}</span>
               </button>
 
               <Link
-                to={currentBanner?.secondaryLink || '/movies'}
+                to={currentBanner?.secondaryLink || currentBanner?.ctaLink || '/movies'}
                 className="px-6 py-3.5 rounded-2xl liquid-glass text-white font-bold text-sm sm:text-base flex items-center gap-2 hover:bg-white/10 active:scale-95 transition-all"
               >
                 <Info className="w-5 h-5" />

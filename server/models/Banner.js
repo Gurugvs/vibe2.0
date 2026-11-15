@@ -21,6 +21,10 @@ const bannerSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  videoUrl: {
+    type: String,
+    default: ''
+  },
   ctaText: {
     type: String,
     default: 'Watch Now'
