@@ -50,8 +50,71 @@ const MovieDetailsPage = () => {
   const [movieSongs, setMovieSongs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeMedia, setActiveMedia] = useState(null);
-  const [isMuted, setIsMuted] = useState(true);
+  // Default trailer audio to autoplay unmuted unless user preference has explicitly muted it
+  const [isMuted, setIsMuted] = useState(() => {
+    return localStorage.getItem('vibe_autoplay_trailer_audio') === 'false';
+  });
+  // Trailer sound button is hidden by default; can be enabled in User Settings
+  const [showAudioButton, setShowAudioButton] = useState(() => {
+    return localStorage.getItem('vibe_show_trailer_sound_btn') === 'true';
+  });
+  const [autoplayVideo, setAutoplayVideo] = useState(() => {
+    return localStorage.getItem('vibe_ambient_trailer_video') !== 'false';
+  });
   const [lightboxIndex, setLightboxIndex] = useState(null);
+
+  // Synchronize settings live if changed in settings tab or another window
+  useEffect(() => {
+    const handleSettingsSync = () => {
+      const savedAudio = localStorage.getItem('vibe_autoplay_trailer_audio');
+      setIsMuted(savedAudio === 'false');
+      setShowAudioButton(localStorage.getItem('vibe_show_trailer_sound_btn') === 'true');
+      const savedVideo = localStorage.getItem('vibe_ambient_trailer_video');
+      setAutoplayVideo(savedVideo !== 'false');
+    };
+
+    window.addEventListener('vibe-settings-updated', handleSettingsSync);
+    window.addEventListener('storage', handleSettingsSync);
+    return () => {
+      window.removeEventListener('vibe-settings-updated', handleSettingsSync);
+      window.removeEventListener('storage', handleSettingsSync);
+    };
+  }, []);
+
+  // Ensure trailer audio autoplays and is active
+  useEffect(() => {
+    if (!isMuted) {
+      const triggerAudio = () => {
+        try {
+          const iframes = document.querySelectorAll('iframe');
+          iframes.forEach((f) => {
+            f.contentWindow?.postMessage('{"event":"command","func":"unMute","args":""}', '*');
+            f.contentWindow?.postMessage('{"event":"command","func":"setVolume","args":[75]}', '*');
+            f.contentWindow?.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
+          });
+        } catch (e) {}
+      };
+
+      const t1 = setTimeout(triggerAudio, 600);
+      const t2 = setTimeout(triggerAudio, 1800);
+
+      // Unblock if browser autoplay policy requires initial user gesture
+      const handleFirstInteraction = () => {
+        triggerAudio();
+      };
+      window.addEventListener('click', handleFirstInteraction, { once: true });
+      window.addEventListener('pointerdown', handleFirstInteraction, { once: true });
+      window.addEventListener('scroll', handleFirstInteraction, { once: true });
+
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+        window.removeEventListener('click', handleFirstInteraction);
+        window.removeEventListener('pointerdown', handleFirstInteraction);
+        window.removeEventListener('scroll', handleFirstInteraction);
+      };
+    }
+  }, [isMuted, movie]);
 
   useEffect(() => {
     const fetchMovie = async () => {
@@ -164,7 +227,7 @@ const MovieDetailsPage = () => {
       <section className="relative w-full min-h-[76vh] flex items-end overflow-hidden">
         {/* Background Layer: Live Video Trailer / YouTube Loop / High-Res Backdrop */}
         <div className="absolute inset-0 pointer-events-none select-none overflow-hidden bg-black">
-          {ytTrailerId ? (
+          {autoplayVideo && ytTrailerId ? (
             <div className="absolute inset-0 w-full h-full overflow-hidden">
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${ytTrailerId}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=0&loop=1&playlist=${ytTrailerId}&playsinline=1&rel=0&showinfo=0&modestbranding=1&enablejsapi=1&iv_load_policy=3&disablekb=1`}
@@ -174,7 +237,7 @@ const MovieDetailsPage = () => {
                 tabIndex="-1"
               />
             </div>
-          ) : isDirectVideo ? (
+          ) : autoplayVideo && isDirectVideo ? (
             <video
               src={movie.trailerUrl}
               autoPlay
@@ -206,8 +269,8 @@ const MovieDetailsPage = () => {
           <span>All Movies</span>
         </Link>
 
-        {/* Floating Sound Toggle Button for Background Trailer */}
-        {Boolean(ytTrailerId || isDirectVideo) && (
+        {/* Floating Sound Toggle Button for Background Trailer (Hidden by default; can be enabled in User Settings) */}
+        {showAudioButton && Boolean(ytTrailerId || isDirectVideo) && (
           <button
             onClick={() => setIsMuted(!isMuted)}
             className="absolute top-6 right-6 z-20 flex items-center gap-2 px-3.5 py-2 rounded-xl liquid-glass text-xs font-bold text-white hover:bg-white/15 transition-all border border-white/15 shadow-xl active:scale-95 cursor-pointer"

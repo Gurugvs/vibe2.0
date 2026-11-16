@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, User, Shield, LogOut, Bookmark, Play, X, ChevronDown, Volume2 } from 'lucide-react';
+import { Search, User, Shield, LogOut, Bookmark, Play, X, ChevronDown, Volume2, Sliders } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../themes/ThemeContext';
 import { useMusicPlayer } from '../../context/MusicPlayerContext';
@@ -485,6 +485,15 @@ const Header = () => {
                         >
                           <Bookmark className="w-4 h-4 text-white/60" />
                           <span>My Library & Playlists</span>
+                        </Link>
+
+                        <Link
+                          to="/profile?tab=settings"
+                          onClick={() => setProfileOpen(false)}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                        >
+                          <Sliders className="w-4 h-4 text-white/60" />
+                          <span>Settings & Preferences</span>
                         </Link>
 
                         {isAdmin && (
