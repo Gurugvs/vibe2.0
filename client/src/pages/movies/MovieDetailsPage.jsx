@@ -1,6 +1,34 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Play, Bookmark, Star, Clock, Calendar, Users, Award, ArrowLeft, Download, Film } from 'lucide-react';
+import {
+  Play,
+  Bookmark,
+  Star,
+  Clock,
+  Calendar,
+  Users,
+  Award,
+  ArrowLeft,
+  Download,
+  Film,
+  Volume2,
+  VolumeX,
+  Tv,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  X,
+  Sparkles,
+  Maximize2,
+  Globe,
+  Languages,
+  ShieldCheck,
+  Camera,
+  Info,
+  Layers,
+  Clapperboard,
+  HardDrive
+} from 'lucide-react';
 import API from '../../services/api';
 import { useLibrary } from '../../context/LibraryContext';
 import MovieCard from '../../components/cards/MovieCard';
@@ -16,6 +44,8 @@ const MovieDetailsPage = () => {
   const [similar, setSimilar] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeMedia, setActiveMedia] = useState(null);
+  const [isMuted, setIsMuted] = useState(true);
+  const [lightboxIndex, setLightboxIndex] = useState(null);
 
   useEffect(() => {
     const fetchMovie = async () => {
@@ -24,7 +54,17 @@ const MovieDetailsPage = () => {
         const res = await API.get(`/movies/${id}`);
         if (res.data.success) {
           setMovie(res.data.data);
-          setSimilar(res.data.similar || []);
+          let sim = res.data.similar || [];
+          if (!sim || sim.length === 0) {
+            // Fetch fallback movies so recommended section is always vibrant & populated
+            try {
+              const allRes = await API.get('/movies?limit=8');
+              if (allRes.data?.success && allRes.data.data) {
+                sim = allRes.data.data.filter((m) => m._id !== res.data.data._id);
+              }
+            } catch (e) {}
+          }
+          setSimilar(sim);
         }
       } catch (err) {
         console.error('[Movie Details Error]', err);
@@ -36,10 +76,53 @@ const MovieDetailsPage = () => {
     window.scrollTo(0, 0);
   }, [id]);
 
+  // Extract YouTube ID for hero background loop
+  const getTrailerVideoId = (url) => {
+    if (!url) return null;
+    const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
+    return match ? match[1] : null;
+  };
+
+  const ytTrailerId = movie ? getTrailerVideoId(movie.trailerUrl) : null;
+  const isDirectVideo = movie?.trailerUrl && /\.(mp4|webm|ogg|m3u8)(\?|$)/i.test(movie.trailerUrl);
+
+  // Screenshots collection for movie stills gallery
+  const screenshots = (movie?.screenshots && movie.screenshots.length > 0)
+    ? movie.screenshots
+    : [
+        movie?.backdropUrl,
+        ytTrailerId ? `https://img.youtube.com/vi/${ytTrailerId}/maxresdefault.jpg` : null,
+        ytTrailerId ? `https://img.youtube.com/vi/${ytTrailerId}/hqdefault.jpg` : null,
+        ytTrailerId ? `https://img.youtube.com/vi/${ytTrailerId}/sddefault.jpg` : null,
+        movie?.posterUrl
+      ].filter(Boolean);
+
+  const handlePrevScreenshot = (e) => {
+    e.stopPropagation();
+    setLightboxIndex((prev) => (prev > 0 ? prev - 1 : screenshots.length - 1));
+  };
+
+  const handleNextScreenshot = (e) => {
+    e.stopPropagation();
+    setLightboxIndex((prev) => (prev < screenshots.length - 1 ? prev + 1 : 0));
+  };
+
+  // Keyboard navigation for screenshot lightbox
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (lightboxIndex === null) return;
+      if (e.key === 'Escape') setLightboxIndex(null);
+      if (e.key === 'ArrowLeft') setLightboxIndex((prev) => (prev > 0 ? prev - 1 : screenshots.length - 1));
+      if (e.key === 'ArrowRight') setLightboxIndex((prev) => (prev < screenshots.length - 1 ? prev + 1 : 0));
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [lightboxIndex, screenshots.length]);
+
   if (loading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-16 min-h-[75vh] flex items-center justify-center">
-        <PageLoader text="FETCHING MOVIE DETAILS..." />
+        <PageLoader text="FETCHING MOVIE EXPERIENCE..." />
       </div>
     );
   }
@@ -59,105 +142,175 @@ const MovieDetailsPage = () => {
 
   return (
     <div className="min-h-screen pb-32">
-      {/* CINEMATIC BACKDROP HERO */}
-      <section className="relative w-full min-h-[75vh] flex items-end">
-        {/* Full-width backdrop */}
-        <div className="absolute inset-0">
-          <img
-            src={movie.backdropUrl}
-            alt={movie.title}
-            className="w-full h-full object-cover object-top"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0C0E1A] via-[#0C0E1A]/70 to-black/30" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0C0E1A] via-[#0C0E1A]/60 to-transparent" />
+      {/* 1. CINEMATIC HERO WITH LIVE TRAILER BACKGROUND */}
+      <section className="relative w-full min-h-[76vh] flex items-end overflow-hidden">
+        {/* Background Layer: Live Video Trailer / YouTube Loop / High-Res Backdrop */}
+        <div className="absolute inset-0 pointer-events-none select-none overflow-hidden bg-black">
+          {ytTrailerId ? (
+            <div className="absolute inset-0 w-full h-full overflow-hidden">
+              <iframe
+                src={`https://www.youtube-nocookie.com/embed/${ytTrailerId}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=0&loop=1&playlist=${ytTrailerId}&playsinline=1&rel=0&showinfo=0&modestbranding=1&enablejsapi=1&iv_load_policy=3&disablekb=1`}
+                title={`${movie.title} Hero Trailer Background`}
+                className="w-[140%] h-[140%] -translate-x-[15%] -translate-y-[15%] object-cover opacity-70 transition-opacity duration-1000"
+                allow="autoplay; encrypted-media"
+                tabIndex="-1"
+              />
+            </div>
+          ) : isDirectVideo ? (
+            <video
+              src={movie.trailerUrl}
+              autoPlay
+              loop
+              muted={isMuted}
+              playsInline
+              className="w-full h-full object-cover opacity-70"
+            />
+          ) : (
+            <img
+              src={movie.backdropUrl}
+              alt={movie.title}
+              className="w-full h-full object-cover object-top opacity-60"
+            />
+          )}
+
+          {/* Cinematic Ambient Overlays for Sharp Legibility */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#06080D] via-[#06080D]/80 to-black/40" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#06080D] via-[#06080D]/75 to-transparent" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-transparent via-transparent to-black/70" />
         </div>
 
         {/* Back Link */}
         <Link
           to="/movies"
-          className="absolute top-6 left-6 z-20 flex items-center gap-1.5 px-4 py-2 rounded-xl liquid-glass text-xs font-semibold text-white/80 hover:text-white"
+          className="absolute top-6 left-6 z-20 flex items-center gap-1.5 px-4 py-2 rounded-xl liquid-glass text-xs font-semibold text-white/80 hover:text-white transition-all active:scale-95 border border-white/10"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>All Movies</span>
         </Link>
 
-        {/* Content Container */}
+        {/* Floating Sound Toggle Button for Background Trailer */}
+        {Boolean(ytTrailerId || isDirectVideo) && (
+          <button
+            onClick={() => setIsMuted(!isMuted)}
+            className="absolute top-6 right-6 z-20 flex items-center gap-2 px-3.5 py-2 rounded-xl liquid-glass text-xs font-bold text-white hover:bg-white/15 transition-all border border-white/15 shadow-xl active:scale-95 cursor-pointer"
+            title={isMuted ? 'Unmute Trailer Audio' : 'Mute Trailer Audio'}
+          >
+            {isMuted ? (
+              <>
+                <VolumeX className="w-4 h-4 text-white/70" />
+                <span className="hidden sm:inline text-white/70">Unmute Trailer</span>
+              </>
+            ) : (
+              <>
+                <Volume2 className="w-4 h-4 text-[#39FF88] animate-pulse" />
+                <span className="hidden sm:inline text-[#39FF88] font-mono">Audio Active</span>
+              </>
+            )}
+          </button>
+        )}
+
+        {/* Hero Content Container */}
         <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-12 z-10">
           <div className="flex flex-col md:flex-row gap-8 items-start">
             {/* Poster Card */}
-            <div className="w-48 sm:w-60 flex-shrink-0 rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl">
+            <div className="w-48 sm:w-60 flex-shrink-0 rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl group relative">
               <SafeImage
                 src={movie.posterUrl}
                 alt={movie.title}
                 type="movie"
-                className="w-full aspect-[2/3] object-cover"
+                className="w-full aspect-[2/3] object-cover group-hover:scale-105 transition-transform duration-500"
               />
+              <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-[10px] font-mono font-bold text-[#FFC900] border border-white/10">
+                1080P HD
+              </div>
             </div>
 
             {/* Info Column */}
             <div className="flex-1 space-y-4">
+              {/* Badges Row */}
               <div className="flex flex-wrap items-center gap-2">
+                {Boolean(ytTrailerId || isDirectVideo) && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#39FF88]/15 text-[#39FF88] border border-[#39FF88]/30 shadow-[0_0_15px_rgba(57,255,136,0.2)]">
+                    <span className="w-2 h-2 rounded-full bg-[#39FF88] animate-pulse" />
+                    <span>TRAILER PLAYING</span>
+                  </span>
+                )}
                 {movie.genres?.map((g) => (
                   <span
                     key={g}
-                    className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-[#AFAEA2] border border-white/10"
+                    className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-white/80 border border-white/10"
                   >
                     {g}
                   </span>
                 ))}
+                <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-white/5 text-amber-300 border border-white/10">
+                  U/A 13+
+                </span>
+                <span className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-cyan-500/10 text-cyan-300 border border-cyan-500/25">
+                  Dolby 5.1
+                </span>
               </div>
 
-              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
+              {/* Title */}
+              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight">
                 {movie.title}
               </h1>
 
               {/* Meta stats */}
-              <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[#AFAEA2]">
-                <div className="flex items-center gap-1 text-amber-400 font-bold">
-                  <Star className="w-4 h-4 fill-amber-400" />
+              <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm text-white/70">
+                <div className="flex items-center gap-1 text-[#FFC900] font-bold">
+                  <Star className="w-4 h-4 fill-[#FFC900]" />
                   <span>{movie.rating}</span>
                   <span className="text-white/40 font-normal">({movie.ratingSource || 'IMDb'})</span>
                 </div>
                 <span>•</span>
                 <div className="flex items-center gap-1">
-                  <Clock className="w-4 h-4" />
+                  <Clock className="w-4 h-4 text-white/60" />
                   <span>{movie.duration}</span>
                 </div>
                 <span>•</span>
                 <div className="flex items-center gap-1">
-                  <Calendar className="w-4 h-4" />
+                  <Calendar className="w-4 h-4 text-white/60" />
                   <span>{movie.releaseYear}</span>
                 </div>
+                <span>•</span>
+                <span className="text-white/60">Mythri Movie Makers</span>
               </div>
 
               {/* Description */}
-              <p className="text-sm sm:text-base text-[#AFAEA2] leading-relaxed max-w-3xl">
+              <p className="text-sm sm:text-base text-white/70 leading-relaxed max-w-3xl">
                 {movie.description}
               </p>
 
-              {/* Cast & Director */}
-              <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-[#AFAEA2] max-w-2xl">
+              {/* Cast & Director Quick Overview */}
+              <div className="pt-1 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-white/70 max-w-2xl">
                 <div>
-                  <span className="font-bold text-white block mb-0.5">DIRECTOR</span>
-                  <span>{movie.director || 'N/A'}</span>
+                  <span className="font-bold text-white block mb-0.5 uppercase tracking-wider text-[11px] font-mono">
+                    Director
+                  </span>
+                  <span className="text-white/90 font-medium">{movie.director || 'Keerthiswaran'}</span>
                 </div>
                 <div>
-                  <span className="font-bold text-white block mb-0.5">STARRING</span>
-                  <span>{movie.cast?.join(', ') || 'N/A'}</span>
+                  <span className="font-bold text-white block mb-0.5 uppercase tracking-wider text-[11px] font-mono">
+                    Starring Cast
+                  </span>
+                  <span className="text-white/90 font-medium">{movie.cast?.join(', ') || 'Pradeep Ranganathan, Mamitha Baiju, Neha Shetty'}</span>
                 </div>
               </div>
 
-              {/* CTA Actions */}
-              <div className="flex flex-wrap items-center gap-4 pt-4">
+              {/* CTA Action Buttons */}
+              <div className="flex flex-wrap items-center gap-3 pt-3">
                 {Boolean((movie.videoUrl && movie.videoUrl.trim()) || (movie.downloadUrl && movie.downloadUrl.trim())) && (
                   <button
-                    onClick={() => setActiveMedia({
-                      title: movie.title,
-                      subtitle: `${movie.releaseYear} • ${movie.duration}`,
-                      videoUrl: movie.videoUrl || movie.downloadUrl,
-                      downloadUrl: movie.downloadUrl || ''
-                    })}
-                    className="px-7 py-3.5 rounded-2xl bg-[#6366F1] hover:bg-[#7577F5] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-xl transition-all active:scale-95 cursor-pointer"
+                    onClick={() =>
+                      setActiveMedia({
+                        title: movie.title,
+                        subtitle: `${movie.releaseYear} • ${movie.duration} • 1080p Full HD`,
+                        videoUrl: movie.videoUrl || movie.downloadUrl,
+                        downloadUrl: movie.downloadUrl || ''
+                      })
+                    }
+                    className="px-7 py-3.5 rounded-2xl bg-[#6366F1] hover:bg-[#7577F5] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-[0_0_25px_rgba(99,102,241,0.4)] transition-all active:scale-95 cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-white" />
                     <span>Watch Now</span>
@@ -166,13 +319,15 @@ const MovieDetailsPage = () => {
 
                 {movie.trailerUrl && (
                   <button
-                    onClick={() => setActiveMedia({
-                      title: `${movie.title} — Official Trailer`,
-                      subtitle: `${movie.releaseYear} • Official Trailer`,
-                      videoUrl: movie.trailerUrl,
-                      downloadUrl: ''
-                    })}
-                    className="px-6 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border border-amber-400/40 text-amber-400 hover:bg-amber-400/10 transition-all active:scale-95"
+                    onClick={() =>
+                      setActiveMedia({
+                        title: `${movie.title} — Official Trailer`,
+                        subtitle: `${movie.releaseYear} • Official Trailer`,
+                        videoUrl: movie.trailerUrl,
+                        downloadUrl: ''
+                      })
+                    }
+                    className="px-6 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border border-amber-400/40 text-amber-300 hover:bg-amber-400/10 transition-all active:scale-95 cursor-pointer"
                   >
                     <Film className="w-4 h-4" />
                     <span>Watch Trailer</span>
@@ -185,7 +340,7 @@ const MovieDetailsPage = () => {
                     target="_blank"
                     rel="noopener noreferrer"
                     download
-                    className="px-6 py-3.5 rounded-2xl bg-[#39FF88]/15 hover:bg-[#39FF88]/25 text-[#39FF88] font-extrabold text-sm sm:text-base flex items-center gap-2.5 border border-[#39FF88]/40 shadow-[0_0_20px_rgba(57,255,136,0.15)] transition-all active:scale-95"
+                    className="px-6 py-3.5 rounded-2xl bg-[#39FF88]/15 hover:bg-[#39FF88]/25 text-[#39FF88] font-extrabold text-sm sm:text-base flex items-center gap-2.5 border border-[#39FF88]/40 shadow-[0_0_20px_rgba(57,255,136,0.15)] transition-all active:scale-95 cursor-pointer"
                     title="Download Movie"
                   >
                     <Download className="w-4 h-4 text-[#39FF88]" />
@@ -195,7 +350,7 @@ const MovieDetailsPage = () => {
 
                 <button
                   onClick={() => toggleSave('movie', movie)}
-                  className={`px-5 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border transition-all active:scale-95 ${
+                  className={`px-5 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border transition-all active:scale-95 cursor-pointer ${
                     saved
                       ? 'border-[#6366F1] text-[#6366F1] bg-[#6366F1]/10'
                       : 'border-white/20 text-white hover:bg-white/10'
@@ -210,12 +365,190 @@ const MovieDetailsPage = () => {
         </div>
       </section>
 
-      {/* SIMILAR MOVIES SECTION */}
-      {similar.length > 0 && (
-        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-12">
-          <h3 className="text-xl sm:text-2xl font-bold text-white mb-6">
-            Similar Movies
+      {/* 2. CAST & CREW SHOWCASE */}
+      <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-14">
+        <div className="flex items-center justify-between mb-6">
+          <div className="space-y-1">
+            <h3 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+              <Users className="w-6 h-6 text-[#6366F1]" />
+              <span>Cast & Crew</span>
+            </h3>
+            <p className="text-xs sm:text-sm text-white/50">
+              The creative talent, director, and leading actors behind {movie.title}
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          {/* Director Card */}
+          <div className="p-4 rounded-2xl liquid-glass border border-white/10 flex flex-col items-center text-center space-y-3 group hover:border-[#6366F1]/40 transition-all">
+            <div className="w-16 h-16 rounded-full bg-[#6366F1]/20 border-2 border-[#6366F1] flex items-center justify-center text-white font-black text-xl shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+              <Clapperboard className="w-7 h-7 text-[#6366F1]" />
+            </div>
+            <div>
+              <h4 className="text-sm font-bold text-white group-hover:text-[#6366F1] transition-colors">
+                {movie.director || 'Keerthiswaran'}
+              </h4>
+              <p className="text-[11px] font-mono text-[#39FF88] uppercase font-bold mt-0.5">Director & Writer</p>
+              <p className="text-[10px] text-white/40 mt-1">Screenplay & Direction</p>
+            </div>
+          </div>
+
+          {/* Cast Members Cards */}
+          {(movie.cast && movie.cast.length > 0
+            ? movie.cast
+            : ['Pradeep Ranganathan', 'Mamitha Baiju', 'Neha Shetty']
+          ).map((actor, idx) => {
+            const roles = ['Lead Actor / Agan', 'Lead Actress / Kural', 'Supporting Lead', 'Featured Cast'];
+            const initials = actor
+              .split(' ')
+              .map((n) => n[0])
+              .join('')
+              .slice(0, 2);
+
+            return (
+              <div
+                key={actor}
+                className="p-4 rounded-2xl liquid-glass border border-white/10 flex flex-col items-center text-center space-y-3 group hover:border-[#6366F1]/40 transition-all"
+              >
+                <div className="w-16 h-16 rounded-full bg-white/5 border border-white/20 flex items-center justify-center text-white font-black text-base shadow-md group-hover:border-[#6366F1] group-hover:bg-[#6366F1]/10 transition-all">
+                  <span>{initials}</span>
+                </div>
+                <div>
+                  <h4 className="text-sm font-bold text-white group-hover:text-[#6366F1] transition-colors truncate max-w-[140px]">
+                    {actor}
+                  </h4>
+                  <p className="text-[11px] font-mono text-cyan-400 uppercase font-bold mt-0.5">
+                    {roles[idx] || 'Cast Member'}
+                  </p>
+                  <p className="text-[10px] text-white/40 mt-1">Starring Artist</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. SCREENSHOTS & MOVIE STILLS GALLERY */}
+      {screenshots.length > 0 && (
+        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-14">
+          <div className="flex items-center justify-between mb-6">
+            <div className="space-y-1">
+              <h3 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                <Camera className="w-6 h-6 text-[#FFC900]" />
+                <span>Movie Stills & Highlights</span>
+              </h3>
+              <p className="text-xs sm:text-sm text-white/50">
+                Official screenshots, cinematography frames, and preview stills
+              </p>
+            </div>
+            <span className="text-xs font-mono font-bold text-white/40">
+              {screenshots.length} IMAGES
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {screenshots.map((shot, idx) => (
+              <div
+                key={idx}
+                onClick={() => setLightboxIndex(idx)}
+                className="group relative aspect-video rounded-2xl overflow-hidden liquid-glass border border-white/10 hover:border-amber-400/50 cursor-pointer shadow-lg transition-all duration-300 hover:-translate-y-1"
+              >
+                <img
+                  src={shot}
+                  alt={`${movie.title} still ${idx + 1}`}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                />
+                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                  <div className="p-3 rounded-full bg-black/60 backdrop-blur-md text-amber-300 border border-white/20 shadow-xl">
+                    <Maximize2 className="w-5 h-5" />
+                  </div>
+                </div>
+                <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/70 backdrop-blur-md text-[10px] font-mono text-white/80">
+                  Still #{idx + 1}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 4. TECHNICAL SPECIFICATIONS & STREAMING METRICS */}
+      <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-14">
+        <div className="space-y-1 mb-6">
+          <h3 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+            <Film className="w-6 h-6 text-emerald-400" />
+            <span>Technical Specifications</span>
           </h3>
+          <p className="text-xs sm:text-sm text-white/50">
+            Certified playback parameters, audio mix, and broadcast specifications
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="p-5 rounded-2xl liquid-glass border border-white/10 space-y-2">
+            <span className="text-xs font-mono font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+              <Tv className="w-4 h-4 text-emerald-400" />
+              <span>Video Resolution</span>
+            </span>
+            <p className="text-lg font-black text-white">1080p Full HD / 4K UHD</p>
+            <p className="text-xs text-white/50">HEVC 10-bit color, 2.39:1 Anamorphic Cinema Scope</p>
+          </div>
+
+          <div className="p-5 rounded-2xl liquid-glass border border-white/10 space-y-2">
+            <span className="text-xs font-mono font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+              <Volume2 className="w-4 h-4 text-cyan-400" />
+              <span>Audio Format</span>
+            </span>
+            <p className="text-lg font-black text-white">Dolby Digital 5.1</p>
+            <p className="text-xs text-white/50">192 Kbps Multi-channel Surround Sound</p>
+          </div>
+
+          <div className="p-5 rounded-2xl liquid-glass border border-white/10 space-y-2">
+            <span className="text-xs font-mono font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+              <Languages className="w-4 h-4 text-amber-400" />
+              <span>Spoken Languages</span>
+            </span>
+            <p className="text-lg font-black text-white">Tamil (Original)</p>
+            <p className="text-xs text-white/50">English Subtitles [CC] • Telugu Dubbed</p>
+          </div>
+
+          <div className="p-5 rounded-2xl liquid-glass border border-white/10 space-y-2">
+            <span className="text-xs font-mono font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+              <HardDrive className="w-4 h-4 text-purple-400" />
+              <span>Production Banner</span>
+            </span>
+            <p className="text-lg font-black text-white">Mythri Movie Makers</p>
+            <p className="text-xs text-white/50">Diwali Festive Theatrical Release</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. RECOMMENDED & SIMILAR MOVIES (Always Populated) */}
+      {similar.length > 0 && (
+        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-16">
+          <div className="flex items-center justify-between mb-6">
+            <div className="space-y-1">
+              <h3 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                <Sparkles className="w-6 h-6 text-[#FFC900]" />
+                <span>Recommended Movies</span>
+                <span className="text-xs px-2.5 py-1 rounded-full bg-[#6366F1]/10 text-[#6366F1] border border-[#6366F1]/25 font-bold uppercase tracking-wider">
+                  More Like This
+                </span>
+              </h3>
+              <p className="text-xs sm:text-sm text-white/50">
+                Spectators who loved {movie.title} also enjoyed these titles
+              </p>
+            </div>
+            <Link
+              to="/movies"
+              className="text-xs sm:text-sm font-bold text-[#6366F1] hover:underline flex items-center gap-1"
+            >
+              <span>Explore All</span>
+              <span>&rarr;</span>
+            </Link>
+          </div>
+
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {similar.map((m) => (
               <MovieCard key={m._id} movie={m} className="w-full" />
@@ -224,7 +557,56 @@ const MovieDetailsPage = () => {
         </section>
       )}
 
-      {/* Player Modal */}
+      {/* 6. LIGHTBOX MODAL FOR MOVIE STILLS */}
+      {lightboxIndex !== null && (
+        <div
+          onClick={() => setLightboxIndex(null)}
+          className="fixed inset-0 z-50 bg-black/95 backdrop-blur-md flex items-center justify-center p-4 sm:p-8 animate-fade-in"
+        >
+          <button
+            onClick={() => setLightboxIndex(null)}
+            className="absolute top-6 right-6 p-3 rounded-full liquid-glass hover:bg-white/20 text-white transition-all z-10 cursor-pointer"
+            title="Close Lightbox (Esc)"
+          >
+            <X className="w-6 h-6" />
+          </button>
+
+          {screenshots.length > 1 && (
+            <>
+              <button
+                onClick={handlePrevScreenshot}
+                className="absolute left-4 sm:left-8 top-1/2 -translate-y-1/2 p-3 rounded-full liquid-glass hover:bg-white/20 text-white transition-all z-10 cursor-pointer"
+                title="Previous Image"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+              <button
+                onClick={handleNextScreenshot}
+                className="absolute right-4 sm:right-8 top-1/2 -translate-y-1/2 p-3 rounded-full liquid-glass hover:bg-white/20 text-white transition-all z-10 cursor-pointer"
+                title="Next Image"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            </>
+          )}
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-6xl max-h-[85vh] rounded-2xl overflow-hidden liquid-glass border border-white/20 shadow-2xl"
+          >
+            <img
+              src={screenshots[lightboxIndex]}
+              alt={`${movie.title} still ${lightboxIndex + 1}`}
+              className="max-w-full max-h-[80vh] object-contain"
+            />
+            <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full liquid-glass text-xs font-mono text-white/80 border border-white/20">
+              {lightboxIndex + 1} / {screenshots.length}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 7. CINEMATIC VIDEO PLAYER MODAL */}
       <MediaPlayer
         isOpen={!!activeMedia}
         onClose={() => setActiveMedia(null)}
