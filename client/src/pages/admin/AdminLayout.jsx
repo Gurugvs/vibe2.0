@@ -82,17 +82,17 @@ function DockIconItem({ item, isActive, count, itemAccent, mouseX, hoveredNavPat
     return val - (bounds.x + bounds.width / 2);
   });
 
-  // Smooth magnification wave: width/height expands from 40px to 50px within 110px radius
-  const sizeSync = useTransform(distance, [-110, 0, 110], [40, 50, 40]);
-  const size = useSpring(sizeSync, { mass: 0.1, stiffness: 350, damping: 25 });
+  // Smooth magnification wave: width/height expands from 36px to 42px within 100px radius
+  const sizeSync = useTransform(distance, [-100, 0, 100], [36, 42, 36]);
+  const size = useSpring(sizeSync, { mass: 0.1, stiffness: 400, damping: 28 });
 
-  // Magnetic elevation: lifts upward smoothly directly under cursor
-  const ySync = useTransform(distance, [-110, 0, 110], [0, -5, 0]);
-  const y = useSpring(ySync, { mass: 0.1, stiffness: 350, damping: 25 });
+  // Subtle magnetic elevation under cursor: 0 to -2.5px
+  const ySync = useTransform(distance, [-100, 0, 100], [0, -2.5, 0]);
+  const y = useSpring(ySync, { mass: 0.1, stiffness: 400, damping: 28 });
 
-  // Icon inside also scales smoothly
-  const iconSizeSync = useTransform(distance, [-110, 0, 110], [17, 22, 17]);
-  const iconSize = useSpring(iconSizeSync, { mass: 0.1, stiffness: 350, damping: 25 });
+  // Icon inside scales subtly
+  const iconSizeSync = useTransform(distance, [-100, 0, 100], [16, 19, 16]);
+  const iconSize = useSpring(iconSizeSync, { mass: 0.1, stiffness: 400, damping: 28 });
 
   const Icon = item.icon;
 
@@ -121,7 +121,7 @@ function DockIconItem({ item, isActive, count, itemAccent, mouseX, hoveredNavPat
               className="absolute inset-0 rounded-full shadow-md pointer-events-none"
               style={{
                 backgroundColor: itemAccent,
-                boxShadow: `0 0 20px ${itemAccent}95, 0 0 35px ${itemAccent}40, inset 0 1px 1px rgba(255, 255, 255, 0.5)`
+                boxShadow: `0 0 16px ${itemAccent}80, inset 0 1px 1px rgba(255, 255, 255, 0.4)`
               }}
             />
           )}
@@ -152,7 +152,7 @@ function DockIconItem({ item, isActive, count, itemAccent, mouseX, hoveredNavPat
                   ? '#08090B'
                   : hoveredNavPath === item.path
                   ? '#FFFFFF'
-                  : 'rgba(255, 255, 255, 0.7)'
+                  : 'rgba(255, 255, 255, 0.75)'
               }}
             />
           </motion.div>
@@ -218,17 +218,32 @@ function DockActionButton({ children, mouseX, hoveredKey, setHoveredKey, current
     return val - (bounds.x + bounds.width / 2);
   });
 
-  const sizeSync = useTransform(distance, [-110, 0, 110], [40, 50, 40]);
-  const size = useSpring(sizeSync, { mass: 0.1, stiffness: 350, damping: 25 });
-  const ySync = useTransform(distance, [-110, 0, 110], [0, -5, 0]);
-  const y = useSpring(ySync, { mass: 0.1, stiffness: 350, damping: 25 });
+  const sizeSync = useTransform(distance, [-100, 0, 100], [36, 42, 36]);
+  const size = useSpring(sizeSync, { mass: 0.1, stiffness: 400, damping: 28 });
+  const ySync = useTransform(distance, [-100, 0, 100], [0, -2.5, 0]);
+  const y = useSpring(ySync, { mass: 0.1, stiffness: 400, damping: 28 });
 
   const content = (
     <motion.div
       style={{ width: size, height: size, y }}
       className={`relative flex items-center justify-center rounded-full select-none cursor-pointer ${className || ''}`}
     >
-      {children}
+      {/* Inactive Hover Indicator */}
+      {currentHovered === hoveredKey && (
+        <motion.div
+          layoutId="adminBottomHoverCapsule"
+          transition={{
+            type: 'spring',
+            stiffness: 380,
+            damping: 28,
+            mass: 0.8
+          }}
+          className="absolute inset-0 rounded-full bg-white/10 pointer-events-none"
+        />
+      )}
+      <div className="relative z-10 flex items-center justify-center">
+        {children}
+      </div>
     </motion.div>
   );
 
@@ -778,12 +793,6 @@ const AdminLayout = () => {
 
       {/* 4. FLOATING BOTTOM DYNAMIC ISLAND TASK DOCK */}
       <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 select-none max-w-[calc(100vw-1.5rem)]">
-        {/* Subtle Ambient Backlight Halo Behind the Island Dock */}
-        <div
-          className="absolute -inset-1 rounded-full blur-xl pointer-events-none opacity-20 -z-20 transition-colors duration-500"
-          style={{ backgroundColor: activeColor }}
-        />
-
         {/* Dynamic Island Pill with Deep Obsidian Liquid Glass & GPU Mouse Move Spotlight */}
         <div
           ref={dockRef}
@@ -791,17 +800,17 @@ const AdminLayout = () => {
           onMouseLeave={handleMouseLeave}
           className="
             relative flex items-center gap-1 sm:gap-1.5
-            px-2 sm:px-3 py-2
-            bg-[#03060C]/94 backdrop-blur-3xl
-            border border-white/[0.14] rounded-full
+            h-13 sm:h-14 px-3 sm:px-3.5 py-1.5
+            bg-[#000000]/92 backdrop-blur-3xl
+            border border-white/15 rounded-full
             shadow-[0_20px_50px_rgba(0,0,0,0.85)]
             overflow-visible
           "
         >
           {/* Specular White Top Highlight Ridge */}
-          <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none rounded-full z-20" />
+          <div className="absolute inset-x-4 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none rounded-full z-20" />
 
-          {/* Smooth GPU Mouse-Tracking Spotlight Glow (0 Re-renders) */}
+          {/* Smooth GPU Mouse-Tracking Spotlight Glow (Neutral soft specular sheen, no green color cast) */}
           <motion.div
             style={{ opacity: smoothSpotOpacity }}
             className="pointer-events-none absolute inset-0 rounded-full z-0 overflow-hidden"
@@ -810,9 +819,9 @@ const AdminLayout = () => {
               style={{
                 x: smoothSpotX,
                 y: smoothSpotY,
-                background: `radial-gradient(130px circle at center, rgba(255, 255, 255, 0.12), ${activeColor}20 40%, transparent 70%)`
+                background: 'radial-gradient(110px circle at center, rgba(255, 255, 255, 0.08), transparent 70%)'
               }}
-              className="w-64 h-64 -translate-x-1/2 -translate-y-1/2 absolute"
+              className="w-56 h-56 -translate-x-1/2 -translate-y-1/2 absolute"
             />
           </motion.div>
 
@@ -825,7 +834,7 @@ const AdminLayout = () => {
               setHoveredKey={setHoveredNavPath}
               currentHovered={hoveredNavPath}
               to="/admin"
-              className="bg-white/[0.08] hover:bg-emerald-500/20 border border-white/15 hover:border-emerald-500/40 shadow-md group"
+              className="text-white hover:text-emerald-400 group"
               tooltip={
                 <>
                   <span className="text-emerald-400">VIBE Control</span>
@@ -835,48 +844,42 @@ const AdminLayout = () => {
                 </>
               }
             >
-              <span className="text-base font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
-              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#39FF88]" />
+              <span className="text-sm font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
+              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#39FF88]" />
             </DockActionButton>
 
-            {/* Glass Divider */}
-            <div className="w-[1px] h-5 bg-white/15 mx-0.5 sm:mx-1 flex-shrink-0" />
+            {/* Subtle Divider */}
+            <div className="w-[1px] h-4 bg-white/15 mx-0.5 flex-shrink-0" />
 
-            {/* 2. GROUPED NAVIGATION MODULES */}
-            {ADMIN_NAV_GROUPS.map((group, groupIdx) => (
-              <React.Fragment key={group.group}>
-                {groupIdx > 0 && (
-                  <div className="w-[1px] h-5 bg-white/15 mx-0.5 sm:mx-1 flex-shrink-0" />
-                )}
-                <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-                  {group.items.map((item) => {
-                    const isActive = item.exact
-                      ? location.pathname === item.path
-                      : location.pathname.startsWith(item.path);
+            {/* 2. NAVIGATION MODULES (Clean uniform icons, no cluttered vertical dividers!) */}
+            <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
+              {ADMIN_NAV_GROUPS.flatMap((group) => group.items).map((item) => {
+                const isActive = item.exact
+                  ? location.pathname === item.path
+                  : location.pathname.startsWith(item.path);
 
-                    const count = item.countKey ? catalogStats[item.countKey] : null;
-                    const itemAccent = item.accent || '#22D3EE';
+                const count = item.countKey ? catalogStats[item.countKey] : null;
+                const itemAccent = item.accent || '#22D3EE';
+                const parentGroup = ADMIN_NAV_GROUPS.find((g) => g.items.some((i) => i.path === item.path))?.group || 'Admin';
 
-                    return (
-                      <DockIconItem
-                        key={item.path}
-                        item={item}
-                        isActive={isActive}
-                        count={count}
-                        itemAccent={itemAccent}
-                        mouseX={mouseX}
-                        hoveredNavPath={hoveredNavPath}
-                        setHoveredNavPath={setHoveredNavPath}
-                        groupName={group.group}
-                      />
-                    );
-                  })}
-                </div>
-              </React.Fragment>
-            ))}
+                return (
+                  <DockIconItem
+                    key={item.path}
+                    item={item}
+                    isActive={isActive}
+                    count={count}
+                    itemAccent={itemAccent}
+                    mouseX={mouseX}
+                    hoveredNavPath={hoveredNavPath}
+                    setHoveredNavPath={setHoveredNavPath}
+                    groupName={parentGroup}
+                  />
+                );
+              })}
+            </div>
 
-            {/* Glass Divider */}
-            <div className="w-[1px] h-5 bg-white/15 mx-0.5 sm:mx-1 flex-shrink-0" />
+            {/* Subtle Divider */}
+            <div className="w-[1px] h-4 bg-white/15 mx-0.5 flex-shrink-0" />
 
             {/* 3. SWITCH TO LIVE SITE (GLOBE) */}
             <DockActionButton
@@ -885,7 +888,7 @@ const AdminLayout = () => {
               setHoveredKey={setHoveredNavPath}
               currentHovered={hoveredNavPath}
               to="/"
-              className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 shadow-sm group"
+              className="text-white/70 hover:text-emerald-400 group"
               tooltip={
                 <>
                   <Globe className="w-3.5 h-3.5 text-emerald-400" />
@@ -896,7 +899,7 @@ const AdminLayout = () => {
                 </>
               }
             >
-              <Globe className="w-4 h-4 text-emerald-400 group-hover:rotate-45 transition-transform" />
+              <Globe className="w-4 h-4 text-white/70 group-hover:text-emerald-400 group-hover:rotate-45 transition-transform" />
             </DockActionButton>
 
             {/* 4. USER PROFILE AVATAR & QUICK CONTROLS */}
@@ -907,7 +910,7 @@ const AdminLayout = () => {
                 setHoveredKey={setHoveredNavPath}
                 currentHovered={hoveredNavPath}
                 onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-                className="bg-white/[0.04] border border-white/15 hover:border-emerald-400/50"
+                className="group p-0"
                 tooltip={
                   !profileMenuOpen ? (
                     <div className="text-left">
@@ -920,9 +923,9 @@ const AdminLayout = () => {
                 <img
                   src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
                   alt={user.name}
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-emerald-400/40 shadow-sm"
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-white/20 group-hover:border-emerald-400/70 shadow-sm transition-colors"
                 />
-                <span className="absolute bottom-1 right-1 w-2 h-2 rounded-full bg-emerald-400 border border-black shadow-[0_0_6px_#39FF88]" />
+                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 border border-[#06080D] shadow-[0_0_6px_#39FF88]" />
               </DockActionButton>
 
               {/* Profile Popover Menu (when clicked) */}
