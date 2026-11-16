@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, X, Download, Film, ExternalLink } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
+import API from '../../services/api';
 
-// Helper to detect and extract YouTube, Vimeo, or Web Stream / Embed Player data
+// Helper to detect and extract YouTube or Vimeo embed data
 export const getEmbedData = (url) => {
   if (!url || typeof url !== 'string') return null;
   const str = url.trim();
@@ -22,20 +23,6 @@ export const getEmbedData = (url) => {
     return {
       type: 'vimeo',
       url: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`
-    };
-  }
-
-  // Direct video file extensions that should play natively in HTML5 <video> tag
-  const isDirectVideoFile = /\.(mp4|webm|mkv|m3u8|mov|ogg|avi)(\?.*)?$/i.test(str);
-
-  // Streaming hosts and web stream embed pages (e.g. onestream, streamwish, vidsrc, vidcloud, streamtape, etc.)
-  const isWebStreamHost = /(onestream|streamwish|vidsrc|vidcloud|streamtape|dood|filemoon|streamhide|superembed|2embed|vidplay|multiembed|autoembed|play\.|\/stream\/|\/embed\/)/i.test(str);
-
-  // If it's a known web streaming provider OR any web URL that is NOT a direct raw media file
-  if (isWebStreamHost || (!isDirectVideoFile && /^https?:\/\//i.test(str))) {
-    return {
-      type: 'stream-embed',
-      url: str
     };
   }
 
@@ -67,13 +54,43 @@ const MediaPlayer = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
   const [hasError, setHasError] = useState(false);
+  const [activePlayUrl, setActivePlayUrl] = useState(videoUrl || '');
+  const [resolvingStream, setResolvingStream] = useState(false);
   const hideControlsTimeout = useRef(null);
 
-  const embedData = getEmbedData(videoUrl);
+  const embedData = getEmbedData(activePlayUrl);
   const isEmbed = !!embedData;
 
   useEffect(() => {
     setHasError(false);
+    if (!videoUrl) {
+      setActivePlayUrl('');
+      setResolvingStream(false);
+      return;
+    }
+
+    const str = videoUrl.trim();
+    // If it's a known web streaming portal page (e.g. onestream.today, /stream/page/):
+    if (/(onestream|streamwish|vidsrc|vidcloud|streamtape|play\.|\/stream\/page\/)/i.test(str)) {
+      setResolvingStream(true);
+      API.get(`/movies/resolve-stream?url=${encodeURIComponent(str)}`)
+        .then((res) => {
+          if (res.data?.success && res.data?.directUrl) {
+            setActivePlayUrl(res.data.directUrl);
+          } else {
+            setActivePlayUrl(str);
+          }
+        })
+        .catch(() => {
+          setActivePlayUrl(str);
+        })
+        .finally(() => {
+          setResolvingStream(false);
+        });
+    } else {
+      setActivePlayUrl(str);
+      setResolvingStream(false);
+    }
   }, [videoUrl]);
 
   // Handle ESC key to dismiss modal
@@ -98,7 +115,7 @@ const MediaPlayer = ({
   }, []);
 
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !resolvingStream) {
       document.body.style.overflow = 'hidden';
       if (!isEmbed) {
         setIsPlaying(true);
@@ -106,7 +123,7 @@ const MediaPlayer = ({
           videoRef.current.play().catch(() => setIsPlaying(false));
         }
       }
-    } else {
+    } else if (!isOpen) {
       document.body.style.overflow = 'auto';
       if (videoRef.current) {
         videoRef.current.pause();
@@ -115,7 +132,7 @@ const MediaPlayer = ({
     return () => {
       document.body.style.overflow = 'auto';
     };
-  }, [isOpen, videoUrl, isEmbed]);
+  }, [isOpen, activePlayUrl, isEmbed, resolvingStream]);
 
   // Periodic progress saving for Continue Watching (for native video playback)
   useEffect(() => {
@@ -307,7 +324,15 @@ const MediaPlayer = ({
           onMouseMove={handleMouseMove}
           className="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden"
         >
-          {isEmbed ? (
+          {resolvingStream ? (
+            <div className="flex flex-col items-center justify-center p-8 space-y-3.5">
+              <div className="w-10 h-10 border-2 border-emerald-400/20 border-t-emerald-400 rounded-full animate-spin" />
+              <p className="text-xs font-mono font-bold text-emerald-400 tracking-wider uppercase">Loading Direct Movie Stream...</p>
+              <p className="text-[11px] text-white/50 text-center max-w-sm">
+                Extracting clean full HD video stream to play the movie directly without website headers or ads
+              </p>
+            </div>
+          ) : isEmbed ? (
             <div className="w-full h-full bg-black relative flex items-center justify-center">
               <iframe
                 src={embedData.url}
@@ -318,11 +343,11 @@ const MediaPlayer = ({
                 referrerPolicy="no-referrer"
               />
             </div>
-          ) : videoUrl && !hasError ? (
+          ) : activePlayUrl && !hasError ? (
             <>
               <video
                 ref={videoRef}
-                src={videoUrl}
+                src={activePlayUrl}
                 className="w-full h-full object-contain cursor-pointer"
                 onClick={togglePlay}
                 onTimeUpdate={handleTimeUpdate}

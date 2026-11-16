@@ -5,7 +5,8 @@ import {
   createMovie,
   updateMovie,
   deleteMovie,
-  autofillMovie
+  autofillMovie,
+  resolveStream
 } from '../controllers/movieController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
@@ -13,6 +14,9 @@ const router = express.Router();
 
 // Auto-fill movie metadata by title (Admin only)
 router.get('/autofill', protect, authorize('admin', 'super_admin', 'content_manager'), autofillMovie);
+
+// Resolve stream pages (e.g. onestream.today) to extract direct video stream URL
+router.get('/resolve-stream', resolveStream);
 
 router.route('/')
   .get(getMovies)

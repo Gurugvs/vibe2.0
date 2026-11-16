@@ -1,6 +1,35 @@
 import Movie from '../models/Movie.js';
 import { logAdminActivity } from '../utils/logger.js';
 import { fetchMovieMetadata } from '../utils/movieMetadata.js';
+import { extractDirectStreamUrl } from '../utils/streamResolver.js';
+
+// @desc    Extract direct stream video URL from web stream portals (e.g. onestream.today)
+// @route   GET /api/movies/resolve-stream?url=...
+export const resolveStream = async (req, res, next) => {
+  try {
+    const { url } = req.query;
+    if (!url || typeof url !== 'string') {
+      return res.status(400).json({ success: false, message: 'URL query parameter is required' });
+    }
+
+    const directUrl = await extractDirectStreamUrl(url.trim());
+    if (directUrl) {
+      return res.json({
+        success: true,
+        directUrl,
+        originalUrl: url
+      });
+    }
+
+    res.json({
+      success: false,
+      message: 'Could not extract direct stream',
+      originalUrl: url
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 // @desc    Auto-fill movie details by title
 // @route   GET /api/movies/autofill
