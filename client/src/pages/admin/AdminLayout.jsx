@@ -25,7 +25,6 @@ import {
   Key,
   Globe,
   Plus,
-  Search,
   Command,
   ChevronDown,
   Sparkles,
@@ -604,22 +603,6 @@ const AdminLayout = () => {
               <span>{currentNav?.label || 'Platform Administration'}</span>
             </h2>
           </div>
-        </div>
-
-        {/* Center: Command Palette Trigger Button */}
-        <div className="hidden md:flex items-center max-w-xs w-full mx-4">
-          <button
-            onClick={() => setCommandPaletteOpen(true)}
-            className="w-full flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.08] text-xs text-white/50 hover:text-white transition-all group"
-          >
-            <div className="flex items-center gap-2 truncate">
-              <Search className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform" />
-              <span className="truncate">Search controls, movies, anime...</span>
-            </div>
-            <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-white/10 text-white/60 flex-shrink-0">
-              Ctrl+K
-            </kbd>
-          </button>
         </div>
 
         {/* Right: Quick Action Hub & Live Site Switcher */}
