@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Play,
@@ -50,11 +50,13 @@ const MovieDetailsPage = () => {
   const [movieSongs, setMovieSongs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeMedia, setActiveMedia] = useState(null);
+  const directVideoRef = useRef(null);
+
   // Default trailer audio to autoplay unmuted unless user preference has explicitly muted it
   const [isMuted, setIsMuted] = useState(() => {
     return localStorage.getItem('vibe_autoplay_trailer_audio') === 'false';
   });
-  // Trailer sound button is hidden by default; can be enabled in User Settings
+  // Trailer sound button in header is hidden by default; can be enabled in User Settings
   const [showAudioButton, setShowAudioButton] = useState(() => {
     return localStorage.getItem('vibe_show_trailer_sound_btn') === 'true';
   });
@@ -62,6 +64,47 @@ const MovieDetailsPage = () => {
     return localStorage.getItem('vibe_ambient_trailer_video') !== 'false';
   });
   const [lightboxIndex, setLightboxIndex] = useState(null);
+
+  // Helper to dispatch commands to YouTube iframe
+  const sendYouTubeCommand = (func, args = []) => {
+    try {
+      const iframes = document.querySelectorAll('iframe');
+      iframes.forEach((f) => {
+        f.contentWindow?.postMessage(
+          JSON.stringify({ event: 'command', func, args }),
+          '*'
+        );
+      });
+    } catch (e) {}
+  };
+
+  const handleUnmute = () => {
+    setIsMuted(false);
+    sendYouTubeCommand('unMute', []);
+    sendYouTubeCommand('setVolume', [100]);
+    sendYouTubeCommand('playVideo', []);
+    if (directVideoRef.current) {
+      directVideoRef.current.muted = false;
+      directVideoRef.current.volume = 1;
+      directVideoRef.current.play().catch(() => {});
+    }
+  };
+
+  const handleMute = () => {
+    setIsMuted(true);
+    sendYouTubeCommand('mute', []);
+    if (directVideoRef.current) {
+      directVideoRef.current.muted = true;
+    }
+  };
+
+  const toggleTrailerSound = () => {
+    if (isMuted) {
+      handleUnmute();
+    } else {
+      handleMute();
+    }
+  };
 
   // Synchronize settings live if changed in settings tab or another window
   useEffect(() => {
@@ -81,37 +124,41 @@ const MovieDetailsPage = () => {
     };
   }, []);
 
-  // Ensure trailer audio autoplays and is active
+  // Ensure trailer audio autoplays and is active (with automatic gesture unlock for strict browsers)
   useEffect(() => {
     if (!isMuted) {
       const triggerAudio = () => {
-        try {
-          const iframes = document.querySelectorAll('iframe');
-          iframes.forEach((f) => {
-            f.contentWindow?.postMessage('{"event":"command","func":"unMute","args":""}', '*');
-            f.contentWindow?.postMessage('{"event":"command","func":"setVolume","args":[75]}', '*');
-            f.contentWindow?.postMessage('{"event":"command","func":"playVideo","args":""}', '*');
-          });
-        } catch (e) {}
+        sendYouTubeCommand('unMute', []);
+        sendYouTubeCommand('setVolume', [100]);
+        sendYouTubeCommand('playVideo', []);
+        if (directVideoRef.current) {
+          directVideoRef.current.muted = false;
+          directVideoRef.current.volume = 1;
+          directVideoRef.current.play().catch(() => {});
+        }
       };
 
-      const t1 = setTimeout(triggerAudio, 600);
-      const t2 = setTimeout(triggerAudio, 1800);
+      const t1 = setTimeout(triggerAudio, 400);
+      const t2 = setTimeout(triggerAudio, 1200);
+      const t3 = setTimeout(triggerAudio, 2500);
 
-      // Unblock if browser autoplay policy requires initial user gesture
-      const handleFirstInteraction = () => {
+      // In case the browser requires user gesture to activate cross-origin audio:
+      const handleUserGesture = () => {
         triggerAudio();
       };
-      window.addEventListener('click', handleFirstInteraction, { once: true });
-      window.addEventListener('pointerdown', handleFirstInteraction, { once: true });
-      window.addEventListener('scroll', handleFirstInteraction, { once: true });
+      window.addEventListener('click', handleUserGesture, { once: true });
+      window.addEventListener('pointerdown', handleUserGesture, { once: true });
+      window.addEventListener('keydown', handleUserGesture, { once: true });
+      window.addEventListener('scroll', handleUserGesture, { once: true });
 
       return () => {
         clearTimeout(t1);
         clearTimeout(t2);
-        window.removeEventListener('click', handleFirstInteraction);
-        window.removeEventListener('pointerdown', handleFirstInteraction);
-        window.removeEventListener('scroll', handleFirstInteraction);
+        clearTimeout(t3);
+        window.removeEventListener('click', handleUserGesture);
+        window.removeEventListener('pointerdown', handleUserGesture);
+        window.removeEventListener('keydown', handleUserGesture);
+        window.removeEventListener('scroll', handleUserGesture);
       };
     }
   }, [isMuted, movie]);
@@ -230,34 +277,34 @@ const MovieDetailsPage = () => {
           {autoplayVideo && ytTrailerId ? (
             <div className="absolute inset-0 w-full h-full overflow-hidden">
               <iframe
-                src={`https://www.youtube-nocookie.com/embed/${ytTrailerId}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=0&loop=1&playlist=${ytTrailerId}&playsinline=1&rel=0&showinfo=0&modestbranding=1&enablejsapi=1&iv_load_policy=3&disablekb=1`}
+                src={`https://www.youtube.com/embed/${ytTrailerId}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=0&loop=1&playlist=${ytTrailerId}&playsinline=1&rel=0&showinfo=0&modestbranding=1&enablejsapi=1&origin=${typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : ''}&iv_load_policy=3&disablekb=1`}
                 title={`${movie.title} Hero Trailer Background`}
-                className="w-[140%] h-[140%] -translate-x-[15%] -translate-y-[15%] object-cover opacity-70 transition-opacity duration-1000"
-                allow="autoplay; encrypted-media"
+                className="w-[140%] h-[140%] -translate-x-[15%] -translate-y-[15%] object-cover opacity-95 transition-opacity duration-700"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 tabIndex="-1"
               />
             </div>
           ) : autoplayVideo && isDirectVideo ? (
             <video
+              ref={directVideoRef}
               src={movie.trailerUrl}
               autoPlay
               loop
               muted={isMuted}
               playsInline
-              className="w-full h-full object-cover opacity-70"
+              className="w-full h-full object-cover opacity-95"
             />
           ) : (
             <img
               src={movie.backdropUrl}
               alt={movie.title}
-              className="w-full h-full object-cover object-top opacity-60"
+              className="w-full h-full object-cover object-top opacity-85"
             />
           )}
 
-          {/* Cinematic Ambient Overlays for Sharp Legibility */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#06080D] via-[#06080D]/80 to-black/40" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#06080D] via-[#06080D]/75 to-transparent" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-transparent via-transparent to-black/70" />
+          {/* Cinematic Ambient Overlays: Bright & Vivid on Right, Smooth Legibility on Left & Bottom */}
+          <div className="absolute inset-0 bg-gradient-to-t from-[#06080D] via-[#06080D]/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#06080D] via-[#06080D]/80 via-35% to-transparent" />
         </div>
 
         {/* Back Link */}
@@ -269,17 +316,17 @@ const MovieDetailsPage = () => {
           <span>All Movies</span>
         </Link>
 
-        {/* Floating Sound Toggle Button for Background Trailer (Hidden by default; can be enabled in User Settings) */}
+        {/* Floating Sound Toggle Button for Background Trailer (Header placement - enabled in User Settings) */}
         {showAudioButton && Boolean(ytTrailerId || isDirectVideo) && (
           <button
-            onClick={() => setIsMuted(!isMuted)}
+            onClick={toggleTrailerSound}
             className="absolute top-6 right-6 z-20 flex items-center gap-2 px-3.5 py-2 rounded-xl liquid-glass text-xs font-bold text-white hover:bg-white/15 transition-all border border-white/15 shadow-xl active:scale-95 cursor-pointer"
             title={isMuted ? 'Unmute Trailer Audio' : 'Mute Trailer Audio'}
           >
             {isMuted ? (
               <>
-                <VolumeX className="w-4 h-4 text-white/70" />
-                <span className="hidden sm:inline text-white/70">Unmute Trailer</span>
+                <VolumeX className="w-4 h-4 text-amber-300" />
+                <span className="hidden sm:inline text-amber-300">Unmute Trailer</span>
               </>
             ) : (
               <>
@@ -308,13 +355,30 @@ const MovieDetailsPage = () => {
 
             {/* Info Column */}
             <div className="flex-1 space-y-4">
-              {/* Badges Row */}
+              {/* Badges Row with Interactive Sound Controller */}
               <div className="flex flex-wrap items-center gap-2">
                 {Boolean(ytTrailerId || isDirectVideo) && (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#39FF88]/15 text-[#39FF88] border border-[#39FF88]/30 shadow-[0_0_15px_rgba(57,255,136,0.2)]">
+                  <button
+                    type="button"
+                    onClick={toggleTrailerSound}
+                    className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#39FF88]/15 text-[#39FF88] border border-[#39FF88]/40 shadow-[0_0_15px_rgba(57,255,136,0.25)] hover:bg-[#39FF88]/25 transition-all cursor-pointer active:scale-95"
+                    title={isMuted ? 'Click to Enable Trailer Sound' : 'Click to Mute Trailer Sound'}
+                  >
                     <span className="w-2 h-2 rounded-full bg-[#39FF88] animate-pulse" />
                     <span>TRAILER PLAYING</span>
-                  </span>
+                    <span className="w-px h-3 bg-[#39FF88]/30" />
+                    {isMuted ? (
+                      <span className="inline-flex items-center gap-1 text-amber-300">
+                        <VolumeX className="w-3.5 h-3.5" />
+                        <span className="text-[11px] font-sans font-bold">UNMUTE SOUND</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[#39FF88]">
+                        <Volume2 className="w-3.5 h-3.5 animate-pulse" />
+                        <span className="text-[11px] font-sans font-bold">AUDIO ON</span>
+                      </span>
+                    )}
+                  </button>
                 )}
                 {movie.genres?.map((g) => (
                   <span
