@@ -77,16 +77,43 @@ const AdminLayout = () => {
   const { user, login, logout, isAdmin, loading } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [liveSiteMenuOpen, setLiveSiteMenuOpen] = useState(false);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [catalogStats, setCatalogStats] = useState({});
   const [hoveredNavPath, setHoveredNavPath] = useState(null);
   const [mousePos, setMousePos] = useState({ x: 0, y: 0, active: false });
+  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
+  const [isHovered, setIsHovered] = useState(false);
 
   const liveSiteRef = useRef(null);
   const createMenuRef = useRef(null);
+  const profileMenuRef = useRef(null);
+  const dockRef = useRef(null);
+
+  // Real-time mouse movement animation inside the dynamic island dock
+  const handleMouseMove = (e) => {
+    if (!dockRef.current) return;
+    const rect = dockRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    setMousePos({ x, y, active: true });
+
+    // Subtle 3D dynamic island tilt physics
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+    const rotY = ((x - centerX) / centerX) * 5;
+    const rotX = -((y - centerY) / centerY) * 5;
+    setTilt({ rotateX: rotX, rotateY: rotY });
+  };
+
+  const handleMouseLeave = () => {
+    setMousePos((prev) => ({ ...prev, active: false }));
+    setTilt({ rotateX: 0, rotateY: 0 });
+    setHoveredNavPath(null);
+    setIsHovered(false);
+  };
 
   // Keyboard Shortcuts preferences (synced with Admin Settings in real-time)
   const [shortcutsConfig, setShortcutsConfig] = useState(() => {
@@ -127,7 +154,7 @@ const AdminLayout = () => {
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
 
-  // Fetch catalog stats for badge counts in sidebar
+  // Fetch catalog stats for badge counts in dock
   useEffect(() => {
     if (user && isAdmin) {
       API.get('/admin/dashboard')
@@ -140,7 +167,7 @@ const AdminLayout = () => {
     }
   }, [user, isAdmin, location.pathname]);
 
-  // Global Keyboard Shortcuts (Alt+1..Alt+0, Alt+U, Alt+R, Alt+S, Alt+H, Ctrl+B, Ctrl+K)
+  // Global Keyboard Shortcuts (Alt+1..Alt+0, Alt+U, Alt+R, Alt+S, Alt+H, Ctrl+K)
   useEffect(() => {
     if (!shortcutsConfig.enableShortcuts) return;
 
@@ -148,50 +175,39 @@ const AdminLayout = () => {
       const targetTag = e.target.tagName ? e.target.tagName.toLowerCase() : '';
       const isInput = targetTag === 'input' || targetTag === 'textarea' || targetTag === 'select' || e.target.isContentEditable;
 
-      // 1. Sidebar Toggle: Ctrl+B or Cmd+B
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
-        e.preventDefault();
-        setCollapsed((prev) => !prev);
-        return;
-      }
-
-      // 2. Command Palette: Ctrl+K or Cmd+K
+      // Command Palette: Ctrl+K or Cmd+K
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setCommandPaletteOpen((prev) => !prev);
         return;
       }
 
-      // 3. Alt+H: Switch to public live site
-      if (e.altKey && e.key.toLowerCase() === 'h') {
-        e.preventDefault();
-        navigate('/');
-        return;
-      }
-
-      // If user is focused on an input field, do not trigger navigation shortcuts
       if (isInput) return;
 
-      // 4. Alt + Key navigation shortcuts
-      if (e.altKey) {
-        const item = ADMIN_NAV_GROUPS.flatMap(g => g.items).find(i => i.keyChar === e.key.toLowerCase());
-        if (item) {
+      // Direct Alt shortcuts for instant module switching
+      if (e.altKey && !e.ctrlKey && !e.metaKey) {
+        const key = e.key.toLowerCase();
+
+        if (key === 'h') {
           e.preventDefault();
-          navigate(item.path);
+          navigate('/');
           return;
         }
-      }
 
-      // 5. Quick bracket toggle when not typing
-      if (e.key === '[' || e.key === '\\') {
-        e.preventDefault();
-        setCollapsed((prev) => !prev);
+        const matchItem = ADMIN_NAV_GROUPS.flatMap(g => g.items).find(
+          item => item.keyChar && item.keyChar.toLowerCase() === key
+        );
+
+        if (matchItem) {
+          e.preventDefault();
+          navigate(matchItem.path);
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [navigate]);
+  }, [navigate, shortcutsConfig.enableShortcuts]);
 
   // Close dropdown menus when clicking outside
   useEffect(() => {
@@ -201,6 +217,9 @@ const AdminLayout = () => {
       }
       if (createMenuRef.current && !createMenuRef.current.contains(e.target)) {
         setCreateMenuOpen(false);
+      }
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -237,7 +256,7 @@ const AdminLayout = () => {
     item.exact ? location.pathname === item.path : location.pathname.startsWith(item.path)
   ) || ADMIN_NAV_GROUPS[0].items[0];
 
-  const activeColor = currentNav.accent || '#10B981';
+  const activeColor = currentNav.accent || '#22D3EE';
 
   // 1. Session verification in progress on page refresh
   if (loading) {
@@ -351,167 +370,337 @@ const AdminLayout = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#06080D] text-white flex">
+    <div className="min-h-screen bg-[#06080D] text-white flex flex-col relative overflow-x-hidden">
       {/* 1. UNIVERSAL COMMAND PALETTE MODAL (CTRL+K) */}
       <AdminCommandPalette
         isOpen={commandPaletteOpen}
         onClose={() => setCommandPaletteOpen(false)}
       />
 
-      {/* 2. LEFT DYNAMIC ISLAND TASK BAR DOCK */}
-      <div className="relative flex-shrink-0 z-30 p-2 sm:p-3 flex flex-col select-none">
+      {/* 2. TOP HEADER CONTROL HUB */}
+      <header className="h-20 flex items-center justify-between px-6 sm:px-8 border-b border-white/[0.08] bg-[#090C13]/85 backdrop-blur-xl sticky top-0 z-30">
+        {/* Left: Brand Pill, Breadcrumbs & Page Title */}
+        <div className="flex items-center gap-3">
+          <Link to="/admin" className="flex items-center gap-2.5 group">
+            <span className="text-2xl font-black tracking-widest text-white group-hover:text-emerald-400 transition-colors">
+              VIBE
+            </span>
+            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono tracking-wider shadow-[0_0_12px_rgba(57,255,136,0.15)]">
+              CONTROL
+            </span>
+          </Link>
+
+          <div className="h-4 w-[1px] bg-white/15 mx-1" />
+
+          <div>
+            <div className="flex items-center gap-2 text-[11px] font-mono text-white/40 mb-0.5">
+              <span className="hover:text-white transition-colors cursor-pointer" onClick={() => navigate('/admin')}>
+                ADMIN
+              </span>
+              <span>/</span>
+              <span className="text-emerald-400 font-bold">{currentNav?.label || 'Platform'}</span>
+            </div>
+            <h2 className="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-2">
+              <span>{currentNav?.label || 'Platform Administration'}</span>
+            </h2>
+          </div>
+        </div>
+
+        {/* Center: Command Palette Trigger Button */}
+        <div className="hidden md:flex items-center max-w-xs w-full mx-4">
+          <button
+            onClick={() => setCommandPaletteOpen(true)}
+            className="w-full flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.08] text-xs text-white/50 hover:text-white transition-all group"
+          >
+            <div className="flex items-center gap-2 truncate">
+              <Search className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform" />
+              <span className="truncate">Search controls, movies, anime...</span>
+            </div>
+            <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-white/10 text-white/60 flex-shrink-0">
+              Ctrl+K
+            </kbd>
+          </button>
+        </div>
+
+        {/* Right: Quick Action Hub & Live Site Switcher */}
+        <div className="flex items-center gap-2 sm:gap-3">
+          {/* Quick "+ Create" Speed Dial Dropdown */}
+          <div className="relative" ref={createMenuRef}>
+            <button
+              onClick={() => setCreateMenuOpen(!createMenuOpen)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold border border-emerald-500/30 transition-all shadow-[0_0_15px_rgba(57,255,136,0.1)] active:scale-95"
+            >
+              <Plus className="w-3.5 h-3.5 text-emerald-400" />
+              <span>Create</span>
+              <ChevronDown className="w-3 h-3 opacity-60" />
+            </button>
+
+            <AnimatePresence>
+              {createMenuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                  className="absolute right-0 top-full mt-2 w-48 p-1.5 rounded-2xl bg-[#0A0D14]/95 backdrop-blur-2xl border border-emerald-500/30 shadow-2xl z-50 text-xs space-y-0.5"
+                >
+                  <Link
+                    to="/admin/movies?create=true"
+                    onClick={() => setCreateMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    <Film className="w-4 h-4 text-[#6366F1]" />
+                    <span>Add Movie</span>
+                  </Link>
+                  <Link
+                    to="/admin/anime?create=true"
+                    onClick={() => setCreateMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    <Tv className="w-4 h-4 text-[#F43F5E]" />
+                    <span>Add Anime</span>
+                  </Link>
+                  <Link
+                    to="/admin/music?create=true"
+                    onClick={() => setCreateMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    <Music className="w-4 h-4 text-[#A855F7]" />
+                    <span>Add Music Track</span>
+                  </Link>
+                  <Link
+                    to="/admin/games?create=true"
+                    onClick={() => setCreateMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    <Gamepad2 className="w-4 h-4 text-[#22D3EE]" />
+                    <span>Add Game</span>
+                  </Link>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Quick Live Site Switcher Dropdown */}
+          <div className="relative" ref={liveSiteRef}>
+            <button
+              onClick={() => setLiveSiteMenuOpen(!liveSiteMenuOpen)}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/80 hover:text-white text-xs font-semibold border border-white/[0.08] transition-all"
+              title="Switch between Public Live Portals"
+            >
+              <Globe className="w-3.5 h-3.5 text-emerald-400" />
+              <span className="hidden sm:inline">Live Site</span>
+              <ChevronDown className="w-3 h-3 opacity-60" />
+            </button>
+
+            <AnimatePresence>
+              {liveSiteMenuOpen && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: 8 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                  className="absolute right-0 top-full mt-2 w-52 p-1.5 rounded-2xl bg-[#0A0D14]/95 backdrop-blur-2xl border border-white/15 shadow-2xl z-50 text-xs space-y-1"
+                >
+                  <div className="px-3 py-1.5 text-[10px] font-mono text-white/40 uppercase tracking-wider border-b border-white/10">
+                    Public Viewports
+                  </div>
+                  <Link
+                    to="/"
+                    onClick={() => setLiveSiteMenuOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#FFC900]" />
+                      <span>Homepage</span>
+                    </div>
+                    <ArrowUpRight className="w-3 h-3 opacity-50" />
+                  </Link>
+                  <Link
+                    to="/movies"
+                    onClick={() => setLiveSiteMenuOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Film className="w-4 h-4 text-[#6366F1]" />
+                      <span>Movies Hub</span>
+                    </div>
+                    <ArrowUpRight className="w-3 h-3 opacity-50" />
+                  </Link>
+                  <Link
+                    to="/anime"
+                    onClick={() => setLiveSiteMenuOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Tv className="w-4 h-4 text-[#F43F5E]" />
+                      <span>Anime Portal</span>
+                    </div>
+                    <ArrowUpRight className="w-3 h-3 opacity-50" />
+                  </Link>
+                  <Link
+                    to="/music"
+                    onClick={() => setLiveSiteMenuOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Music className="w-4 h-4 text-[#A855F7]" />
+                      <span>Music Player</span>
+                    </div>
+                    <ArrowUpRight className="w-3 h-3 opacity-50" />
+                  </Link>
+                  <Link
+                    to="/games"
+                    onClick={() => setLiveSiteMenuOpen(false)}
+                    className="flex items-center justify-between px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Gamepad2 className="w-4 h-4 text-[#22D3EE]" />
+                      <span>Games Arcade</span>
+                    </div>
+                    <ArrowUpRight className="w-3 h-3 opacity-50" />
+                  </Link>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* System Radar Indicator */}
+          <span className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 shadow-[0_0_15px_rgba(57,255,136,0.1)]">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            SYSTEM ACTIVE
+          </span>
+        </div>
+      </header>
+
+      {/* 3. MAIN ENTERPRISE CONTENT AREA */}
+      <main className="flex-1 w-full min-w-0 flex flex-col pb-36 overflow-y-auto">
+        <div className="p-6 sm:p-8 flex-1 max-w-[1600px] w-full mx-auto min-h-[calc(100vh-5rem)] flex flex-col">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="w-full flex-1 flex flex-col"
+            >
+              <Outlet />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </main>
+
+      {/* 4. FLOATING BOTTOM DYNAMIC ISLAND TASK DOCK */}
+      <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 select-none max-w-[calc(100vw-1.5rem)]">
         {/* Ambient Glowing Halo Behind the Island Dock */}
         <motion.div
           animate={{
-            opacity: 0.28,
-            scale: 1.02
+            opacity: isHovered ? 0.45 : 0.28,
+            scale: isHovered ? 1.04 : 1
           }}
-          transition={{ duration: 0.6 }}
-          className={`absolute inset-2 sm:inset-3 blur-2xl pointer-events-none transition-colors duration-500 ${collapsed ? 'rounded-full' : 'rounded-3xl'}`}
+          transition={{ duration: 0.5 }}
+          className="absolute -inset-2 rounded-full blur-2xl pointer-events-none transition-colors duration-500"
           style={{ backgroundColor: activeColor }}
         />
 
-        {/* Floating Liquid Glass Dynamic Island Capsule */}
-        <motion.aside
-          layout
+        {/* Dynamic Island Pill with Interactive 3D Tilt & Mouse Move Animation */}
+        <motion.div
+          ref={dockRef}
+          onMouseMove={handleMouseMove}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={handleMouseLeave}
+          animate={{
+            rotateX: tilt.rotateX,
+            rotateY: tilt.rotateY,
+            scale: isHovered ? 1.02 : 1
+          }}
           transition={{
-            layout: { type: 'spring', stiffness: 320, damping: 28, mass: 0.8 }
+            type: 'spring',
+            stiffness: 400,
+            damping: 30,
+            mass: 0.6
           }}
-          onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            setMousePos({ x: e.clientX - rect.left, y: e.clientY - rect.top, active: true });
-          }}
-          onMouseLeave={() => {
-            setMousePos((prev) => ({ ...prev, active: false }));
-            setHoveredNavPath(null);
-          }}
-          className={`
-            relative flex flex-col justify-between
-            h-[calc(100vh-1rem)] sm:h-[calc(100vh-1.5rem)]
-            bg-[#050811]/92 backdrop-blur-3xl
-            border border-white/15
-            shadow-[0_20px_50px_rgba(0,0,0,0.85)]
-            overflow-visible transition-all duration-300
-            ${collapsed ? 'w-[68px] rounded-full sm:rounded-[36px] py-2.5' : 'w-72 rounded-3xl'}
-          `}
+          style={{ transformStyle: 'preserve-3d' }}
+          className="
+            relative flex items-center gap-1 sm:gap-1.5
+            p-1.5 sm:p-2
+            bg-[#000000]/92 backdrop-blur-3xl
+            border border-white/15 rounded-full
+            shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_35px_rgba(34,211,238,0.12)]
+            overflow-visible
+          "
         >
           {/* Top Specular Liquid Glass Highlight Ridge */}
-          <div className={`absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none z-10 ${collapsed ? 'rounded-full' : 'rounded-t-3xl'}`} />
-
-          {/* Bottom Specular Liquid Glass Highlight Ridge */}
-          <div className={`absolute inset-x-0 bottom-0 h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none z-10 ${collapsed ? 'rounded-full' : 'rounded-b-3xl'}`} />
+          <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none rounded-full z-10" />
 
           {/* Real-Time Mouse Spotlight Glowing Animation */}
           <div
-            className="pointer-events-none absolute inset-0 rounded-3xl transition-opacity duration-300 z-0 overflow-hidden"
+            className="pointer-events-none absolute inset-0 rounded-full transition-opacity duration-300 z-0 overflow-hidden"
             style={{ opacity: mousePos.active ? 1 : 0 }}
           >
             <div
               className="w-full h-full transition-transform duration-75 ease-out"
               style={{
-                background: `radial-gradient(150px circle at ${mousePos.x}px ${mousePos.y}px, ${activeColor}35, transparent 75%)`
+                background: `radial-gradient(140px circle at ${mousePos.x}px ${mousePos.y}px, ${activeColor}55, transparent 75%)`
               }}
             />
           </div>
 
-          {/* Animated Specular Glass Sheen Sweep */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl z-0">
-            <div className="w-full h-full bg-gradient-to-r from-transparent via-white/[0.06] to-transparent animate-glass-sheen" />
-          </div>
-
           {/* Living Liquid Glass Background Layer */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-3xl -z-10">
+          <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-full -z-10">
             <div
-              className="absolute -top-12 -right-10 w-44 h-44 rounded-full blur-3xl opacity-25 transition-colors duration-700 animate-liquid-blob-1"
+              className="absolute -top-8 -right-6 w-32 h-32 rounded-full blur-2xl opacity-30 transition-colors duration-700 animate-liquid-blob-1"
               style={{ backgroundColor: activeColor }}
             />
-            <div className="absolute -bottom-14 -left-10 w-48 h-48 rounded-full bg-emerald-500/20 blur-3xl pointer-events-none animate-liquid-blob-2" />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-32 h-32 rounded-full bg-cyan-500/10 blur-2xl pointer-events-none animate-liquid-blob-3" />
+            <div className="absolute -bottom-8 -left-6 w-36 h-36 rounded-full bg-emerald-500/25 blur-2xl pointer-events-none animate-liquid-blob-2" />
+            <div className="w-full h-full bg-gradient-to-r from-transparent via-white/[0.05] to-transparent animate-glass-sheen" />
           </div>
 
-          {/* Scrollable Upper Section */}
-          <div className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar select-none flex flex-col min-h-0 relative z-10">
-            {/* Dynamic Island Header */}
-            <div className={`
-              flex items-center sticky top-0 bg-[#050811]/75 backdrop-blur-xl z-20 px-3
-              ${collapsed ? 'h-16 justify-center border-b border-transparent' : 'h-20 justify-between px-4 border-b border-white/[0.08]'}
-            `}>
-              {!collapsed ? (
-                <>
-                  <Link to="/admin" className="flex items-center gap-2.5 group">
-                    <span className="text-2xl font-black tracking-widest text-white group-hover:text-emerald-400 transition-colors">
-                      VIBE
-                    </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono tracking-wider shadow-[0_0_12px_rgba(57,255,136,0.15)]">
-                      CONTROL
-                    </span>
-                  </Link>
+          {/* Horizontal Dock Navigation Items Container (Scrollable on small viewports) */}
+          <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar relative z-10 px-1 py-0.5">
+            {/* 1. BRAND V LOGO PILL */}
+            <div className="relative">
+              <Link
+                to="/admin"
+                onMouseEnter={() => setHoveredNavPath('brand-v')}
+                onMouseLeave={() => setHoveredNavPath(null)}
+                className="relative group flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/[0.08] hover:bg-emerald-500/20 border border-white/15 hover:border-emerald-500/40 transition-all shadow-md active:scale-95 flex-shrink-0"
+                title="VIBE Control Dashboard"
+              >
+                <span className="text-base font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
+                <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#39FF88]" />
+              </Link>
 
-                  <motion.button
-                    whileHover={{ scale: 1.15, rotate: -4 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={() => setCollapsed(true)}
-                    className="p-2 rounded-xl text-white/50 hover:text-emerald-400 hover:bg-white/10 transition-colors"
-                    title="Collapse Sidebar (Ctrl+B)"
+              {/* Brand Tooltip */}
+              <AnimatePresence>
+                {hoveredNavPath === 'brand-v' && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.9 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.9 }}
+                    transition={{ type: 'spring', stiffness: 450, damping: 25 }}
+                    className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-2xl bg-[#050811]/95 backdrop-blur-3xl border border-white/20 shadow-[0_12px_35px_rgba(0,0,0,0.95)] flex items-center gap-2 whitespace-nowrap pointer-events-none text-xs font-bold text-white"
                   >
-                    <ChevronLeft className="w-5 h-5" />
-                  </motion.button>
-                </>
-              ) : (
-                <div className="relative">
-                  <motion.button
-                    whileHover={{ scale: 1.12 }}
-                    whileTap={{ scale: 0.92 }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-                    onClick={() => setCollapsed(false)}
-                    onMouseEnter={() => setHoveredNavPath('brand-v')}
-                    onMouseLeave={() => setHoveredNavPath(null)}
-                    className="relative group flex flex-col items-center justify-center w-10 h-10 rounded-full bg-white/[0.06] hover:bg-emerald-500/15 border border-white/15 hover:border-emerald-500/40 transition-all cursor-pointer shadow-md"
-                    title="Click to Expand Sidebar (Ctrl+B)"
-                  >
-                    <span className="text-base font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#39FF88] mt-0.5" />
-                  </motion.button>
-
-                  <AnimatePresence>
-                    {hoveredNavPath === 'brand-v' && (
-                      <motion.div
-                        initial={{ opacity: 0, x: -8, scale: 0.92 }}
-                        animate={{ opacity: 1, x: 0, scale: 1 }}
-                        exit={{ opacity: 0, x: -8, scale: 0.92 }}
-                        transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-                        className="
-                          absolute left-full ml-3.5 top-1/2 -translate-y-1/2 z-50
-                          px-3 py-1.5 rounded-2xl
-                          bg-[#050811]/95 backdrop-blur-3xl
-                          border border-white/20
-                          shadow-[0_12px_35px_rgba(0,0,0,0.95)]
-                          flex items-center gap-2 whitespace-nowrap pointer-events-none text-xs font-bold text-white
-                        "
-                      >
-                        <span className="text-emerald-400">Expand</span>
-                        <kbd className="px-1.5 py-0.5 text-[9px] font-mono text-emerald-300 bg-white/10 border border-white/15 rounded-md">
-                          Ctrl+B
-                        </kbd>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              )}
+                    <span className="text-emerald-400">VIBE Control</span>
+                    <kbd className="px-1.5 py-0.5 text-[9px] font-mono text-emerald-300 bg-white/10 border border-white/15 rounded-md">
+                      Alt+1
+                    </kbd>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
 
-            {/* Grouped Dynamic Island Navigation */}
-            <nav className={`py-3 space-y-3 ${collapsed ? 'px-1.5' : 'px-3'}`}>
-              {ADMIN_NAV_GROUPS.map((group, groupIdx) => (
-                <div key={group.group} className="space-y-1">
-                  {!collapsed ? (
-                    <p className="px-3 text-[10px] font-bold tracking-widest text-white/35 uppercase font-mono mb-2">
-                      {group.group}
-                    </p>
-                  ) : groupIdx > 0 ? (
-                    <div className="w-6 h-[1px] bg-white/10 mx-auto my-2.5" />
-                  ) : null}
+            {/* Glass Divider */}
+            <div className="w-[1px] h-5 bg-white/15 mx-0.5 sm:mx-1 flex-shrink-0" />
 
+            {/* 2. GROUPED NAVIGATION MODULES */}
+            {ADMIN_NAV_GROUPS.map((group, groupIdx) => (
+              <React.Fragment key={group.group}>
+                {groupIdx > 0 && (
+                  <div className="w-[1px] h-5 bg-white/15 mx-0.5 sm:mx-1 flex-shrink-0" />
+                )}
+                <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
                   {group.items.map((item) => {
                     const Icon = item.icon;
                     const isActive = item.exact
@@ -530,31 +719,19 @@ const AdminLayout = () => {
                       >
                         <Link
                           to={item.path}
-                          className={`
-                            relative flex items-center select-none group transition-all duration-200
-                            ${
-                              collapsed
-                                ? 'w-10 h-10 sm:w-11 sm:h-11 mx-auto justify-center rounded-full'
-                                : 'justify-between px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold'
-                            }
-                            ${
-                              isActive
-                                ? 'text-white font-bold'
-                                : 'text-white/60 hover:text-white'
-                            }
-                          `}
+                          className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full select-none group transition-all duration-200"
                         >
-                          {/* Gliding Active Capsule with Spring Physics (Matching First Image) */}
+                          {/* Active Gliding Capsule with Spring Physics (Matching First Image) */}
                           {isActive && (
                             <motion.div
-                              layoutId="adminDynamicIslandActivePill"
+                              layoutId="adminBottomActiveCapsule"
                               transition={{
                                 type: 'spring',
                                 stiffness: 350,
                                 damping: 28,
                                 mass: 0.8
                               }}
-                              className={`absolute inset-0 shadow-md ${collapsed ? 'rounded-full' : 'rounded-2xl'}`}
+                              className="absolute inset-0 rounded-full shadow-md"
                               style={{
                                 backgroundColor: itemAccent,
                                 boxShadow: `0 0 20px ${itemAccent}95, 0 0 40px ${itemAccent}40, inset 0 1px 1px rgba(255, 255, 255, 0.5)`
@@ -562,24 +739,24 @@ const AdminLayout = () => {
                             />
                           )}
 
-                          {/* Gliding Inactive Hover Capsule */}
+                          {/* Inactive Hover Indicator */}
                           {hoveredNavPath === item.path && !isActive && (
                             <motion.div
-                              layoutId="adminDynamicIslandHoverPill"
+                              layoutId="adminBottomHoverCapsule"
                               transition={{
                                 type: 'spring',
                                 stiffness: 350,
                                 damping: 28,
                                 mass: 0.8
                               }}
-                              className={`absolute inset-0 bg-white/10 ${collapsed ? 'rounded-full' : 'rounded-2xl'}`}
+                              className="absolute inset-0 rounded-full bg-white/10"
                             />
                           )}
 
                           {/* Minimal Icon with Scale */}
                           <motion.div
-                            whileHover={{ scale: 1.18 }}
-                            whileTap={{ scale: 0.92 }}
+                            whileHover={{ scale: 1.25, y: -2 }}
+                            whileTap={{ scale: 0.9 }}
                             transition={{ type: 'spring', stiffness: 450, damping: 18 }}
                             className="relative z-10 flex items-center justify-center flex-shrink-0"
                           >
@@ -594,57 +771,18 @@ const AdminLayout = () => {
                               }}
                             />
                           </motion.div>
-
-                          {/* Text Label (Expanded Only) */}
-                          {!collapsed && (
-                            <span
-                              className="relative z-10 truncate ml-3 flex-1 font-bold"
-                              style={{ color: isActive ? '#08090B' : undefined }}
-                            >
-                              {item.label}
-                            </span>
-                          )}
-
-                          {/* Shortcut Key Tag (Expanded Only) — controlled via Settings */}
-                          {!collapsed && item.shortcut && (shortcutsConfig.showSidebarShortcutBadges || (shortcutsConfig.enableHoverShortcuts && hoveredNavPath === item.path)) && (
-                            <kbd
-                              className={`relative z-10 px-1.5 py-0.5 text-[9px] font-mono font-bold rounded-md transition-all ml-1 shadow-sm ${
-                                isActive
-                                  ? 'bg-black/20 text-black border border-black/30'
-                                  : 'text-emerald-400 bg-emerald-500/15 border border-emerald-500/30'
-                              }`}
-                            >
-                              {item.shortcut}
-                            </kbd>
-                          )}
-
-                          {/* Live Counter Badge (Expanded Only) */}
-                          {!collapsed && count !== null && count !== undefined && (
-                            <span
-                              className={`
-                                relative z-10 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold transition-all ml-1.5
-                                ${
-                                  isActive
-                                    ? 'bg-black/20 text-black shadow-sm font-black'
-                                    : 'bg-white/[0.06] text-white/50 border border-white/[0.06] group-hover:text-white group-hover:bg-white/10 group-hover:border-white/15'
-                                }
-                              `}
-                            >
-                              {count}
-                            </span>
-                          )}
                         </Link>
 
-                        {/* DYNAMIC ISLAND FLYOUT TOOLTIP (Collapsed Mode Only) */}
+                        {/* Dynamic Island Tooltip Above Hovered Item */}
                         <AnimatePresence>
-                          {collapsed && hoveredNavPath === item.path && (
+                          {hoveredNavPath === item.path && (
                             <motion.div
-                              initial={{ opacity: 0, x: -10, scale: 0.9 }}
-                              animate={{ opacity: 1, x: 0, scale: 1 }}
-                              exit={{ opacity: 0, x: -10, scale: 0.9 }}
-                              transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+                              initial={{ opacity: 0, y: 8, scale: 0.9 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={{ opacity: 0, y: 8, scale: 0.9 }}
+                              transition={{ type: 'spring', stiffness: 450, damping: 25 }}
                               className="
-                                absolute left-full ml-3.5 top-1/2 -translate-y-1/2 z-50
+                                absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-50
                                 px-3.5 py-2 rounded-2xl
                                 bg-[#050811]/95 backdrop-blur-3xl
                                 border border-white/20
@@ -652,13 +790,15 @@ const AdminLayout = () => {
                                 flex items-center gap-2.5 whitespace-nowrap pointer-events-none
                               "
                             >
-                              {/* Specular ridge */}
                               <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none rounded-t-2xl" />
                               <span
                                 className="w-2 h-2 rounded-full shadow-sm"
                                 style={{ backgroundColor: itemAccent }}
                               />
-                              <span className="text-xs font-bold text-white tracking-wide">{item.label}</span>
+                              <div className="flex flex-col text-left">
+                                <span className="text-[9px] font-mono font-bold text-white/40 uppercase tracking-wider">{group.group}</span>
+                                <span className="text-xs font-bold text-white tracking-wide">{item.label}</span>
+                              </div>
                               {count !== null && count !== undefined && (
                                 <span
                                   className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
@@ -671,7 +811,6 @@ const AdminLayout = () => {
                                   {count}
                                 </span>
                               )}
-                              {/* Keyboard Shortcut Badge */}
                               {item.shortcut && (
                                 <kbd className="ml-0.5 px-1.5 py-0.5 text-[9px] font-mono font-bold text-emerald-300 bg-white/10 border border-white/15 rounded-md shadow-inner">
                                   {item.shortcut}
@@ -684,41 +823,34 @@ const AdminLayout = () => {
                     );
                   })}
                 </div>
-              ))}
-            </nav>
-          </div>
+              </React.Fragment>
+            ))}
 
-          {/* Dynamic Island Bottom Controls: Live Site & Profile */}
-          <div className={`p-2 border-t border-white/[0.08] space-y-2 bg-[#050811]/75 backdrop-blur-xl relative z-20 ${collapsed ? 'flex flex-col items-center border-none' : 'rounded-b-3xl'}`}>
-            {/* Return to Public Site */}
-            <div className="relative w-full">
+            {/* Glass Divider */}
+            <div className="w-[1px] h-5 bg-white/15 mx-0.5 sm:mx-1 flex-shrink-0" />
+
+            {/* 3. SWITCH TO LIVE SITE (GLOBE) */}
+            <div className="relative flex-shrink-0">
               <Link
                 to="/"
                 onMouseEnter={() => setHoveredNavPath('live-site-btn')}
                 onMouseLeave={() => setHoveredNavPath(null)}
-                className={`
-                  flex items-center text-xs font-semibold bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition-all group shadow-sm
-                  ${collapsed ? 'w-10 h-10 mx-auto justify-center rounded-full p-0' : 'justify-between px-3.5 py-2 rounded-2xl w-full'}
-                `}
-                title="Go to Live Public Homepage"
+                className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition-all shadow-sm group active:scale-95"
+                title="Switch to Live Public Site (Alt+H)"
               >
-                <div className="flex items-center gap-2.5">
-                  <Globe className="w-4 h-4 text-emerald-400 group-hover:rotate-45 transition-transform" />
-                  {!collapsed && <span>Switch to Live Site</span>}
-                </div>
-                {!collapsed && <ArrowUpRight className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />}
+                <Globe className="w-4 h-4 text-emerald-400 group-hover:rotate-45 transition-transform" />
               </Link>
 
-              {/* Flyout for Live Site in Collapsed mode */}
+              {/* Live Site Tooltip */}
               <AnimatePresence>
-                {collapsed && hoveredNavPath === 'live-site-btn' && (
+                {hoveredNavPath === 'live-site-btn' && (
                   <motion.div
-                    initial={{ opacity: 0, x: -10, scale: 0.9 }}
-                    animate={{ opacity: 1, x: 0, scale: 1 }}
-                    exit={{ opacity: 0, x: -10, scale: 0.9 }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 24 }}
+                    initial={{ opacity: 0, y: 8, scale: 0.9 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.9 }}
+                    transition={{ type: 'spring', stiffness: 450, damping: 25 }}
                     className="
-                      absolute left-full ml-3.5 top-1/2 -translate-y-1/2 z-50
+                      absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-50
                       px-3.5 py-2 rounded-2xl
                       bg-[#050811]/95 backdrop-blur-3xl
                       border border-emerald-500/30
@@ -736,274 +868,90 @@ const AdminLayout = () => {
               </AnimatePresence>
             </div>
 
-            {/* User Profile Card */}
-            <div className={`
-              flex items-center bg-white/[0.03] border border-white/[0.06] relative
-              ${collapsed ? 'w-10 h-10 justify-center p-0 rounded-full mx-auto' : 'justify-between p-2 rounded-2xl w-full'}
-            `}>
-              <div
-                className="flex items-center gap-2.5 min-w-0"
+            {/* 4. USER PROFILE AVATAR & QUICK CONTROLS */}
+            <div className="relative flex-shrink-0" ref={profileMenuRef}>
+              <button
+                onClick={() => setProfileMenuOpen(!profileMenuOpen)}
                 onMouseEnter={() => setHoveredNavPath('profile-btn')}
                 onMouseLeave={() => setHoveredNavPath(null)}
+                className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/[0.04] border border-white/15 hover:border-emerald-400/50 transition-all cursor-pointer active:scale-95"
               >
-                <div className="relative flex-shrink-0 cursor-pointer">
-                  <img
-                    src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
-                    alt={user.name}
-                    className="w-8 h-8 rounded-full object-cover border border-emerald-400/40 shadow-sm"
-                  />
-                  <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 border border-black shadow-[0_0_6px_#39FF88]" />
-                </div>
-                {!collapsed && (
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-white truncate">{user.name}</p>
-                    <p className="text-[10px] text-emerald-400 uppercase font-mono font-bold tracking-wider">{user.role}</p>
-                  </div>
-                )}
+                <img
+                  src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
+                  alt={user.name}
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-emerald-400/40 shadow-sm"
+                />
+                <span className="absolute bottom-1 right-1 w-2 h-2 rounded-full bg-emerald-400 border border-black shadow-[0_0_6px_#39FF88]" />
+              </button>
 
-                {/* Flyout for Profile in Collapsed mode */}
-                <AnimatePresence>
-                  {collapsed && hoveredNavPath === 'profile-btn' && (
-                    <motion.div
-                      initial={{ opacity: 0, x: -8, scale: 0.92 }}
-                      animate={{ opacity: 1, x: 0, scale: 1 }}
-                      exit={{ opacity: 0, x: -8, scale: 0.92 }}
-                      transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-                      className="
-                        absolute left-full ml-3.5 top-1/2 -translate-y-1/2 z-50
-                        px-3.5 py-2 rounded-2xl
-                        bg-[#000000]/95 backdrop-blur-3xl
-                        border border-white/20
-                        shadow-[0_12px_35px_rgba(0,0,0,0.9)]
-                        flex items-center gap-3 whitespace-nowrap pointer-events-none
-                      "
-                    >
-                      <div className="text-left">
-                        <p className="text-xs font-bold text-white">{user.name}</p>
+              {/* Profile Tooltip on hover (when menu not open) */}
+              <AnimatePresence>
+                {hoveredNavPath === 'profile-btn' && !profileMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8, scale: 0.9 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.9 }}
+                    transition={{ type: 'spring', stiffness: 450, damping: 25 }}
+                    className="
+                      absolute bottom-full mb-3 right-0 z-50
+                      px-3.5 py-2 rounded-2xl
+                      bg-[#000000]/95 backdrop-blur-3xl
+                      border border-white/20
+                      shadow-[0_12px_35px_rgba(0,0,0,0.9)]
+                      flex items-center gap-3 whitespace-nowrap pointer-events-none
+                    "
+                  >
+                    <div className="text-left">
+                      <p className="text-xs font-bold text-white">{user.name}</p>
+                      <p className="text-[10px] text-emerald-400 uppercase font-mono font-bold">{user.role}</p>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {/* Profile Popover Menu (when clicked) */}
+              <AnimatePresence>
+                {profileMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.95, y: 8 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95, y: 8 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+                    className="absolute right-0 bottom-full mb-3 w-56 p-2 rounded-2xl bg-[#070A10]/95 backdrop-blur-2xl border border-white/15 shadow-2xl z-50 text-xs space-y-2"
+                  >
+                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.04] border border-white/[0.06]">
+                      <img
+                        src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
+                        alt=""
+                        className="w-9 h-9 rounded-full object-cover border border-emerald-400"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-white truncate">{user.name}</p>
                         <p className="text-[10px] text-emerald-400 uppercase font-mono font-bold">{user.role}</p>
                       </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-
-              {!collapsed && (
-                <button
-                  onClick={logout}
-                  className="p-1.5 rounded-xl text-white/40 hover:text-rose-400 hover:bg-white/10 transition-colors"
-                  title="Sign Out of Admin Control"
-                >
-                  <LogOut className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
-        </motion.aside>
-      </div>
-
-      {/* 3. MAIN ENTERPRISE CONTENT AREA */}
-      <main className="flex-1 min-w-0 flex flex-col min-h-screen overflow-y-auto bg-[#06080D]">
-        {/* Top Header Control Hub */}
-        <header className="h-20 flex items-center justify-between px-6 sm:px-8 border-b border-white/[0.08] bg-[#090C13]/85 backdrop-blur-xl sticky top-0 z-20">
-          {/* Left: Breadcrumbs & Page Title */}
-          <div className="flex items-center gap-3">
-            <div>
-              <div className="flex items-center gap-2 text-[11px] font-mono text-white/40 mb-0.5">
-                <span className="hover:text-white transition-colors cursor-pointer" onClick={() => navigate('/admin')}>
-                  VIBE CONTROL
-                </span>
-                <span>/</span>
-                <span className="text-emerald-400 font-bold">{currentNav?.label || 'Platform'}</span>
-              </div>
-              <h2 className="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-2">
-                <span>{currentNav?.label || 'Platform Administration'}</span>
-              </h2>
-            </div>
-          </div>
-
-          {/* Center: Command Palette Trigger Button */}
-          <div className="hidden md:flex items-center max-w-xs w-full mx-4">
-            <button
-              onClick={() => setCommandPaletteOpen(true)}
-              className="w-full flex items-center justify-between px-3.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.07] border border-white/[0.08] text-xs text-white/50 hover:text-white transition-all group"
-            >
-              <div className="flex items-center gap-2 truncate">
-                <Search className="w-3.5 h-3.5 text-emerald-400 group-hover:scale-110 transition-transform" />
-                <span className="truncate">Search controls, movies, anime...</span>
-              </div>
-              <kbd className="px-1.5 py-0.5 text-[10px] font-mono rounded bg-white/10 text-white/60 flex-shrink-0">
-                Ctrl+K
-              </kbd>
-            </button>
-          </div>
-
-          {/* Right: Quick Action Hub & Live Site Switcher */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Quick "+ Create" Speed Dial Dropdown */}
-            <div className="relative" ref={createMenuRef}>
-              <button
-                onClick={() => setCreateMenuOpen(!createMenuOpen)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-xs font-bold border border-emerald-500/30 transition-all shadow-[0_0_15px_rgba(57,255,136,0.1)] active:scale-95"
-              >
-                <Plus className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Create</span>
-                <ChevronDown className="w-3 h-3 opacity-60" />
-              </button>
-
-              <AnimatePresence>
-                {createMenuOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 8 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 8 }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                    className="absolute right-0 top-full mt-2 w-48 p-1.5 rounded-2xl bg-[#0A0D14]/95 backdrop-blur-2xl border border-emerald-500/30 shadow-2xl z-50 text-xs space-y-0.5"
-                  >
-                    <Link
-                      to="/admin/movies?create=true"
-                      onClick={() => setCreateMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
-                    >
-                      <Film className="w-4 h-4 text-[#6366F1]" />
-                      <span>Add Movie</span>
-                    </Link>
-                    <Link
-                      to="/admin/anime?create=true"
-                      onClick={() => setCreateMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
-                    >
-                      <Tv className="w-4 h-4 text-[#F43F5E]" />
-                      <span>Add Anime</span>
-                    </Link>
-                    <Link
-                      to="/admin/music?create=true"
-                      onClick={() => setCreateMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
-                    >
-                      <Music className="w-4 h-4 text-[#A855F7]" />
-                      <span>Add Music Track</span>
-                    </Link>
-                    <Link
-                      to="/admin/games?create=true"
-                      onClick={() => setCreateMenuOpen(false)}
-                      className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
-                    >
-                      <Gamepad2 className="w-4 h-4 text-[#22D3EE]" />
-                      <span>Add Game</span>
-                    </Link>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-
-            {/* Quick Live Site Switcher Dropdown */}
-            <div className="relative" ref={liveSiteRef}>
-              <button
-                onClick={() => setLiveSiteMenuOpen(!liveSiteMenuOpen)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-white/80 hover:text-white text-xs font-semibold border border-white/[0.08] transition-all"
-                title="Switch between Public Live Portals"
-              >
-                <Globe className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden sm:inline">Live Site</span>
-                <ChevronDown className="w-3 h-3 opacity-60" />
-              </button>
-
-              <AnimatePresence>
-                {liveSiteMenuOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 8 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 8 }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                    className="absolute right-0 top-full mt-2 w-52 p-1.5 rounded-2xl bg-[#0A0D14]/95 backdrop-blur-2xl border border-white/15 shadow-2xl z-50 text-xs space-y-1"
-                  >
-                    <div className="px-3 py-1.5 text-[10px] font-mono text-white/40 uppercase tracking-wider border-b border-white/10">
-                      Public Viewports
                     </div>
                     <Link
-                      to="/"
-                      onClick={() => setLiveSiteMenuOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                      to="/admin/settings"
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
                     >
-                      <div className="flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-[#FFC900]" />
-                        <span>Homepage</span>
-                      </div>
-                      <ArrowUpRight className="w-3 h-3 opacity-50" />
+                      <Settings className="w-4 h-4 text-emerald-400" />
+                      <span>Admin Settings</span>
                     </Link>
-                    <Link
-                      to="/movies"
-                      onClick={() => setLiveSiteMenuOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                    <button
+                      onClick={logout}
+                      className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors font-semibold"
                     >
-                      <div className="flex items-center gap-2">
-                        <Film className="w-4 h-4 text-[#6366F1]" />
-                        <span>Movies Hub</span>
-                      </div>
-                      <ArrowUpRight className="w-3 h-3 opacity-50" />
-                    </Link>
-                    <Link
-                      to="/anime"
-                      onClick={() => setLiveSiteMenuOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Tv className="w-4 h-4 text-[#F43F5E]" />
-                        <span>Anime Portal</span>
-                      </div>
-                      <ArrowUpRight className="w-3 h-3 opacity-50" />
-                    </Link>
-                    <Link
-                      to="/music"
-                      onClick={() => setLiveSiteMenuOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Music className="w-4 h-4 text-[#A855F7]" />
-                        <span>Music Player</span>
-                      </div>
-                      <ArrowUpRight className="w-3 h-3 opacity-50" />
-                    </Link>
-                    <Link
-                      to="/games"
-                      onClick={() => setLiveSiteMenuOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
-                    >
-                      <div className="flex items-center gap-2">
-                        <Gamepad2 className="w-4 h-4 text-[#22D3EE]" />
-                        <span>Games Arcade</span>
-                      </div>
-                      <ArrowUpRight className="w-3 h-3 opacity-50" />
-                    </Link>
+                      <LogOut className="w-4 h-4" />
+                      <span>Sign Out</span>
+                    </button>
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
-
-            {/* System Radar Indicator */}
-            <span className="hidden lg:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-mono font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 shadow-[0_0_15px_rgba(57,255,136,0.1)]">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              SYSTEM ACTIVE
-            </span>
           </div>
-        </header>
-
-        {/* View Content Area with Smooth Page Transition */}
-        <div className="p-6 sm:p-8 flex-1 max-w-[1600px] w-full mx-auto min-h-[calc(100vh-5rem)] flex flex-col">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={location.pathname}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full flex-1 flex flex-col"
-            >
-              <Outlet />
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </main>
+        </motion.div>
+      </div>
     </div>
   );
 };
