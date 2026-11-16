@@ -149,15 +149,15 @@ const MovieDetailsPage = () => {
 
               {/* CTA Actions */}
               <div className="flex flex-wrap items-center gap-4 pt-4">
-                {Boolean(movie.videoUrl && movie.videoUrl.trim()) && (
+                {Boolean((movie.videoUrl && movie.videoUrl.trim()) || (movie.downloadUrl && movie.downloadUrl.trim())) && (
                   <button
                     onClick={() => setActiveMedia({
                       title: movie.title,
                       subtitle: `${movie.releaseYear} • ${movie.duration}`,
-                      videoUrl: movie.videoUrl,
+                      videoUrl: movie.videoUrl || movie.downloadUrl,
                       downloadUrl: movie.downloadUrl || ''
                     })}
-                    className="px-7 py-3.5 rounded-2xl bg-[#6366F1] hover:bg-[#7577F5] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-xl transition-all active:scale-95"
+                    className="px-7 py-3.5 rounded-2xl bg-[#6366F1] hover:bg-[#7577F5] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-xl transition-all active:scale-95 cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-white" />
                     <span>Watch Now</span>

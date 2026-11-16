@@ -110,10 +110,13 @@ const MoviesPage = () => {
               </p>
 
               <div className="flex items-center gap-3 pt-2">
-                {Boolean(featuredMovie.videoUrl && featuredMovie.videoUrl.trim()) && (
+                {Boolean((featuredMovie.videoUrl && featuredMovie.videoUrl.trim()) || (featuredMovie.downloadUrl && featuredMovie.downloadUrl.trim())) && (
                   <button
-                    onClick={() => setActivePlayer(featuredMovie)}
-                    className="px-6 py-3 rounded-2xl bg-[#6366F1] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 hover:bg-[#7577F5] transition-all shadow-lg active:scale-95"
+                    onClick={() => setActivePlayer({
+                      ...featuredMovie,
+                      videoUrl: featuredMovie.videoUrl || featuredMovie.downloadUrl
+                    })}
+                    className="px-6 py-3 rounded-2xl bg-[#6366F1] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 hover:bg-[#7577F5] transition-all shadow-lg active:scale-95 cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-white" />
                     <span>Watch Movie</span>

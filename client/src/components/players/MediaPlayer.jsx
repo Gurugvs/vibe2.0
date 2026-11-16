@@ -1,8 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, X, Download, Film } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, X, Download, Film, ExternalLink } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
 
-// Helper to detect and extract YouTube or Vimeo embed data
+// Helper to detect and extract YouTube, Vimeo, or Web Stream / Embed Player data
 export const getEmbedData = (url) => {
   if (!url || typeof url !== 'string') return null;
   const str = url.trim();
@@ -22,6 +22,20 @@ export const getEmbedData = (url) => {
     return {
       type: 'vimeo',
       url: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`
+    };
+  }
+
+  // Direct video file extensions that should play natively in HTML5 <video> tag
+  const isDirectVideoFile = /\.(mp4|webm|mkv|m3u8|mov|ogg|avi)(\?.*)?$/i.test(str);
+
+  // Streaming hosts and web stream embed pages (e.g. onestream, streamwish, vidsrc, vidcloud, streamtape, etc.)
+  const isWebStreamHost = /(onestream|streamwish|vidsrc|vidcloud|streamtape|dood|filemoon|streamhide|superembed|2embed|vidplay|multiembed|autoembed|play\.|\/stream\/|\/embed\/)/i.test(str);
+
+  // If it's a known web streaming provider OR any web URL that is NOT a direct raw media file
+  if (isWebStreamHost || (!isDirectVideoFile && /^https?:\/\//i.test(str))) {
+    return {
+      type: 'stream-embed',
+      url: str
     };
   }
 
@@ -226,13 +240,17 @@ const MediaPlayer = ({
                 <h4 className="text-xs sm:text-sm md:text-base font-bold text-white truncate tracking-wide">
                   {title || 'Media Playback'}
                 </h4>
-                {isEmbed ? (
+                {embedData?.type === 'stream-embed' ? (
+                  <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                    STREAM
+                  </span>
+                ) : embedData?.type === 'youtube' || embedData?.type === 'vimeo' ? (
                   <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">
                     TRAILER
                   </span>
                 ) : (
                   <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                    STREAM
+                    DIRECT
                   </span>
                 )}
               </div>
@@ -244,8 +262,21 @@ const MediaPlayer = ({
             </div>
           </div>
 
-          {/* Right: Download Video Action & Close Button */}
+          {/* Right: Open Stream in New Tab, Download Video Action & Close Button */}
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            {videoUrl && (
+              <a
+                href={videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white/80 hover:text-white border border-white/10 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
+                title="Open Stream in Full Tab"
+              >
+                <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="hidden sm:inline">Open Stream</span>
+              </a>
+            )}
+
             {(downloadUrl || (!isEmbed && videoUrl)) && (
               <a
                 href={downloadUrl || videoUrl}
@@ -277,13 +308,14 @@ const MediaPlayer = ({
           className="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden"
         >
           {isEmbed ? (
-            <div className="w-full h-full bg-black">
+            <div className="w-full h-full bg-black relative flex items-center justify-center">
               <iframe
                 src={embedData.url}
                 title={title || 'Trailer / Video Stream'}
                 className="w-full h-full border-0"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
                 allowFullScreen
+                referrerPolicy="no-referrer"
               />
             </div>
           ) : videoUrl && !hasError ? (
@@ -392,11 +424,24 @@ const MediaPlayer = ({
               </div>
             </>
           ) : (
-            <div className="text-center p-8">
-              <p className="text-lg font-bold text-white mb-2">Authorized Stream Unavailable</p>
+            <div className="text-center p-8 space-y-3">
+              <p className="text-lg font-bold text-white mb-1">Direct Stream Unavailable</p>
               <p className="text-sm text-white/50 max-w-md mx-auto">
-                This content is currently awaiting authorized provider playback clearance. Details and trailers remain accessible.
+                Direct in-browser decoding could not be initialized for this stream link. You can open the streaming site directly.
               </p>
+              {videoUrl && (
+                <div className="pt-2">
+                  <a
+                    href={videoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer"
+                  >
+                    <ExternalLink className="w-4 h-4" />
+                    <span>Launch Stream Player</span>
+                  </a>
+                </div>
+              )}
             </div>
           )}
         </div>

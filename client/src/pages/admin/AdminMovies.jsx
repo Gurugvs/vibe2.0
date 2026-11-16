@@ -601,12 +601,12 @@ const AdminMovies = () => {
           {/* Authorized Stream Video URL (Optional) */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-semibold text-white/80">Authorized Stream Video URL (Optional)</label>
-              <span className="text-[10px] text-white/40 font-mono">Optional</span>
+              <label className="block text-xs font-semibold text-white/80">Authorized Stream / Embed Video URL (e.g. Onestream, MP4, HLS)</label>
+              <span className="text-[10px] text-cyan-400 font-mono">Embed & Direct Stream</span>
             </div>
             <input
               type="url"
-              placeholder="https://commondatastorage.googleapis.com/... (optional, leave blank to use Download Link)"
+              placeholder="https://play.onestream.today/stream/page/... or direct MP4/HLS stream URL"
               value={formData.videoUrl || ''}
               onChange={(e) => setFormData({ ...formData, videoUrl: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all font-mono"
