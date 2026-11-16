@@ -93,7 +93,7 @@ const FloatingNavigation = () => {
   const { user } = useAuth();
   // Suppress dock if inside admin dashboard or for unauthenticated visitors on auth pages
   const isAdmin = location.pathname.startsWith('/admin');
-  const isAuthRoute = ['/login', '/register', '/forgot-password', '/reset-password'].includes(location.pathname);
+  const isAuthRoute = ['/login', '/register', '/forgot-password', '/reset-password', '/dock-preview'].includes(location.pathname);
 
   // Close overflow menu and expanded music drawer when clicking outside
   useEffect(() => {

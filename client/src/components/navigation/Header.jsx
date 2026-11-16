@@ -213,6 +213,8 @@ const Header = () => {
     );
   };
 
+  if (location.pathname === '/dock-preview') return null;
+
   return (
     <>
       {/* Invisible Top Hover Sensor Zone */}

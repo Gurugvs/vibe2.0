@@ -26,6 +26,7 @@ import GamesPage from './pages/games/GamesPage';
 import GameDetailsPage from './pages/games/GameDetailsPage';
 import SearchResultsPage from './pages/search/SearchResultsPage';
 import ProfilePage from './pages/profile/ProfilePage';
+import DockPreviewPage from './pages/preview/DockPreviewPage';
 
 // Auth Pages
 import LoginPage from './pages/auth/LoginPage';
@@ -80,6 +81,7 @@ function App() {
                     <Route path="/games/:id" element={<ProtectedRoute><PageTransition><GameDetailsPage /></PageTransition></ProtectedRoute>} />
                     <Route path="/search" element={<ProtectedRoute><PageTransition><SearchResultsPage /></PageTransition></ProtectedRoute>} />
                     <Route path="/profile" element={<ProtectedRoute><PageTransition><ProfilePage /></PageTransition></ProtectedRoute>} />
+                    <Route path="/dock-preview" element={<DockPreviewPage />} />
 
                     {/* Authentication Routes (Guest Access Only) */}
                     <Route path="/login" element={<GuestRoute><PageTransition><LoginPage /></PageTransition></GuestRoute>} />
