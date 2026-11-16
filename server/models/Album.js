@@ -22,6 +22,10 @@ const albumSchema = new mongoose.Schema({
     type: String,
     default: 'Pop'
   },
+  description: {
+    type: String,
+    default: ''
+  },
   songs: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Song'

@@ -3,6 +3,12 @@ import {
   getSongs,
   getSongById,
   getAlbums,
+  getAlbumById,
+  createAlbum,
+  updateAlbum,
+  deleteAlbum,
+  addSongsToAlbum,
+  removeSongFromAlbum,
   getArtists,
   createSong,
   updateSong,
@@ -14,15 +20,25 @@ import { protect, optionalAuth, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
 
+// Song routes
 router.get('/songs', getSongs);
 router.get('/songs/:id', optionalAuth, getSongById);
-router.get('/albums', getAlbums);
-router.get('/artists', getArtists);
-
 router.post('/songs', protect, authorize('admin', 'super_admin', 'content_manager'), createSong);
-router.post('/playlist-preview', protect, authorize('admin', 'super_admin', 'content_manager'), previewPlaylist);
-router.post('/playlist-import', protect, authorize('admin', 'super_admin', 'content_manager'), importPlaylist);
 router.put('/songs/:id', protect, authorize('admin', 'super_admin', 'content_manager'), updateSong);
 router.delete('/songs/:id', protect, authorize('admin', 'super_admin'), deleteSong);
+
+// Album routes
+router.get('/albums', getAlbums);
+router.get('/albums/:id', getAlbumById);
+router.post('/albums', protect, authorize('admin', 'super_admin', 'content_manager'), createAlbum);
+router.put('/albums/:id', protect, authorize('admin', 'super_admin', 'content_manager'), updateAlbum);
+router.delete('/albums/:id', protect, authorize('admin', 'super_admin'), deleteAlbum);
+router.post('/albums/:id/songs', protect, authorize('admin', 'super_admin', 'content_manager'), addSongsToAlbum);
+router.delete('/albums/:id/songs/:songId', protect, authorize('admin', 'super_admin', 'content_manager'), removeSongFromAlbum);
+
+// Artists & Utility routes
+router.get('/artists', getArtists);
+router.post('/playlist-preview', protect, authorize('admin', 'super_admin', 'content_manager'), previewPlaylist);
+router.post('/playlist-import', protect, authorize('admin', 'super_admin', 'content_manager'), importPlaylist);
 
 export default router;

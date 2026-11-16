@@ -16,6 +16,10 @@ const songSchema = new mongoose.Schema({
     type: String,
     default: 'Single'
   },
+  albumId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Album'
+  },
   duration: {
     type: String, // e.g. "3:42"
     default: '3:30'

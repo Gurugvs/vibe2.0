@@ -25,6 +25,7 @@ import {
   Key,
   Globe,
   Plus,
+  Disc,
   Command,
   ChevronDown,
   Sparkles,
@@ -650,6 +651,14 @@ const AdminLayout = () => {
                   >
                     <Music className="w-4 h-4 text-[#A855F7]" />
                     <span>Add Music Track</span>
+                  </Link>
+                  <Link
+                    to="/admin/music?tab=albums&createAlbum=true"
+                    onClick={() => setCreateMenuOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
+                  >
+                    <Disc className="w-4 h-4 text-[#A855F7]" />
+                    <span>Add Music Album</span>
                   </Link>
                   <Link
                     to="/admin/games?create=true"

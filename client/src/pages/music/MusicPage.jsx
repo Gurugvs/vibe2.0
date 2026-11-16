@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Music, Play, Pause, Disc, Mic2, Radio, Sparkles, Search } from 'lucide-react';
+import { Music, Play, Pause, Disc, Mic2, Radio, Sparkles, Search, Clock, Volume2, ListMusic } from 'lucide-react';
 import API from '../../services/api';
 import { useMusicPlayer } from '../../context/MusicPlayerContext';
 import { useLibrary } from '../../context/LibraryContext';
 import SongCard from '../../components/cards/SongCard';
 import CategoryFilter from '../../components/common/CategoryFilter';
 import ContentCarousel from '../../components/common/ContentCarousel';
+import GlassModal from '../../components/common/GlassModal';
 import { CardSkeleton } from '../../components/common/LoadingSkeleton';
 import SafeImage from '../../components/common/SafeImage';
 
@@ -22,6 +23,7 @@ const MusicPage = () => {
   const [trendingSongs, setTrendingSongs] = useState([]);
   const [artists, setArtists] = useState([]);
   const [albums, setAlbums] = useState([]);
+  const [selectedAlbum, setSelectedAlbum] = useState(null);
   const [selectedGenre, setSelectedGenre] = useState('All');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -185,6 +187,71 @@ const MusicPage = () => {
           </ContentCarousel>
         )}
 
+        {/* FEATURED ALBUMS & SOUNDTRACKS */}
+        {albums.length > 0 && selectedGenre === 'All' && !search && (
+          <div className="pt-2">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h3 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+                  <Disc className="w-5 h-5 text-[#A855F7]" />
+                  <span>Albums & Soundtracks</span>
+                </h3>
+                <p className="text-xs text-[#C0C0C0] mt-0.5">Original motion picture soundtracks and curated studio albums</p>
+              </div>
+              <span className="text-xs font-mono text-[#A855F7] font-bold">{albums.length} Albums</span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              {albums.map((album) => {
+                const trackCount = album.songs?.length || 0;
+                return (
+                  <div
+                    key={album._id}
+                    onClick={() => setSelectedAlbum(album)}
+                    className="liquid-glass rounded-2xl p-3 border border-white/10 hover:border-[#A855F7]/40 transition-all group cursor-pointer flex flex-col justify-between"
+                  >
+                    <div className="relative aspect-square rounded-xl overflow-hidden mb-3 bg-black/60 shadow-lg">
+                      <img
+                        src={album.coverUrl}
+                        alt={album.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-[10px] font-mono font-bold text-purple-300 border border-white/15">
+                        {album.releaseYear || 2025}
+                      </div>
+
+                      {trackCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            playTrack(album.songs[0], album.songs);
+                          }}
+                          className="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-[#A855F7] text-white flex items-center justify-center shadow-xl opacity-0 group-hover:opacity-100 transition-opacity hover:scale-110 active:scale-95"
+                          title="Play Album"
+                        >
+                          <Play className="w-4 h-4 fill-white ml-0.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-1">
+                      <h4 className="text-xs sm:text-sm font-bold text-white truncate group-hover:text-purple-300 transition-colors">
+                        {album.title}
+                      </h4>
+                      <p className="text-[11px] text-[#C0C0C0] truncate">{album.artist}</p>
+                      <div className="pt-2 flex items-center justify-between text-[10px] font-mono text-white/50 border-t border-white/10 mt-1">
+                        <span>{album.genre}</span>
+                        <span className="text-purple-300 font-bold">{trackCount} {trackCount === 1 ? 'Song' : 'Songs'}</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* POPULAR ARTISTS */}
         {artists.length > 0 && selectedGenre === 'All' && !search && (
           <div className="pt-4">
@@ -240,6 +307,98 @@ const MusicPage = () => {
           )}
         </div>
       </div>
+
+      {/* ALBUM DETAILS & TRACKLIST MODAL */}
+      <GlassModal
+        isOpen={Boolean(selectedAlbum)}
+        onClose={() => setSelectedAlbum(null)}
+        title={selectedAlbum ? selectedAlbum.title : 'Album'}
+      >
+        {selectedAlbum && (
+          <div className="space-y-5">
+            {/* Album Header Banner */}
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-4 rounded-2xl bg-white/[0.04] border border-white/10 text-center sm:text-left">
+              <img
+                src={selectedAlbum.coverUrl}
+                alt={selectedAlbum.title}
+                className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl object-cover border border-white/20 shadow-xl flex-shrink-0"
+              />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-purple-300 px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30">
+                  {selectedAlbum.genre} • {selectedAlbum.releaseYear}
+                </span>
+                <h3 className="text-base sm:text-lg font-black text-white">{selectedAlbum.title}</h3>
+                <p className="text-xs text-white/60">{selectedAlbum.artist}</p>
+                {selectedAlbum.description && (
+                  <p className="text-[11px] text-white/40 leading-relaxed">{selectedAlbum.description}</p>
+                )}
+
+                {selectedAlbum.songs?.length > 0 && (
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playTrack(selectedAlbum.songs[0], selectedAlbum.songs);
+                        setSelectedAlbum(null);
+                      }}
+                      className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-[#A855F7] hover:bg-[#9333ea] text-white text-xs font-bold transition-all shadow-lg active:scale-95"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-white" />
+                      <span>Play Full Album ({selectedAlbum.songs.length} Tracks)</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Tracklist */}
+            <div className="space-y-2">
+              <span className="text-xs font-bold text-white uppercase tracking-wider font-mono flex items-center gap-1.5">
+                <ListMusic className="w-4 h-4 text-[#A855F7]" />
+                <span>Tracklist ({selectedAlbum.songs?.length || 0})</span>
+              </span>
+
+              <div className="max-h-60 overflow-y-auto space-y-1.5 divide-y divide-white/5 rounded-xl border border-white/10 bg-black/40 p-2">
+                {(selectedAlbum.songs || []).map((song, idx) => {
+                  const isCurrentSongPlaying = currentTrack?._id === song._id && isPlaying;
+                  return (
+                    <div
+                      key={song._id || idx}
+                      onClick={() => playTrack(song, selectedAlbum.songs)}
+                      className="flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-white/[0.06] transition-colors cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-5 text-center text-xs font-mono text-white/40 group-hover:text-purple-300">
+                          {idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className={`text-xs font-bold truncate ${isCurrentSongPlaying ? 'text-[#39FF88]' : 'text-white group-hover:text-purple-200'}`}>
+                            {song.title}
+                          </p>
+                          <p className="text-[10px] text-white/50 truncate">{song.artist}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 flex-shrink-0">
+                        <span className="text-[11px] font-mono text-white/40">{song.duration}</span>
+                        <div className="w-6 h-6 rounded-full bg-white/10 group-hover:bg-[#A855F7] flex items-center justify-center transition-colors">
+                          <Play className="w-3 h-3 text-white fill-white ml-0.5" />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {(!selectedAlbum.songs || selectedAlbum.songs.length === 0) && (
+                  <div className="py-6 text-center text-white/40 text-xs">
+                    No tracks in this album yet.
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </GlassModal>
     </div>
   );
 };
