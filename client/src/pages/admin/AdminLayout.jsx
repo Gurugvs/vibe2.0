@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import {
   LayoutDashboard,
   Users,
@@ -73,6 +73,192 @@ const ADMIN_NAV_GROUPS = [
   }
 ];
 
+// Interactive Dynamic Island Dock Item with Magnetic Proximity Magnification
+function DockIconItem({ item, isActive, count, itemAccent, mouseX, hoveredNavPath, setHoveredNavPath, groupName }) {
+  const ref = useRef(null);
+
+  const distance = useTransform(mouseX, (val) => {
+    const bounds = ref.current ? ref.current.getBoundingClientRect() : { x: 0, width: 0 };
+    return val - (bounds.x + bounds.width / 2);
+  });
+
+  // Smooth magnification wave: width/height expands from 40px to 50px within 110px radius
+  const sizeSync = useTransform(distance, [-110, 0, 110], [40, 50, 40]);
+  const size = useSpring(sizeSync, { mass: 0.1, stiffness: 350, damping: 25 });
+
+  // Magnetic elevation: lifts upward smoothly directly under cursor
+  const ySync = useTransform(distance, [-110, 0, 110], [0, -5, 0]);
+  const y = useSpring(ySync, { mass: 0.1, stiffness: 350, damping: 25 });
+
+  // Icon inside also scales smoothly
+  const iconSizeSync = useTransform(distance, [-110, 0, 110], [17, 22, 17]);
+  const iconSize = useSpring(iconSizeSync, { mass: 0.1, stiffness: 350, damping: 25 });
+
+  const Icon = item.icon;
+
+  return (
+    <div
+      ref={ref}
+      className="relative flex items-center justify-center flex-shrink-0"
+      onMouseEnter={() => setHoveredNavPath(item.path)}
+      onMouseLeave={() => setHoveredNavPath(null)}
+    >
+      <Link to={item.path}>
+        <motion.div
+          style={{ width: size, height: size, y }}
+          className="relative flex items-center justify-center rounded-full select-none cursor-pointer"
+        >
+          {/* Active Gliding Capsule with Spring Physics */}
+          {isActive && (
+            <motion.div
+              layoutId="adminBottomActiveCapsule"
+              transition={{
+                type: 'spring',
+                stiffness: 380,
+                damping: 28,
+                mass: 0.8
+              }}
+              className="absolute inset-0 rounded-full shadow-md pointer-events-none"
+              style={{
+                backgroundColor: itemAccent,
+                boxShadow: `0 0 20px ${itemAccent}95, 0 0 35px ${itemAccent}40, inset 0 1px 1px rgba(255, 255, 255, 0.5)`
+              }}
+            />
+          )}
+
+          {/* Inactive Hover Indicator */}
+          {hoveredNavPath === item.path && !isActive && (
+            <motion.div
+              layoutId="adminBottomHoverCapsule"
+              transition={{
+                type: 'spring',
+                stiffness: 380,
+                damping: 28,
+                mass: 0.8
+              }}
+              className="absolute inset-0 rounded-full bg-white/10 pointer-events-none"
+            />
+          )}
+
+          {/* Minimal Icon */}
+          <motion.div
+            style={{ width: iconSize, height: iconSize }}
+            className="relative z-10 flex items-center justify-center flex-shrink-0 pointer-events-none"
+          >
+            <Icon
+              className="w-full h-full transition-colors duration-200"
+              style={{
+                color: isActive
+                  ? '#08090B'
+                  : hoveredNavPath === item.path
+                  ? '#FFFFFF'
+                  : 'rgba(255, 255, 255, 0.7)'
+              }}
+            />
+          </motion.div>
+        </motion.div>
+      </Link>
+
+      {/* Dynamic Island Tooltip Above Hovered Item */}
+      <AnimatePresence>
+        {hoveredNavPath === item.path && (
+          <motion.div
+            initial={{ opacity: 0, y: 8, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 8, scale: 0.9 }}
+            transition={{ type: 'spring', stiffness: 450, damping: 25 }}
+            className="
+              absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-50
+              px-3.5 py-2 rounded-2xl
+              bg-[#050811]/95 backdrop-blur-3xl
+              border border-white/20
+              shadow-[0_12px_35px_rgba(0,0,0,0.95)]
+              flex items-center gap-2.5 whitespace-nowrap pointer-events-none
+            "
+          >
+            <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none rounded-t-2xl" />
+            <span
+              className="w-2 h-2 rounded-full shadow-sm"
+              style={{ backgroundColor: itemAccent }}
+            />
+            <div className="flex flex-col text-left">
+              <span className="text-[9px] font-mono font-bold text-white/40 uppercase tracking-wider">{groupName}</span>
+              <span className="text-xs font-bold text-white tracking-wide">{item.label}</span>
+            </div>
+            {count !== null && count !== undefined && (
+              <span
+                className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
+                style={{
+                  backgroundColor: `${itemAccent}25`,
+                  color: itemAccent,
+                  border: `1px solid ${itemAccent}40`
+                }}
+              >
+                {count}
+              </span>
+            )}
+            {item.shortcut && (
+              <kbd className="ml-0.5 px-1.5 py-0.5 text-[9px] font-mono font-bold text-emerald-300 bg-white/10 border border-white/15 rounded-md shadow-inner">
+                {item.shortcut}
+              </kbd>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// Action Button for Brand V, Globe, and Profile with Magnetic Proximity
+function DockActionButton({ children, mouseX, hoveredKey, setHoveredKey, currentHovered, tooltip, to, onClick, className }) {
+  const ref = useRef(null);
+
+  const distance = useTransform(mouseX, (val) => {
+    const bounds = ref.current ? ref.current.getBoundingClientRect() : { x: 0, width: 0 };
+    return val - (bounds.x + bounds.width / 2);
+  });
+
+  const sizeSync = useTransform(distance, [-110, 0, 110], [40, 50, 40]);
+  const size = useSpring(sizeSync, { mass: 0.1, stiffness: 350, damping: 25 });
+  const ySync = useTransform(distance, [-110, 0, 110], [0, -5, 0]);
+  const y = useSpring(ySync, { mass: 0.1, stiffness: 350, damping: 25 });
+
+  const content = (
+    <motion.div
+      style={{ width: size, height: size, y }}
+      className={`relative flex items-center justify-center rounded-full select-none cursor-pointer ${className || ''}`}
+    >
+      {children}
+    </motion.div>
+  );
+
+  return (
+    <div
+      ref={ref}
+      className="relative flex items-center justify-center flex-shrink-0"
+      onMouseEnter={() => setHoveredKey(hoveredKey)}
+      onMouseLeave={() => setHoveredKey(null)}
+    >
+      {to ? <Link to={to}>{content}</Link> : <button type="button" onClick={onClick}>{content}</button>}
+      {tooltip && (
+        <AnimatePresence>
+          {currentHovered === hoveredKey && (
+            <motion.div
+              initial={{ opacity: 0, y: 8, scale: 0.9 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 8, scale: 0.9 }}
+              transition={{ type: 'spring', stiffness: 450, damping: 25 }}
+              className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-2xl bg-[#050811]/95 backdrop-blur-3xl border border-white/20 shadow-[0_12px_35px_rgba(0,0,0,0.95)] flex items-center gap-2 whitespace-nowrap pointer-events-none text-xs font-bold text-white"
+            >
+              {tooltip}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      )}
+    </div>
+  );
+}
+
 const AdminLayout = () => {
   const { user, login, logout, isAdmin, loading } = useAuth();
   const location = useLocation();
@@ -83,36 +269,35 @@ const AdminLayout = () => {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [catalogStats, setCatalogStats] = useState({});
   const [hoveredNavPath, setHoveredNavPath] = useState(null);
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0, active: false });
-  const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0 });
-  const [isHovered, setIsHovered] = useState(false);
 
   const liveSiteRef = useRef(null);
   const createMenuRef = useRef(null);
   const profileMenuRef = useRef(null);
   const dockRef = useRef(null);
 
-  // Real-time mouse movement animation inside the dynamic island dock
+  // High-performance Framer Motion Values (Butter-Smooth 120fps Mouse Animation)
+  const mouseX = useMotionValue(Infinity);
+  const mouseLocalX = useMotionValue(0);
+  const mouseLocalY = useMotionValue(0);
+  const isHoveredMotion = useMotionValue(0);
+
+  const smoothSpotX = useSpring(mouseLocalX, { stiffness: 350, damping: 28 });
+  const smoothSpotY = useSpring(mouseLocalY, { stiffness: 350, damping: 28 });
+  const smoothSpotOpacity = useSpring(isHoveredMotion, { stiffness: 350, damping: 28 });
+
   const handleMouseMove = (e) => {
     if (!dockRef.current) return;
     const rect = dockRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    setMousePos({ x, y, active: true });
-
-    // Subtle 3D dynamic island tilt physics
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
-    const rotY = ((x - centerX) / centerX) * 5;
-    const rotX = -((y - centerY) / centerY) * 5;
-    setTilt({ rotateX: rotX, rotateY: rotY });
+    mouseX.set(e.pageX);
+    mouseLocalX.set(e.clientX - rect.left);
+    mouseLocalY.set(e.clientY - rect.top);
+    isHoveredMotion.set(1);
   };
 
   const handleMouseLeave = () => {
-    setMousePos((prev) => ({ ...prev, active: false }));
-    setTilt({ rotateX: 0, rotateY: 0 });
+    mouseX.set(Infinity);
+    isHoveredMotion.set(0);
     setHoveredNavPath(null);
-    setIsHovered(false);
   };
 
   // Keyboard Shortcuts preferences (synced with Admin Settings in real-time)
@@ -593,103 +778,66 @@ const AdminLayout = () => {
 
       {/* 4. FLOATING BOTTOM DYNAMIC ISLAND TASK DOCK */}
       <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 select-none max-w-[calc(100vw-1.5rem)]">
-        {/* Ambient Glowing Halo Behind the Island Dock */}
-        <motion.div
-          animate={{
-            opacity: isHovered ? 0.45 : 0.28,
-            scale: isHovered ? 1.04 : 1
-          }}
-          transition={{ duration: 0.5 }}
-          className="absolute -inset-2 rounded-full blur-2xl pointer-events-none transition-colors duration-500"
+        {/* Subtle Ambient Backlight Halo Behind the Island Dock */}
+        <div
+          className="absolute -inset-1 rounded-full blur-xl pointer-events-none opacity-20 -z-20 transition-colors duration-500"
           style={{ backgroundColor: activeColor }}
         />
 
-        {/* Dynamic Island Pill with Interactive 3D Tilt & Mouse Move Animation */}
-        <motion.div
+        {/* Dynamic Island Pill with Deep Obsidian Liquid Glass & GPU Mouse Move Spotlight */}
+        <div
           ref={dockRef}
           onMouseMove={handleMouseMove}
-          onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={handleMouseLeave}
-          animate={{
-            rotateX: tilt.rotateX,
-            rotateY: tilt.rotateY,
-            scale: isHovered ? 1.02 : 1
-          }}
-          transition={{
-            type: 'spring',
-            stiffness: 400,
-            damping: 30,
-            mass: 0.6
-          }}
-          style={{ transformStyle: 'preserve-3d' }}
           className="
             relative flex items-center gap-1 sm:gap-1.5
-            p-1.5 sm:p-2
-            bg-[#000000]/92 backdrop-blur-3xl
-            border border-white/15 rounded-full
-            shadow-[0_20px_50px_rgba(0,0,0,0.85),0_0_35px_rgba(34,211,238,0.12)]
+            px-2 sm:px-3 py-2
+            bg-[#03060C]/94 backdrop-blur-3xl
+            border border-white/[0.14] rounded-full
+            shadow-[0_20px_50px_rgba(0,0,0,0.85)]
             overflow-visible
           "
         >
-          {/* Top Specular Liquid Glass Highlight Ridge */}
-          <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none rounded-full z-10" />
+          {/* Specular White Top Highlight Ridge */}
+          <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none rounded-full z-20" />
 
-          {/* Real-Time Mouse Spotlight Glowing Animation */}
-          <div
-            className="pointer-events-none absolute inset-0 rounded-full transition-opacity duration-300 z-0 overflow-hidden"
-            style={{ opacity: mousePos.active ? 1 : 0 }}
+          {/* Smooth GPU Mouse-Tracking Spotlight Glow (0 Re-renders) */}
+          <motion.div
+            style={{ opacity: smoothSpotOpacity }}
+            className="pointer-events-none absolute inset-0 rounded-full z-0 overflow-hidden"
           >
-            <div
-              className="w-full h-full transition-transform duration-75 ease-out"
+            <motion.div
               style={{
-                background: `radial-gradient(140px circle at ${mousePos.x}px ${mousePos.y}px, ${activeColor}55, transparent 75%)`
+                x: smoothSpotX,
+                y: smoothSpotY,
+                background: `radial-gradient(130px circle at center, rgba(255, 255, 255, 0.12), ${activeColor}20 40%, transparent 70%)`
               }}
+              className="w-64 h-64 -translate-x-1/2 -translate-y-1/2 absolute"
             />
-          </div>
+          </motion.div>
 
-          {/* Living Liquid Glass Background Layer */}
-          <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-full -z-10">
-            <div
-              className="absolute -top-8 -right-6 w-32 h-32 rounded-full blur-2xl opacity-30 transition-colors duration-700 animate-liquid-blob-1"
-              style={{ backgroundColor: activeColor }}
-            />
-            <div className="absolute -bottom-8 -left-6 w-36 h-36 rounded-full bg-emerald-500/25 blur-2xl pointer-events-none animate-liquid-blob-2" />
-            <div className="w-full h-full bg-gradient-to-r from-transparent via-white/[0.05] to-transparent animate-glass-sheen" />
-          </div>
-
-          {/* Horizontal Dock Navigation Items Container (Scrollable on small viewports) */}
-          <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar relative z-10 px-1 py-0.5">
-            {/* 1. BRAND V LOGO PILL */}
-            <div className="relative">
-              <Link
-                to="/admin"
-                onMouseEnter={() => setHoveredNavPath('brand-v')}
-                onMouseLeave={() => setHoveredNavPath(null)}
-                className="relative group flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/[0.08] hover:bg-emerald-500/20 border border-white/15 hover:border-emerald-500/40 transition-all shadow-md active:scale-95 flex-shrink-0"
-                title="VIBE Control Dashboard"
-              >
-                <span className="text-base font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
-                <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#39FF88]" />
-              </Link>
-
-              {/* Brand Tooltip */}
-              <AnimatePresence>
-                {hoveredNavPath === 'brand-v' && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.9 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.9 }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 25 }}
-                    className="absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-50 px-3 py-1.5 rounded-2xl bg-[#050811]/95 backdrop-blur-3xl border border-white/20 shadow-[0_12px_35px_rgba(0,0,0,0.95)] flex items-center gap-2 whitespace-nowrap pointer-events-none text-xs font-bold text-white"
-                  >
-                    <span className="text-emerald-400">VIBE Control</span>
-                    <kbd className="px-1.5 py-0.5 text-[9px] font-mono text-emerald-300 bg-white/10 border border-white/15 rounded-md">
-                      Alt+1
-                    </kbd>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+          {/* Horizontal Dock Navigation Items Container (Magnetic Proximity Wave) */}
+          <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar relative z-10 px-0.5">
+            {/* 1. BRAND V LOGO */}
+            <DockActionButton
+              mouseX={mouseX}
+              hoveredKey="brand-v"
+              setHoveredKey={setHoveredNavPath}
+              currentHovered={hoveredNavPath}
+              to="/admin"
+              className="bg-white/[0.08] hover:bg-emerald-500/20 border border-white/15 hover:border-emerald-500/40 shadow-md group"
+              tooltip={
+                <>
+                  <span className="text-emerald-400">VIBE Control</span>
+                  <kbd className="px-1.5 py-0.5 text-[9px] font-mono text-emerald-300 bg-white/10 border border-white/15 rounded-md">
+                    Alt+1
+                  </kbd>
+                </>
+              }
+            >
+              <span className="text-base font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
+              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#39FF88]" />
+            </DockActionButton>
 
             {/* Glass Divider */}
             <div className="w-[1px] h-5 bg-white/15 mx-0.5 sm:mx-1 flex-shrink-0" />
@@ -702,7 +850,6 @@ const AdminLayout = () => {
                 )}
                 <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
                   {group.items.map((item) => {
-                    const Icon = item.icon;
                     const isActive = item.exact
                       ? location.pathname === item.path
                       : location.pathname.startsWith(item.path);
@@ -711,115 +858,17 @@ const AdminLayout = () => {
                     const itemAccent = item.accent || '#22D3EE';
 
                     return (
-                      <div
+                      <DockIconItem
                         key={item.path}
-                        className="relative"
-                        onMouseEnter={() => setHoveredNavPath(item.path)}
-                        onMouseLeave={() => setHoveredNavPath(null)}
-                      >
-                        <Link
-                          to={item.path}
-                          className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full select-none group transition-all duration-200"
-                        >
-                          {/* Active Gliding Capsule with Spring Physics (Matching First Image) */}
-                          {isActive && (
-                            <motion.div
-                              layoutId="adminBottomActiveCapsule"
-                              transition={{
-                                type: 'spring',
-                                stiffness: 350,
-                                damping: 28,
-                                mass: 0.8
-                              }}
-                              className="absolute inset-0 rounded-full shadow-md"
-                              style={{
-                                backgroundColor: itemAccent,
-                                boxShadow: `0 0 20px ${itemAccent}95, 0 0 40px ${itemAccent}40, inset 0 1px 1px rgba(255, 255, 255, 0.5)`
-                              }}
-                            />
-                          )}
-
-                          {/* Inactive Hover Indicator */}
-                          {hoveredNavPath === item.path && !isActive && (
-                            <motion.div
-                              layoutId="adminBottomHoverCapsule"
-                              transition={{
-                                type: 'spring',
-                                stiffness: 350,
-                                damping: 28,
-                                mass: 0.8
-                              }}
-                              className="absolute inset-0 rounded-full bg-white/10"
-                            />
-                          )}
-
-                          {/* Minimal Icon with Scale */}
-                          <motion.div
-                            whileHover={{ scale: 1.25, y: -2 }}
-                            whileTap={{ scale: 0.9 }}
-                            transition={{ type: 'spring', stiffness: 450, damping: 18 }}
-                            className="relative z-10 flex items-center justify-center flex-shrink-0"
-                          >
-                            <Icon
-                              className="w-4 h-4 sm:w-[18px] sm:h-[18px] transition-colors"
-                              style={{
-                                color: isActive
-                                  ? '#08090B'
-                                  : hoveredNavPath === item.path
-                                  ? '#FFFFFF'
-                                  : 'rgba(255, 255, 255, 0.7)'
-                              }}
-                            />
-                          </motion.div>
-                        </Link>
-
-                        {/* Dynamic Island Tooltip Above Hovered Item */}
-                        <AnimatePresence>
-                          {hoveredNavPath === item.path && (
-                            <motion.div
-                              initial={{ opacity: 0, y: 8, scale: 0.9 }}
-                              animate={{ opacity: 1, y: 0, scale: 1 }}
-                              exit={{ opacity: 0, y: 8, scale: 0.9 }}
-                              transition={{ type: 'spring', stiffness: 450, damping: 25 }}
-                              className="
-                                absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-50
-                                px-3.5 py-2 rounded-2xl
-                                bg-[#050811]/95 backdrop-blur-3xl
-                                border border-white/20
-                                shadow-[0_12px_35px_rgba(0,0,0,0.95)]
-                                flex items-center gap-2.5 whitespace-nowrap pointer-events-none
-                              "
-                            >
-                              <div className="absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-white/40 to-transparent pointer-events-none rounded-t-2xl" />
-                              <span
-                                className="w-2 h-2 rounded-full shadow-sm"
-                                style={{ backgroundColor: itemAccent }}
-                              />
-                              <div className="flex flex-col text-left">
-                                <span className="text-[9px] font-mono font-bold text-white/40 uppercase tracking-wider">{group.group}</span>
-                                <span className="text-xs font-bold text-white tracking-wide">{item.label}</span>
-                              </div>
-                              {count !== null && count !== undefined && (
-                                <span
-                                  className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold"
-                                  style={{
-                                    backgroundColor: `${itemAccent}25`,
-                                    color: itemAccent,
-                                    border: `1px solid ${itemAccent}40`
-                                  }}
-                                >
-                                  {count}
-                                </span>
-                              )}
-                              {item.shortcut && (
-                                <kbd className="ml-0.5 px-1.5 py-0.5 text-[9px] font-mono font-bold text-emerald-300 bg-white/10 border border-white/15 rounded-md shadow-inner">
-                                  {item.shortcut}
-                                </kbd>
-                              )}
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
+                        item={item}
+                        isActive={isActive}
+                        count={count}
+                        itemAccent={itemAccent}
+                        mouseX={mouseX}
+                        hoveredNavPath={hoveredNavPath}
+                        setHoveredNavPath={setHoveredNavPath}
+                        groupName={group.group}
+                      />
                     );
                   })}
                 </div>
@@ -830,51 +879,43 @@ const AdminLayout = () => {
             <div className="w-[1px] h-5 bg-white/15 mx-0.5 sm:mx-1 flex-shrink-0" />
 
             {/* 3. SWITCH TO LIVE SITE (GLOBE) */}
-            <div className="relative flex-shrink-0">
-              <Link
-                to="/"
-                onMouseEnter={() => setHoveredNavPath('live-site-btn')}
-                onMouseLeave={() => setHoveredNavPath(null)}
-                className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 transition-all shadow-sm group active:scale-95"
-                title="Switch to Live Public Site (Alt+H)"
-              >
-                <Globe className="w-4 h-4 text-emerald-400 group-hover:rotate-45 transition-transform" />
-              </Link>
-
-              {/* Live Site Tooltip */}
-              <AnimatePresence>
-                {hoveredNavPath === 'live-site-btn' && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.9 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.9 }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 25 }}
-                    className="
-                      absolute bottom-full mb-3 left-1/2 -translate-x-1/2 z-50
-                      px-3.5 py-2 rounded-2xl
-                      bg-[#050811]/95 backdrop-blur-3xl
-                      border border-emerald-500/30
-                      shadow-[0_12px_35px_rgba(0,0,0,0.95)]
-                      flex items-center gap-2.5 whitespace-nowrap pointer-events-none text-xs font-bold text-emerald-300
-                    "
-                  >
-                    <Globe className="w-3.5 h-3.5 text-emerald-400" />
-                    <span>Switch to Live Site</span>
-                    <kbd className="px-1.5 py-0.5 text-[9px] font-mono rounded-md bg-white/10 text-emerald-300 border border-white/15 shadow-inner">
-                      Alt+H
-                    </kbd>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
+            <DockActionButton
+              mouseX={mouseX}
+              hoveredKey="live-site-btn"
+              setHoveredKey={setHoveredNavPath}
+              currentHovered={hoveredNavPath}
+              to="/"
+              className="bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/25 shadow-sm group"
+              tooltip={
+                <>
+                  <Globe className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Switch to Live Site</span>
+                  <kbd className="px-1.5 py-0.5 text-[9px] font-mono rounded-md bg-white/10 text-emerald-300 border border-white/15 shadow-inner">
+                    Alt+H
+                  </kbd>
+                </>
+              }
+            >
+              <Globe className="w-4 h-4 text-emerald-400 group-hover:rotate-45 transition-transform" />
+            </DockActionButton>
 
             {/* 4. USER PROFILE AVATAR & QUICK CONTROLS */}
             <div className="relative flex-shrink-0" ref={profileMenuRef}>
-              <button
+              <DockActionButton
+                mouseX={mouseX}
+                hoveredKey="profile-btn"
+                setHoveredKey={setHoveredNavPath}
+                currentHovered={hoveredNavPath}
                 onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-                onMouseEnter={() => setHoveredNavPath('profile-btn')}
-                onMouseLeave={() => setHoveredNavPath(null)}
-                className="relative flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/[0.04] border border-white/15 hover:border-emerald-400/50 transition-all cursor-pointer active:scale-95"
+                className="bg-white/[0.04] border border-white/15 hover:border-emerald-400/50"
+                tooltip={
+                  !profileMenuOpen ? (
+                    <div className="text-left">
+                      <p className="text-xs font-bold text-white">{user.name}</p>
+                      <p className="text-[10px] text-emerald-400 uppercase font-mono font-bold">{user.role}</p>
+                    </div>
+                  ) : null
+                }
               >
                 <img
                   src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
@@ -882,32 +923,7 @@ const AdminLayout = () => {
                   className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-emerald-400/40 shadow-sm"
                 />
                 <span className="absolute bottom-1 right-1 w-2 h-2 rounded-full bg-emerald-400 border border-black shadow-[0_0_6px_#39FF88]" />
-              </button>
-
-              {/* Profile Tooltip on hover (when menu not open) */}
-              <AnimatePresence>
-                {hoveredNavPath === 'profile-btn' && !profileMenuOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.9 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.9 }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 25 }}
-                    className="
-                      absolute bottom-full mb-3 right-0 z-50
-                      px-3.5 py-2 rounded-2xl
-                      bg-[#000000]/95 backdrop-blur-3xl
-                      border border-white/20
-                      shadow-[0_12px_35px_rgba(0,0,0,0.9)]
-                      flex items-center gap-3 whitespace-nowrap pointer-events-none
-                    "
-                  >
-                    <div className="text-left">
-                      <p className="text-xs font-bold text-white">{user.name}</p>
-                      <p className="text-[10px] text-emerald-400 uppercase font-mono font-bold">{user.role}</p>
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              </DockActionButton>
 
               {/* Profile Popover Menu (when clicked) */}
               <AnimatePresence>
@@ -950,7 +966,7 @@ const AdminLayout = () => {
               </AnimatePresence>
             </div>
           </div>
-        </motion.div>
+        </div>
       </div>
     </div>
   );
