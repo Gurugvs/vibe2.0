@@ -27,10 +27,14 @@ import {
   Info,
   Layers,
   Clapperboard,
-  HardDrive
+  HardDrive,
+  Music,
+  Disc,
+  Mic2
 } from 'lucide-react';
 import API from '../../services/api';
 import { useLibrary } from '../../context/LibraryContext';
+import { useMusicPlayer } from '../../context/MusicPlayerContext';
 import MovieCard from '../../components/cards/MovieCard';
 import MediaPlayer from '../../components/players/MediaPlayer';
 import PageLoader from '../../components/common/PageLoader';
@@ -39,9 +43,11 @@ import SafeImage from '../../components/common/SafeImage';
 const MovieDetailsPage = () => {
   const { id } = useParams();
   const { isSaved, toggleSave } = useLibrary();
+  const { currentTrack, isPlaying, playTrack, togglePlay } = useMusicPlayer();
 
   const [movie, setMovie] = useState(null);
   const [similar, setSimilar] = useState([]);
+  const [movieSongs, setMovieSongs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeMedia, setActiveMedia] = useState(null);
   const [isMuted, setIsMuted] = useState(true);
@@ -53,14 +59,26 @@ const MovieDetailsPage = () => {
         setLoading(true);
         const res = await API.get(`/movies/${id}`);
         if (res.data.success) {
-          setMovie(res.data.data);
+          const currentMovie = res.data.data;
+          setMovie(currentMovie);
+
+          // Fetch original songs of this movie from the music catalog
+          try {
+            const songsRes = await API.get(`/music/songs?search=${encodeURIComponent(currentMovie.title)}`);
+            if (songsRes.data?.success && songsRes.data.data && songsRes.data.data.length > 0) {
+              setMovieSongs(songsRes.data.data);
+            }
+          } catch (e) {
+            console.error('[Movie Songs Fetch Error]', e);
+          }
+
           let sim = res.data.similar || [];
           if (!sim || sim.length === 0) {
             // Fetch fallback movies so recommended section is always vibrant & populated
             try {
               const allRes = await API.get('/movies?limit=8');
               if (allRes.data?.success && allRes.data.data) {
-                sim = allRes.data.data.filter((m) => m._id !== res.data.data._id);
+                sim = allRes.data.data.filter((m) => m._id !== currentMovie._id);
               }
             } catch (e) {}
           }
@@ -429,7 +447,156 @@ const MovieDetailsPage = () => {
         </div>
       </section>
 
-      {/* 3. SCREENSHOTS & MOVIE STILLS GALLERY */}
+      {/* 3. ORIGINAL SOUNDTRACK & SONGS SECTION */}
+      {movieSongs.length > 0 && (
+        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-14">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#A855F7]/15 text-[#A855F7] border border-[#A855F7]/30 text-xs font-mono font-bold tracking-wider uppercase mb-1">
+                <Disc className="w-3.5 h-3.5 animate-spin" />
+                <span>Original Motion Picture Soundtrack</span>
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                <Music className="w-6 h-6 text-[#A855F7]" />
+                <span>Songs of {movie.title}</span>
+                <span className="text-xs px-2.5 py-1 rounded-full bg-[#A855F7]/20 text-[#A855F7] border border-[#A855F7]/30 font-bold uppercase tracking-wider">
+                  {movieSongs.length} Tracks
+                </span>
+              </h3>
+              <p className="text-xs sm:text-sm text-white/50">
+                Music composed by Sai Abhyankkar • Stream full audio tracks directly in VIBE Music
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => playTrack(movieSongs[0], movieSongs)}
+                className="px-5 py-2.5 rounded-xl bg-[#A855F7] hover:bg-[#b86df9] text-white font-extrabold text-xs sm:text-sm flex items-center gap-2 shadow-[0_0_20px_rgba(168,85,247,0.35)] transition-all active:scale-95 cursor-pointer"
+              >
+                <Play className="w-4 h-4 fill-white" />
+                <span>Play All Songs</span>
+              </button>
+
+              <Link
+                to={`/music?search=${encodeURIComponent(movie.title)}`}
+                className="px-4 py-2.5 rounded-xl liquid-glass border border-white/15 hover:bg-white/10 text-white/90 hover:text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-all active:scale-95"
+              >
+                <span>View in Music Hub</span>
+                <span>&rarr;</span>
+              </Link>
+            </div>
+          </div>
+
+          {/* Interactive Tracklist & Audio Rows */}
+          <div className="rounded-2xl liquid-glass border border-white/10 overflow-hidden divide-y divide-white/[0.06]">
+            {movieSongs.map((song, idx) => {
+              const isCurrent = currentTrack && currentTrack._id === song._id;
+              const isThisPlaying = isCurrent && isPlaying;
+              const isSongSaved = isSaved('song', song._id);
+
+              return (
+                <div
+                  key={song._id || idx}
+                  className={`flex items-center justify-between p-3.5 sm:p-4 transition-all group ${
+                    isCurrent ? 'bg-[#A855F7]/15' : 'hover:bg-white/[0.04]'
+                  }`}
+                >
+                  {/* Left: Track Index / Play Trigger & Thumbnail Info */}
+                  <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                    {/* Track Number / Play-Pause Button */}
+                    <button
+                      onClick={() => {
+                        if (isCurrent) {
+                          togglePlay();
+                        } else {
+                          playTrack(song, movieSongs);
+                        }
+                      }}
+                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-all cursor-pointer ${
+                        isThisPlaying
+                          ? 'bg-[#A855F7] text-white shadow-[0_0_15px_rgba(168,85,247,0.5)]'
+                          : isCurrent
+                          ? 'bg-[#A855F7]/30 text-white'
+                          : 'bg-white/5 text-white/60 group-hover:bg-[#A855F7] group-hover:text-white'
+                      }`}
+                      title={isThisPlaying ? 'Pause Track' : 'Play Track'}
+                    >
+                      {isThisPlaying ? (
+                        <div className="flex items-end gap-0.5 h-3.5">
+                          <span className="w-1 bg-white animate-bounce h-3 rounded-full" />
+                          <span className="w-1 bg-white animate-bounce h-2 rounded-full [animation-delay:0.15s]" />
+                          <span className="w-1 bg-white animate-bounce h-3.5 rounded-full [animation-delay:0.3s]" />
+                        </div>
+                      ) : (
+                        <Play className="w-4 h-4 ml-0.5 fill-current" />
+                      )}
+                    </button>
+
+                    {/* Song Cover Thumbnail */}
+                    <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden flex-shrink-0 border border-white/10">
+                      <img
+                        src={song.coverUrl}
+                        alt={song.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+
+                    {/* Title & Artist */}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <h4
+                          onClick={() => {
+                            if (isCurrent) togglePlay();
+                            else playTrack(song, movieSongs);
+                          }}
+                          className={`text-sm sm:text-base font-bold truncate cursor-pointer transition-colors ${
+                            isCurrent ? 'text-[#A855F7]' : 'text-white group-hover:text-[#A855F7]'
+                          }`}
+                        >
+                          {song.title}
+                        </h4>
+                        {song.featured && (
+                          <span className="hidden sm:inline px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-[#A855F7]/20 text-[#A855F7] border border-[#A855F7]/30">
+                            HIT
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-white/50 truncate mt-0.5">
+                        {song.artist}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Middle / Right: Genre, Duration & Actions */}
+                  <div className="flex items-center gap-3 sm:gap-6 flex-shrink-0">
+                    <span className="hidden md:inline px-2.5 py-1 rounded-full text-[10px] font-mono font-bold bg-white/5 text-white/60 border border-white/10">
+                      {song.genre || 'Soundtrack'}
+                    </span>
+
+                    <span className="text-xs sm:text-sm font-mono text-white/50">
+                      {song.duration || '3:30'}
+                    </span>
+
+                    <button
+                      onClick={() => toggleSave('song', song)}
+                      className={`p-2 rounded-xl transition-all cursor-pointer ${
+                        isSongSaved
+                          ? 'text-[#A855F7] bg-[#A855F7]/15'
+                          : 'text-white/40 hover:text-white hover:bg-white/10'
+                      }`}
+                      title={isSongSaved ? 'Saved in Library' : 'Add to Library'}
+                    >
+                      <Bookmark className={`w-4 h-4 ${isSongSaved ? 'fill-current' : ''}`} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 4. SCREENSHOTS & MOVIE STILLS GALLERY */}
       {screenshots.length > 0 && (
         <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-14">
           <div className="flex items-center justify-between mb-6">
