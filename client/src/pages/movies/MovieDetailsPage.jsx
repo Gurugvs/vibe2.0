@@ -355,31 +355,8 @@ const MovieDetailsPage = () => {
 
             {/* Info Column */}
             <div className="flex-1 space-y-4">
-              {/* Badges Row with Interactive Sound Controller */}
+              {/* Badges Row */}
               <div className="flex flex-wrap items-center gap-2">
-                {Boolean(ytTrailerId || isDirectVideo) && (
-                  <button
-                    type="button"
-                    onClick={toggleTrailerSound}
-                    className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-mono font-bold bg-[#39FF88]/15 text-[#39FF88] border border-[#39FF88]/40 shadow-[0_0_15px_rgba(57,255,136,0.25)] hover:bg-[#39FF88]/25 transition-all cursor-pointer active:scale-95"
-                    title={isMuted ? 'Click to Enable Trailer Sound' : 'Click to Mute Trailer Sound'}
-                  >
-                    <span className="w-2 h-2 rounded-full bg-[#39FF88] animate-pulse" />
-                    <span>TRAILER PLAYING</span>
-                    <span className="w-px h-3 bg-[#39FF88]/30" />
-                    {isMuted ? (
-                      <span className="inline-flex items-center gap-1 text-amber-300">
-                        <VolumeX className="w-3.5 h-3.5" />
-                        <span className="text-[11px] font-sans font-bold">UNMUTE SOUND</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-[#39FF88]">
-                        <Volume2 className="w-3.5 h-3.5 animate-pulse" />
-                        <span className="text-[11px] font-sans font-bold">AUDIO ON</span>
-                      </span>
-                    )}
-                  </button>
-                )}
                 {movie.genres?.map((g) => (
                   <span
                     key={g}
