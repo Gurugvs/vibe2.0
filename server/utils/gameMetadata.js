@@ -110,6 +110,7 @@ export async function fetchGameMetadata(queryTitle) {
               if (yearMatch) releaseYear = parseInt(yearMatch[0]);
             }
 
+            const steamUrl = `https://store.steampowered.com/app/${appId}`;
             const downloadUrl = `https://store.steampowered.com/app/${appId}`;
             const launchUrl = game.website || `https://store.steampowered.com/app/${appId}`;
             const screenshots = (game.screenshots || []).map(s => s.path_full).slice(0, 8);
@@ -124,6 +125,7 @@ export async function fetchGameMetadata(queryTitle) {
               banner,
               screenshots,
               trailerUrl,
+              steamUrl,
               streamUrl,
               downloadUrl,
               launchUrl,

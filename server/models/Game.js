@@ -79,6 +79,10 @@ const gameSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  steamUrl: {
+    type: String,
+    default: ''
+  },
   streamUrl: {
     type: String,
     default: ''

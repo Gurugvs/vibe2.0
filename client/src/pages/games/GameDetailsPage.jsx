@@ -38,8 +38,32 @@ const GameDetailsPage = () => {
   const [loading, setLoading] = useState(true);
   const [isGameModalOpen, setIsGameModalOpen] = useState(false);
   const [activeMedia, setActiveMedia] = useState(null);
-  const [isMuted, setIsMuted] = useState(true);
+  const [isMuted, setIsMuted] = useState(() => {
+    return localStorage.getItem('vibe_autoplay_trailer_audio') === 'false';
+  });
+  const [showAudioButton] = useState(() => {
+    return localStorage.getItem('vibe_show_trailer_sound_btn') === 'true';
+  });
   const [lightboxIndex, setLightboxIndex] = useState(null);
+
+  // Dispatch commands to YouTube background iframe
+  const sendYouTubeCommand = (func, args = []) => {
+    try {
+      const iframes = document.querySelectorAll('iframe');
+      iframes.forEach((f) => {
+        f.contentWindow?.postMessage(
+          JSON.stringify({ event: 'command', func, args }),
+          '*'
+        );
+      });
+    } catch (e) {}
+  };
+
+  const toggleSound = () => {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    sendYouTubeCommand(nextMuted ? 'mute' : 'unMute', []);
+  };
 
   useEffect(() => {
     const fetchGame = async () => {
@@ -77,6 +101,25 @@ const GameDetailsPage = () => {
         game?.banner,
         game?.thumbnail
       ].filter(Boolean);
+
+  // Official Steam link resolver
+  const steamUrl = React.useMemo(() => {
+    if (!game) return null;
+    if (game.steamUrl && game.steamUrl.trim()) return game.steamUrl.trim();
+    if (game.downloadUrl && (game.downloadUrl.includes('steampowered.com') || game.downloadUrl.includes('steam://'))) {
+      return game.downloadUrl.trim();
+    }
+    if (game.launchUrl && (game.launchUrl.includes('steampowered.com') || game.launchUrl.includes('steam://'))) {
+      return game.launchUrl.trim();
+    }
+    if (game.streamUrl && (game.streamUrl.includes('steampowered.com') || game.streamUrl.includes('steam://'))) {
+      return game.streamUrl.trim();
+    }
+    if (game.title) {
+      return `https://store.steampowered.com/search/?term=${encodeURIComponent(game.title)}`;
+    }
+    return 'https://store.steampowered.com';
+  }, [game]);
 
   const handlePrevScreenshot = (e) => {
     e.stopPropagation();
@@ -169,10 +212,10 @@ const GameDetailsPage = () => {
           <span>All Games</span>
         </Link>
 
-        {/* Floating Sound Toggle Button */}
-        {Boolean(ytTrailerId || isDirectVideo) && (
+        {/* Floating Sound Toggle Button (hidden by default; toggled via User Settings or sound toggle) */}
+        {Boolean((ytTrailerId || isDirectVideo) && showAudioButton) && (
           <button
-            onClick={() => setIsMuted(!isMuted)}
+            onClick={toggleSound}
             className="absolute top-6 right-6 z-20 flex items-center gap-2 px-3.5 py-2 rounded-xl liquid-glass text-xs font-bold text-white hover:bg-white/15 transition-all border border-white/15 shadow-xl active:scale-95"
             title={isMuted ? 'Unmute Trailer Audio' : 'Mute Trailer Audio'}
           >
@@ -247,24 +290,24 @@ const GameDetailsPage = () => {
 
               {/* Actions Button Bar */}
               <div className="flex flex-wrap items-center gap-3.5 pt-4">
-                {/* 1. Authorized Stream Link ("Watch Stream" Button) */}
-                {Boolean(game.streamUrl && game.streamUrl.trim()) && (
-                  <button
-                    onClick={() => setActiveMedia({
-                      title: `${game.title} — Live Stream`,
-                      subtitle: `${game.developer || 'VIBE Gaming'} • Authorized Gameplay Stream`,
-                      videoUrl: game.streamUrl
-                    })}
-                    className="px-6 py-3.5 rounded-2xl bg-[#6366F1] hover:bg-[#7577F5] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-[0_0_25px_rgba(99,102,241,0.35)] transition-all active:scale-95"
-                    title="Watch Authorized Gameplay Stream"
+                {/* 1. Official Steam App / Store Page Button */}
+                {steamUrl && (
+                  <a
+                    href={steamUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-[#171a21] via-[#1b2838] to-[#2a475e] hover:from-[#1b2838] hover:to-[#223b52] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 border border-[#66c0f4]/50 hover:border-[#66c0f4] shadow-[0_0_25px_rgba(102,192,244,0.35)] transition-all active:scale-95 group"
+                    title={`Open ${game.title} on Steam`}
                   >
-                    <Play className="w-5 h-5 fill-white" />
-                    <span>Watch Stream</span>
-                  </button>
+                    <svg className="w-5 h-5 fill-current text-[#66C0F4] group-hover:scale-110 transition-transform flex-shrink-0" viewBox="0 0 24 24">
+                      <path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.008l2.861-4.142V8.93c0-2.485 2.023-4.508 4.508-4.508 2.485 0 4.508 2.023 4.508 4.508s-2.023 4.508-4.508 4.508c-.021 0-.041 0-.062-.001l-4.085 2.872c0 .048.005.096.005.144 0 1.867-1.518 3.385-3.385 3.385-1.535 0-2.83-1.025-3.238-2.433L.43 15.38C1.83 20.378 6.486 24 11.979 24c6.627 0 12-5.373 12-12S18.606 0 11.979 0zm-3.597 18.053c0 .24-.047.47-.132.68l-2.062-.853c.15-.558.55-1.01 1.077-1.229.412.394.673.942.673 1.55l.444-.148zm7.541-9.123c-1.464 0-2.652-1.188-2.652-2.652s1.188-2.652 2.652-2.652 2.652 1.188 2.652 2.652-1.188 2.652-2.652 2.652zm-1.856 0c0-1.023.833-1.856 1.856-1.856s1.856.833 1.856 1.856-.833 1.856-1.856 1.856-1.856-.833-1.856-1.856z"/>
+                    </svg>
+                    <span>Steam</span>
+                  </a>
                 )}
 
                 {/* 2. Launch Now Link (Web / Cloud Gaming) */}
-                {game.launchUrl && (
+                {Boolean(game.launchUrl && !game.launchUrl.includes('steampowered.com') && !game.launchUrl.includes('steam://')) && (
                   <a
                     href={game.launchUrl}
                     target="_blank"
@@ -291,8 +334,8 @@ const GameDetailsPage = () => {
                   </button>
                 )}
 
-                {/* 4. uTorrent Download Button (Renamed from Download Game) */}
-                {game.downloadUrl && (
+                {/* 4. uTorrent Download Button (Only for actual torrent / download links, not Steam) */}
+                {Boolean(game.downloadUrl && !game.downloadUrl.includes('steampowered.com') && !game.downloadUrl.includes('steam://')) && (
                   <a
                     href={game.downloadUrl}
                     target="_blank"
