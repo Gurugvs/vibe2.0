@@ -44,15 +44,20 @@ const SafeImage = ({
   src,
   alt = 'Media asset',
   className = '',
+  imgClassName = '',
   type = 'default',
   aspectRatio = 'auto',
-  loading = 'lazy'
+  loading = 'lazy',
+  fit
 }) => {
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
 
   const config = PALETTES[type] || PALETTES.default;
   const FallbackIcon = config.icon;
+
+  const isContain = fit === 'contain' || className.includes('object-contain');
+  const fitClass = isContain ? 'object-contain' : (fit === 'fill' ? 'object-fill' : 'object-cover');
 
   if (hasError || !src) {
     return (
@@ -104,7 +109,7 @@ const SafeImage = ({
         loading={loading}
         onLoad={() => setIsLoaded(true)}
         onError={() => setHasError(true)}
-        className={`w-full h-full object-cover transition-opacity duration-500 ${
+        className={`w-full h-full ${fitClass} ${imgClassName} transition-opacity duration-500 ${
           isLoaded ? 'opacity-100' : 'opacity-0'
         }`}
       />

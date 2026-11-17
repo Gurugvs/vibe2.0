@@ -479,7 +479,7 @@ const AdminGames = () => {
                 <img
                   src={formData.thumbnail}
                   alt="Game Cover preview"
-                  className="w-11 h-16 object-cover rounded-xl border border-white/10 bg-black/40 shadow-sm flex-shrink-0"
+                  className="w-11 h-16 object-contain rounded-xl border border-white/10 bg-black/40 shadow-sm flex-shrink-0"
                   onError={(e) => { e.target.style.display = 'none'; }}
                 />
               )}

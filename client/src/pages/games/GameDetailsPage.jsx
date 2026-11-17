@@ -318,18 +318,19 @@ const GameDetailsPage = () => {
           <div className="lg:col-span-4 space-y-5">
             <div className="liquid-glass-elevated rounded-2xl p-5 sm:p-6 border border-white/15 shadow-2xl space-y-5 bg-[#0e121a]/70 backdrop-blur-xl">
               {/* Full Vertical Game Cover Capsule */}
-              <div className="relative w-full aspect-[2/3] max-h-72 sm:max-h-80 mx-auto rounded-xl overflow-hidden bg-black/60 border border-white/15 shadow-xl group">
+              <div className="relative w-full max-w-[260px] sm:max-w-[280px] aspect-[2/3] mx-auto rounded-2xl overflow-hidden bg-black/80 border border-white/20 shadow-2xl group">
                 <img
                   src={game.thumbnail}
                   alt=""
                   aria-hidden="true"
-                  className="absolute inset-0 w-full h-full object-cover blur-lg opacity-40 scale-110 pointer-events-none"
+                  className="absolute inset-0 w-full h-full object-cover blur-2xl opacity-40 scale-110 pointer-events-none"
                 />
                 <SafeImage
                   src={game.thumbnail}
                   alt={game.title}
                   type="game"
-                  className="relative z-10 w-full h-full object-contain"
+                  fit="contain"
+                  className="relative z-10 w-full h-full object-contain p-1"
                 />
               </div>
 

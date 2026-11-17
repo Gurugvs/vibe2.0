@@ -32,7 +32,8 @@ const GameCard = ({ game, className = '' }) => {
           src={game.thumbnail}
           alt={game.title}
           type="game"
-          className="relative z-10 w-full h-full object-contain transition-transform duration-500 group-hover:scale-105"
+          fit="contain"
+          className="relative z-10 w-full h-full object-contain p-0.5 transition-transform duration-500 group-hover:scale-105"
         />
 
         {/* Badges */}
