@@ -44,13 +44,6 @@ const GameCard = ({ game, className = '' }) => {
             <Bookmark className={`w-3.5 h-3.5 ${saved ? 'fill-[#080F0A]' : ''}`} />
           </button>
         </div>
-
-        {/* Embedded playable badge */}
-        {game.isEmbedded && (
-          <span className="absolute bottom-2 left-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/90 text-black shadow-sm">
-            Instant Play
-          </span>
-        )}
       </Link>
 
       {/* Info Content */}

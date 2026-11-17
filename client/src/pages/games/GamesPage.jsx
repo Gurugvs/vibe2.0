@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Gamepad2, Play, Star, Sparkles, Search, ExternalLink } from 'lucide-react';
 import API from '../../services/api';
 import GameCard from '../../components/cards/GameCard';
@@ -85,7 +86,9 @@ const GamesPage = () => {
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight drop-shadow-md">
-                {featuredGame.title}
+                <Link to={`/games/${featuredGame._id}`} className="hover:text-[#22D3EE] transition-colors">
+                  {featuredGame.title}
+                </Link>
               </h1>
 
               <div className="flex items-center gap-3 text-xs sm:text-sm text-white/70">
@@ -102,25 +105,6 @@ const GamesPage = () => {
               <p className="text-xs sm:text-sm text-white/60 line-clamp-3 max-w-xl leading-relaxed">
                 {featuredGame.description}
               </p>
-
-              <div className="flex items-center gap-3 pt-2">
-                <button
-                  onClick={() => setActivePlayableGame(featuredGame)}
-                  className="px-6 py-3 rounded-2xl bg-[#22D3EE] text-[#080F0A] font-extrabold text-sm sm:text-base flex items-center gap-2 hover:bg-[#45DCF2] transition-all shadow-xl active:scale-95"
-                >
-                  {featuredGame.isEmbedded ? (
-                    <>
-                      <Gamepad2 className="w-5 h-5" />
-                      <span>Instant Play</span>
-                    </>
-                  ) : (
-                    <>
-                      <ExternalLink className="w-5 h-5" />
-                      <span>Launch Official Game</span>
-                    </>
-                  )}
-                </button>
-              </div>
             </div>
           </div>
         </section>
