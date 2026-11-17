@@ -730,11 +730,6 @@ const MovieDetailsPage = () => {
                   alt={`${movie.title} still ${idx + 1}`}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                 />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                  <div className="p-3 rounded-full bg-black/60 backdrop-blur-md text-amber-300 border border-white/20 shadow-xl">
-                    <Maximize2 className="w-5 h-5" />
-                  </div>
-                </div>
                 <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/70 backdrop-blur-md text-[10px] font-mono text-white/80">
                   Still #{idx + 1}
                 </div>
