@@ -14,8 +14,11 @@ const GameCard = ({ game, className = '' }) => {
     toggleSave('game', game);
   };
 
+  const isCustomWidth = className?.includes('w-');
+  const widthClasses = isCustomWidth ? '' : 'flex-shrink-0 w-44 sm:w-52';
+
   return (
-    <div className={`group relative flex-shrink-0 w-44 sm:w-52 rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border border-white/10 hover:border-[#22D3EE]/60 ${className}`}>
+    <div className={`group relative rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border border-white/10 hover:border-[#22D3EE]/60 ${widthClasses} ${className}`}>
       {/* Thumbnail */}
       <Link to={`/games/${game._id}`} className="block relative aspect-[2/3] w-full overflow-hidden bg-[#080F0A]">
         {/* Ambient Blurred Backdrop for Full Cover Display */}
