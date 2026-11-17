@@ -1,10 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Gamepad2, Bookmark, ExternalLink } from 'lucide-react';
+import { Star, Bookmark } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
 import SafeImage from '../common/SafeImage';
 
-const GameCard = ({ game, onPlayLaunch, className = '' }) => {
+const GameCard = ({ game, className = '' }) => {
   const { isSaved, toggleSave } = useLibrary();
   const saved = isSaved('game', game._id);
 
@@ -12,13 +12,6 @@ const GameCard = ({ game, onPlayLaunch, className = '' }) => {
     e.preventDefault();
     e.stopPropagation();
     toggleSave('game', game);
-  };
-
-  const handleActionClick = (e) => {
-    if (onPlayLaunch) {
-      e.preventDefault();
-      onPlayLaunch(game);
-    }
   };
 
   return (
@@ -31,26 +24,6 @@ const GameCard = ({ game, onPlayLaunch, className = '' }) => {
           type="game"
           className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
-
-        {/* Hover Overlay */}
-        <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-2 p-2">
-          <button
-            onClick={handleActionClick}
-            className="px-3 py-1.5 rounded-xl bg-[#22D3EE] text-[#080F0A] text-xs font-bold flex items-center gap-1.5 shadow-lg hover:bg-[#45DCF2] transition-transform transform scale-90 group-hover:scale-100"
-          >
-            {game.isEmbedded ? (
-              <>
-                <Gamepad2 className="w-3.5 h-3.5" />
-                <span>Play Game</span>
-              </>
-            ) : (
-              <>
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Launch</span>
-              </>
-            )}
-          </button>
-        </div>
 
         {/* Badges */}
         <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between pointer-events-none">
