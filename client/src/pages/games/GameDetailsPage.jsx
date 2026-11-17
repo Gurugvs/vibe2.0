@@ -175,7 +175,7 @@ const GameDetailsPage = () => {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-24 min-h-[75vh] flex items-center justify-center">
+      <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 py-24 min-h-[75vh] flex items-center justify-center">
         <PageLoader text="LOADING GAME SHOWCASE..." />
       </div>
     );
@@ -195,7 +195,7 @@ const GameDetailsPage = () => {
   const saved = isSaved('game', game._id);
 
   return (
-    <div className="min-h-screen text-slate-100 pb-32 relative">
+    <div className="min-h-screen text-slate-100 pb-32 relative w-full">
       {/* Subtle Ambient Background Backdrop (prevents pure black void while keeping focus on the content) */}
       <div className="fixed inset-0 pointer-events-none select-none overflow-hidden z-0 opacity-20">
         <img
@@ -207,7 +207,7 @@ const GameDetailsPage = () => {
         <div className="absolute inset-0 bg-[#07090e]/90" />
       </div>
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8">
+      <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-6 sm:pt-8">
         {/* Top Header & Breadcrumbs */}
         <div className="mb-6 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm text-white/60">
@@ -578,7 +578,7 @@ const GameDetailsPage = () => {
                 <span className="text-xs text-white/40">Click any image to view fullscreen</span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                 {screenshots.map((shot, i) => (
                   <div
                     key={i}
@@ -681,7 +681,7 @@ const GameDetailsPage = () => {
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
               {similar.map((g) => (
                 <GameCard
                   key={g._id}
