@@ -214,6 +214,15 @@ body {
   }
 }
 
+@keyframes slideshowProgress {
+  0% {
+    width: 0%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
 @keyframes liquidPulseBorder {
   0%, 100% {
     border-color: rgba(255, 255, 255, 0.16);

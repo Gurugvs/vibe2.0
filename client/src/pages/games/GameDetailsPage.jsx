@@ -12,6 +12,7 @@ import {
   Download,
   Rocket,
   Play,
+  Pause,
   X,
   ChevronLeft,
   ChevronRight,
@@ -41,6 +42,9 @@ const GameDetailsPage = () => {
   const [activeMediaModal, setActiveMediaModal] = useState(null);
   const [lightboxIndex, setLightboxIndex] = useState(null);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0); // 0 = trailer (if available), or screenshot 0
+  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
+  const [isHovered, setIsHovered] = useState(false);
+  const [progressKey, setProgressKey] = useState(0);
 
   useEffect(() => {
     const fetchGame = async () => {
@@ -61,6 +65,25 @@ const GameDetailsPage = () => {
     fetchGame();
     window.scrollTo(0, 0);
   }, [id]);
+
+  // Auto-advance showcase screenshot every 5 seconds (5000ms)
+  useEffect(() => {
+    if (!isAutoPlaying || isHovered || lightboxIndex !== null || !mediaItems || mediaItems.length <= 1) {
+      return;
+    }
+
+    // If currently on video trailer, do not auto-switch away
+    if (activeMedia?.type === 'trailer') {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setActiveMediaIndex((prev) => (prev + 1) % mediaItems.length);
+      setProgressKey((k) => k + 1);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [isAutoPlaying, isHovered, lightboxIndex, mediaItems, activeMedia?.type]);
 
   // Extract YouTube ID
   const getTrailerVideoId = (url) => {
@@ -243,7 +266,76 @@ const GameDetailsPage = () => {
           {/* LEFT COLUMN: 16:9 Interactive Media Showcase Player & Thumbnails (col-span-8) */}
           <div className="lg:col-span-8 space-y-3">
             {/* Main Stage Viewport (16:9) */}
-            <div className="relative w-full aspect-video rounded-2xl overflow-hidden liquid-glass-elevated border border-white/15 shadow-2xl bg-black/80 group">
+            <div
+              className="relative w-full aspect-video rounded-2xl overflow-hidden liquid-glass-elevated border border-white/15 shadow-2xl bg-black/80 group"
+              onMouseEnter={() => setIsHovered(true)}
+              onMouseLeave={() => setIsHovered(false)}
+            >
+              {/* 5-Second Slideshow Progress Laser Bar */}
+              {isAutoPlaying && !isHovered && activeMedia?.type === 'image' && (
+                <div className="absolute top-0 inset-x-0 h-1 bg-white/10 z-20 pointer-events-none overflow-hidden">
+                  <div
+                    key={progressKey}
+                    className="h-full bg-gradient-to-r from-[#22D3EE] via-[#38bdf8] to-[#22D3EE] shadow-[0_0_10px_#22D3EE]"
+                    style={{
+                      animation: 'slideshowProgress 5s linear forwards'
+                    }}
+                  />
+                </div>
+              )}
+
+              {/* Status Pill: Auto 5s / Paused Toggle */}
+              {activeMedia?.type === 'image' && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsAutoPlaying((prev) => !prev);
+                  }}
+                  className="absolute top-3.5 right-3.5 px-3 py-1.5 rounded-xl liquid-glass text-[11px] font-bold text-white/90 hover:text-white border border-white/15 flex items-center gap-1.5 z-20 transition-all hover:bg-white/20 shadow-lg"
+                  title={isAutoPlaying ? 'Pause 5s Slideshow' : 'Resume 5s Slideshow'}
+                >
+                  {isAutoPlaying ? (
+                    <>
+                      <Pause className="w-3 h-3 text-[#22D3EE]" />
+                      <span className="font-mono text-[10px] text-[#22D3EE]">5s Auto</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="w-3 h-3 text-white/60" />
+                      <span className="font-mono text-[10px] text-white/60">Paused</span>
+                    </>
+                  )}
+                </button>
+              )}
+
+              {/* Left / Right Navigation Chevrons */}
+              {mediaItems.length > 1 && (
+                <>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveMediaIndex((prev) => (prev > 0 ? prev - 1 : mediaItems.length - 1));
+                      setProgressKey((k) => k + 1);
+                    }}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 p-2.5 rounded-full liquid-glass text-white/80 hover:text-white hover:bg-white/25 transition-all opacity-0 group-hover:opacity-100 z-20 active:scale-90 border border-white/15 shadow-xl"
+                    title="Previous Slide"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setActiveMediaIndex((prev) => (prev < mediaItems.length - 1 ? prev + 1 : 0));
+                      setProgressKey((k) => k + 1);
+                    }}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 p-2.5 rounded-full liquid-glass text-white/80 hover:text-white hover:bg-white/25 transition-all opacity-0 group-hover:opacity-100 z-20 active:scale-90 border border-white/15 shadow-xl"
+                    title="Next Slide"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+
               {activeMedia?.type === 'trailer' ? (
                 activeMedia.ytId ? (
                   <iframe
@@ -268,6 +360,7 @@ const GameDetailsPage = () => {
                   onClick={() => setLightboxIndex(activeMedia.screenshotIndex ?? 0)}
                 >
                   <img
+                    key={activeMedia?.url}
                     src={activeMedia?.url}
                     alt={`${game.title} preview`}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
@@ -282,13 +375,20 @@ const GameDetailsPage = () => {
             </div>
 
             {/* Horizontal Thumbnail Strip */}
-            <div className="flex items-center gap-2.5 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-white/20">
+            <div
+              className="flex items-center gap-2.5 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-white/20"
+              onMouseEnter={() => setIsHovered(true)}
+              onMouseLeave={() => setIsHovered(false)}
+            >
               {mediaItems.map((item, idx) => {
                 const isActive = activeMediaIndex === idx;
                 return (
                   <button
                     key={idx}
-                    onClick={() => setActiveMediaIndex(idx)}
+                    onClick={() => {
+                      setActiveMediaIndex(idx);
+                      setProgressKey((k) => k + 1);
+                    }}
                     className={`relative flex-shrink-0 w-24 sm:w-28 aspect-video rounded-xl overflow-hidden border transition-all duration-200 ${
                       isActive
                         ? 'border-[#22D3EE] ring-2 ring-[#22D3EE]/50 shadow-[0_0_15px_rgba(34,211,238,0.4)] scale-[1.03]'
