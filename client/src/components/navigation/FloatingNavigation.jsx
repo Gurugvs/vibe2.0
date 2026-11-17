@@ -23,7 +23,8 @@ import {
   Volume2,
   VolumeX,
   Shuffle,
-  Repeat
+  Repeat,
+  Palette
 } from 'lucide-react';
 import { useTheme } from '../../themes/ThemeContext';
 import { useMusicPlayer } from '../../context/MusicPlayerContext';
@@ -42,7 +43,8 @@ const MENU_ITEMS = [
   { label: 'My Library', icon: Bookmark, path: '/profile' },
   { label: 'Playlists', icon: ListMusic, path: '/profile' },
   { label: 'Watch History', icon: Clock, path: '/profile' },
-  { label: 'Settings', icon: Settings, path: '/profile' },
+  { label: 'Themes', icon: Palette, path: '/profile?tab=settings' },
+  { label: 'Settings', icon: Settings, path: '/profile?tab=settings' },
   { label: 'Help & Support', icon: HelpCircle, action: 'help' },
 ];
 

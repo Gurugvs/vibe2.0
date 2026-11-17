@@ -32,6 +32,7 @@ import SongCard from '../../components/cards/SongCard';
 import GameCard from '../../components/cards/GameCard';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
+import { ThemeStudioPanel } from '../../components/common/ThemeSelector';
 
 const ProfilePage = () => {
   const { user, logout, updateProfile } = useAuth();
@@ -398,6 +399,9 @@ const ProfilePage = () => {
         {/* SETTINGS & PLAYBACK PREFERENCES TAB */}
         {activeTab === 'settings' && (
           <div className="space-y-6 max-w-4xl">
+            {/* THEME & APPEARANCE STUDIO */}
+            <ThemeStudioPanel />
+
             {/* Header / Saved Feedback Bar */}
             <div className="liquid-glass-elevated rounded-2xl p-6 border border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div>

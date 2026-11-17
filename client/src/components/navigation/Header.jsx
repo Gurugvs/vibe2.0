@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, User, Shield, LogOut, Bookmark, Play, X, ChevronDown, Volume2, Sliders } from 'lucide-react';
+import { Search, User, Shield, LogOut, Bookmark, Play, X, ChevronDown, Volume2, Sliders, Palette } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../themes/ThemeContext';
 import { useMusicPlayer } from '../../context/MusicPlayerContext';
+import { ThemeQuickDropdown } from '../common/ThemeSelector';
 import API from '../../services/api';
 
 const Header = () => {
@@ -20,6 +21,7 @@ const Header = () => {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const [isHeaderHovered, setIsHeaderHovered] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -28,10 +30,11 @@ const Header = () => {
   const searchRef = useRef(null);
   const inputRef = useRef(null);
   const profileRef = useRef(null);
+  const themeRef = useRef(null);
   const lastScrollY = useRef(0);
 
-  // When details should expand: mouse hovered over header, search focused, query typed, suggestions open, or profile open
-  const isDetailsVisible = isHeaderHovered || isSearchFocused || searchQuery.trim().length > 0 || showSuggestions || profileOpen;
+  // When details should expand: mouse hovered over header, search focused, query typed, suggestions open, profile open, or theme open
+  const isDetailsVisible = isHeaderHovered || isSearchFocused || searchQuery.trim().length > 0 || showSuggestions || profileOpen || themeOpen;
 
   // Dynamic Island Scroll Physics & Auto-Hide on deep scroll down
   useEffect(() => {
@@ -55,7 +58,7 @@ const Header = () => {
       }
 
       // Keep island visible when actively searching, profile open, or hovering
-      if (showSuggestions || profileOpen || isHeaderHovered || isSearchFocused || searchQuery.trim()) {
+      if (showSuggestions || profileOpen || themeOpen || isHeaderHovered || isSearchFocused || searchQuery.trim()) {
         setIsHeaderVisible(true);
         lastScrollY.current = currentScrollY;
         return;
@@ -100,6 +103,9 @@ const Header = () => {
       }
       if (profileRef.current && !profileRef.current.contains(e.target)) {
         setProfileOpen(false);
+      }
+      if (themeRef.current && !themeRef.current.contains(e.target)) {
+        setThemeOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -416,6 +422,39 @@ const Header = () => {
                 )}
               </AnimatePresence>
 
+              {/* Website Theme Quick Switcher Button & Dropdown */}
+              <div ref={themeRef} className="relative">
+                <motion.button
+                  layout
+                  whileTap={{ scale: 0.92 }}
+                  onClick={() => {
+                    setThemeOpen(!themeOpen);
+                    setProfileOpen(false);
+                  }}
+                  className={`
+                    flex items-center justify-center rounded-full bg-white/5 border border-white/15 hover:border-white/30 hover:bg-white/10 transition-all text-white/80 hover:text-white
+                    ${isDetailsVisible ? 'px-2.5 py-1.5 gap-1.5 text-xs font-semibold' : 'p-1.5'}
+                  `}
+                  title="Change Website Theme"
+                >
+                  <Palette
+                    className="w-4 h-4 transition-transform hover:rotate-12"
+                    style={{ color: accentColor }}
+                  />
+                  {isDetailsVisible && (
+                    <span className="hidden sm:inline text-[11px] font-bold tracking-wider uppercase text-white/70">
+                      Theme
+                    </span>
+                  )}
+                </motion.button>
+
+                <ThemeQuickDropdown
+                  isOpen={themeOpen}
+                  onClose={() => setThemeOpen(false)}
+                  align="right"
+                />
+              </div>
+
               {/* User Icon & Profile Menu */}
               {user ? (
                 <div ref={profileRef} className="relative">
@@ -487,6 +526,15 @@ const Header = () => {
                         >
                           <Bookmark className="w-4 h-4 text-white/60" />
                           <span>My Library & Playlists</span>
+                        </Link>
+
+                        <Link
+                          to="/profile?tab=settings"
+                          onClick={() => setProfileOpen(false)}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-white/80 hover:text-white hover:bg-white/10 transition-colors"
+                        >
+                          <Palette className="w-4 h-4 text-white/60" />
+                          <span>Website Themes</span>
                         </Link>
 
                         <Link
