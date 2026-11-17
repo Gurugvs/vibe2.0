@@ -42,7 +42,7 @@ const AdminMovies = () => {
   const handleAutofill = async (targetTitle = formData.title) => {
     const query = (targetTitle || '').trim();
     if (!query) {
-      alert('Please enter a movie title first (e.g. Inception, Interstellar, Dune)');
+      alert('Please enter a movie title or IMDb ID/link first (e.g. Inception, Oppenheimer, tt1375666)');
       return;
     }
 
@@ -60,17 +60,18 @@ const AdminMovies = () => {
           releaseYear: d.releaseYear || prev.releaseYear,
           duration: d.duration || prev.duration,
           rating: d.rating || prev.rating,
+          ratingSource: 'IMDb',
           genres: d.genres || prev.genres,
           posterUrl: d.posterUrl || prev.posterUrl,
           backdropUrl: d.backdropUrl || prev.backdropUrl,
           trailerUrl: d.trailerUrl || prev.trailerUrl,
           description: d.description || prev.description
         }));
-        setAutofillStatus(`Auto-filled details for "${d.title}"!`);
-        setTimeout(() => setAutofillStatus(''), 4500);
+        setAutofillStatus(`Fetched "${d.title}" (${d.releaseYear}) from IMDb! Rating: ★ ${d.rating}`);
+        setTimeout(() => setAutofillStatus(''), 6000);
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Could not find details for this title. Please enter details manually.');
+      alert(err.response?.data?.message || 'Could not fetch IMDb details for this title. Please check the name or enter manually.');
     } finally {
       setAutofillLoading(false);
     }
@@ -378,26 +379,31 @@ const AdminMovies = () => {
         maxWidth="max-w-2xl"
       >
         <form onSubmit={handleSave} className="space-y-4">
-          {/* Movie Title with 1-Click Auto Fill */}
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-white/80">Movie Title</label>
+          {/* Movie Title with IMDb Fetch Engine */}
+          <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <label className="block text-xs font-bold text-white">Movie Title / IMDb Search</label>
+                <span className="px-1.5 py-0.5 rounded bg-[#F5C518] text-black font-black text-[10px] tracking-tight shadow-sm select-none">
+                  IMDb
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={() => handleAutofill()}
                 disabled={autofillLoading || !formData.title.trim()}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#6366F1]/15 hover:bg-[#6366F1]/25 text-[#6366F1] hover:text-white border border-[#6366F1]/40 text-xs font-bold transition-all shadow-sm active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                title="Auto-fill Director, Cast, Release Year, Duration, Genres, Poster, Backdrop, Trailer, and Description from title"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F5C518] hover:bg-[#F5C518]/90 text-black font-extrabold text-xs transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                title="Fetch Director, Cast, Release Year, Duration, Genres, Poster, Backdrop, Trailer, and Description from IMDb"
               >
                 {autofillLoading ? (
                   <>
-                    <span className="w-3 h-3 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin" />
-                    <span>Auto-filling Details...</span>
+                    <span className="w-3.5 h-3.5 rounded-full border-2 border-black border-t-transparent animate-spin" />
+                    <span>Fetching IMDb Data...</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3.5 h-3.5 text-[#6366F1]" />
-                    <span>✨ Auto Fill Details</span>
+                    <span className="px-1 py-0.2 rounded bg-black text-[#F5C518] font-black text-[9px] tracking-tighter">IMDb</span>
+                    <span>Fetch from IMDb</span>
                   </>
                 )}
               </button>
@@ -406,21 +412,25 @@ const AdminMovies = () => {
               <input
                 type="text"
                 required
-                placeholder="e.g. Inception, Interstellar, Avengers: Endgame, Oppenheimer..."
+                placeholder="Enter movie name (e.g. Inception, Oppenheimer) or IMDb ID (tt1375666)..."
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && !formData.director) {
+                  if (e.key === 'Enter') {
                     e.preventDefault();
                     handleAutofill(e.target.value);
                   }
                 }}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F5C518] focus:ring-1 focus:ring-[#F5C518]/50 transition-all"
               />
             </div>
+            <p className="text-[11px] text-white/50 flex items-center justify-between">
+              <span>Type movie name or IMDb link, then click <strong>Fetch from IMDb</strong> (or hit <strong>Enter</strong>)</span>
+              <span className="text-[10px] font-mono text-white/40">Powered by IMDb & OMDb</span>
+            </p>
             {autofillStatus && (
-              <p className="text-[11px] font-bold text-emerald-400 mt-1.5 flex items-center gap-1.5 animate-fade-in">
-                <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
+              <p className="text-[11px] font-bold text-emerald-400 pt-1 flex items-center gap-1.5 animate-fade-in">
+                <CheckCircle className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
                 <span>{autofillStatus}</span>
               </p>
             )}
@@ -452,9 +462,10 @@ const AdminMovies = () => {
                 </p>
                 <div className="flex items-center gap-2 mt-1">
                   {formData.rating && (
-                    <span className="text-[10px] font-bold text-amber-400 flex items-center gap-0.5">
+                    <span className="text-[10px] font-bold text-amber-400 flex items-center gap-1 bg-amber-400/10 px-1.5 py-0.5 rounded border border-amber-400/20">
                       <Star className="w-3 h-3 fill-amber-400" />
-                      {formData.rating}
+                      <span>{formData.rating}</span>
+                      <span className="text-[9px] text-[#F5C518] font-black">IMDb</span>
                     </span>
                   )}
                   {formData.trailerUrl && (
