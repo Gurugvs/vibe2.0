@@ -236,12 +236,19 @@ const GameDetailsPage = () => {
         {/* Hero Content */}
         <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-12 z-10">
           <div className="flex flex-col md:flex-row gap-8 items-start">
-            <div className="w-48 sm:w-60 flex-shrink-0 rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl">
+            <div className="w-48 sm:w-64 flex-shrink-0 rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl relative bg-black/60 aspect-[2/3] group">
+              {/* Ambient Blurred Backdrop for Full Cover Display */}
+              <img
+                src={game.thumbnail}
+                alt=""
+                aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover blur-xl opacity-40 scale-110 pointer-events-none"
+              />
               <SafeImage
                 src={game.thumbnail}
                 alt={game.title}
                 type="game"
-                className="w-full aspect-video object-cover"
+                className="relative z-10 w-full h-full object-contain"
               />
             </div>
 
