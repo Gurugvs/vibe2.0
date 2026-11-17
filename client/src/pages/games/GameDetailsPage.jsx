@@ -12,11 +12,9 @@ import {
   Download,
   Rocket,
   Play,
-  Pause,
   X,
   ChevronLeft,
   ChevronRight,
-  Maximize2,
   Calendar,
   Building2,
   Tag,
@@ -284,30 +282,6 @@ const GameDetailsPage = () => {
                 </div>
               )}
 
-              {/* Status Pill: Auto 5s / Paused Toggle */}
-              {activeMedia?.type === 'image' && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setIsAutoPlaying((prev) => !prev);
-                  }}
-                  className="absolute top-3.5 right-3.5 px-3 py-1.5 rounded-xl liquid-glass text-[11px] font-bold text-white/90 hover:text-white border border-white/15 flex items-center gap-1.5 z-20 transition-all hover:bg-white/20 shadow-lg"
-                  title={isAutoPlaying ? 'Pause 5s Slideshow' : 'Resume 5s Slideshow'}
-                >
-                  {isAutoPlaying ? (
-                    <>
-                      <Pause className="w-3 h-3 text-[#22D3EE]" />
-                      <span className="font-mono text-[10px] text-[#22D3EE]">5s Auto</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play className="w-3 h-3 text-white/60" />
-                      <span className="font-mono text-[10px] text-white/60">Paused</span>
-                    </>
-                  )}
-                </button>
-              )}
-
               {/* Left / Right Navigation Chevrons */}
               {mediaItems.length > 1 && (
                 <>
@@ -358,6 +332,7 @@ const GameDetailsPage = () => {
                 <div
                   className="w-full h-full relative cursor-pointer"
                   onClick={() => setLightboxIndex(activeMedia.screenshotIndex ?? 0)}
+                  title="Click image to zoom full screen"
                 >
                   <img
                     key={activeMedia?.url}
@@ -365,11 +340,6 @@ const GameDetailsPage = () => {
                     alt={`${game.title} preview`}
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
                   />
-                  {/* Subtle expand pill in corner */}
-                  <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl liquid-glass text-xs font-semibold text-white/90 border border-white/20 flex items-center gap-1.5 opacity-80 group-hover:opacity-100 transition-opacity">
-                    <Maximize2 className="w-3.5 h-3.5" />
-                    <span>Click to Zoom</span>
-                  </div>
                 </div>
               )}
             </div>
