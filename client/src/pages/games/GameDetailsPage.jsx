@@ -66,25 +66,6 @@ const GameDetailsPage = () => {
     window.scrollTo(0, 0);
   }, [id]);
 
-  // Auto-advance showcase screenshot every 5 seconds (5000ms)
-  useEffect(() => {
-    if (!isAutoPlaying || isHovered || lightboxIndex !== null || !mediaItems || mediaItems.length <= 1) {
-      return;
-    }
-
-    // If currently on video trailer, do not auto-switch away
-    if (activeMedia?.type === 'trailer') {
-      return;
-    }
-
-    const interval = setInterval(() => {
-      setActiveMediaIndex((prev) => (prev + 1) % mediaItems.length);
-      setProgressKey((k) => k + 1);
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [isAutoPlaying, isHovered, lightboxIndex, mediaItems, activeMedia?.type]);
-
   // Extract YouTube ID
   const getTrailerVideoId = (url) => {
     if (!url) return null;
@@ -131,6 +112,25 @@ const GameDetailsPage = () => {
   }, [hasTrailer, ytTrailerId, isDirectVideo, game, screenshots]);
 
   const activeMedia = mediaItems[activeMediaIndex] || mediaItems[0];
+
+  // Auto-advance showcase screenshot every 5 seconds (5000ms)
+  useEffect(() => {
+    if (!isAutoPlaying || isHovered || lightboxIndex !== null || !mediaItems || mediaItems.length <= 1) {
+      return;
+    }
+
+    // If currently on video trailer, do not auto-switch away
+    if (activeMedia?.type === 'trailer') {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      setActiveMediaIndex((prev) => (prev + 1) % mediaItems.length);
+      setProgressKey((k) => k + 1);
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [isAutoPlaying, isHovered, lightboxIndex, mediaItems, activeMedia?.type]);
 
   // Official Steam link resolver
   const steamUrl = useMemo(() => {

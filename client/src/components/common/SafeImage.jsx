@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Film, Sparkles, Music2, Gamepad2, Tv, Image as ImageIcon } from 'lucide-react';
 
 const PALETTES = {
@@ -52,6 +52,13 @@ const SafeImage = ({
 }) => {
   const [hasError, setHasError] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
+  const imgRef = useRef(null);
+
+  useEffect(() => {
+    if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
+      setIsLoaded(true);
+    }
+  }, [src]);
 
   const config = PALETTES[type] || PALETTES.default;
   const FallbackIcon = config.icon;
@@ -101,17 +108,16 @@ const SafeImage = ({
     <div className={`relative w-full h-full overflow-hidden ${className}`}>
       {/* Background placeholder while image is downloading */}
       {!isLoaded && (
-        <div className={`absolute inset-0 bg-gradient-to-br ${config.bg} animate-pulse`} />
+        <div className={`absolute inset-0 bg-gradient-to-br ${config.bg} animate-pulse pointer-events-none`} />
       )}
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
         loading={loading}
         onLoad={() => setIsLoaded(true)}
         onError={() => setHasError(true)}
-        className={`w-full h-full ${fitClass} ${imgClassName} transition-opacity duration-500 ${
-          isLoaded ? 'opacity-100' : 'opacity-0'
-        }`}
+        className={`w-full h-full ${fitClass} ${imgClassName} transition-opacity duration-300`}
       />
     </div>
   );

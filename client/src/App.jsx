@@ -68,8 +68,7 @@ function App() {
               {/* Main Routing Views with Animated Transitions */}
               <main className="flex-1 flex flex-col">
                 <ErrorBoundary>
-                  <AnimatePresence mode="wait">
-                    <Routes location={location} key={location.pathname.startsWith('/admin') ? '/admin' : location.pathname}>
+                  <Routes location={location}>
                     {/* Protected Entertainment Sections (Sign In / Login Required) */}
                     <Route path="/" element={<ProtectedRoute><PageTransition><HomePage /></PageTransition></ProtectedRoute>} />
                     <Route path="/movies" element={<ProtectedRoute><PageTransition><MoviesPage /></PageTransition></ProtectedRoute>} />
@@ -119,9 +118,8 @@ function App() {
                       </PageTransition>
                     } />
                   </Routes>
-                </AnimatePresence>
-              </ErrorBoundary>
-            </main>
+                </ErrorBoundary>
+              </main>
 
               {/* Persistent Bottom Floating Navigation Dock */}
               <FloatingNavigation />
