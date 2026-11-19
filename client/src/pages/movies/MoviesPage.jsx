@@ -280,10 +280,24 @@ const MoviesPage = () => {
     return library.movies;
   }, [library]);
 
-  // Continue Watching items
+  // Continue Watching items (strictly populated with valid movies)
   const activeContinueWatching = useMemo(() => {
     if (!continueWatching || continueWatching.length === 0) return [];
-    return continueWatching.filter((item) => item.itemType === 'movie');
+    return continueWatching
+      .map((item) => {
+        const movie = item.content || item.item;
+        return {
+          ...item,
+          movie
+        };
+      })
+      .filter(
+        (item) =>
+          item.itemType === 'movie' &&
+          item.movie &&
+          item.movie.title &&
+          item.movie._id
+      );
   }, [continueWatching]);
 
   // Active filters count
@@ -754,44 +768,65 @@ const MoviesPage = () => {
             ref={continueScrollRef}
             className="flex gap-4 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
           >
-            {activeContinueWatching.map((item) => (
-              <div
-                key={item._id || item.itemId}
-                className="flex-shrink-0 w-64 rounded-xl bg-[#171B25] overflow-hidden border border-white/[0.08] hover:border-[#D9A441]/40 transition-all group"
-              >
-                <div className="relative aspect-video w-full bg-[#11141C]">
-                  <SafeImage
-                    src={item.item?.backdropUrl || item.item?.posterUrl}
-                    alt={item.item?.title || 'Film'}
-                    type="movie"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+            {activeContinueWatching.map((item) => {
+              const movie = item.movie;
+              const pct = item.durationSeconds > 0
+                ? Math.min(100, Math.max(5, Math.round((item.progressSeconds / item.durationSeconds) * 100)))
+                : 25;
+
+              return (
+                <div
+                  key={item._id || item.itemId}
+                  className="flex-shrink-0 w-64 sm:w-72 rounded-2xl bg-[#171B25] overflow-hidden border border-white/[0.08] hover:border-[#D9A441]/40 transition-all group shadow-md"
+                >
+                  <div className="relative aspect-video w-full bg-[#11141C] overflow-hidden">
+                    <SafeImage
+                      src={movie.backdropUrl || movie.posterUrl}
+                      alt={movie.title}
+                      type="movie"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-black/40 to-transparent flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button
+                        onClick={() => openTrailerModal(movie)}
+                        className="w-11 h-11 rounded-full bg-[#D9A441] text-[#090B10] flex items-center justify-center shadow-lg transform scale-90 group-hover:scale-100 transition-transform cursor-pointer"
+                        title="Resume Playing"
+                      >
+                        <Play className="w-5 h-5 fill-current ml-0.5" />
+                      </button>
+                    </div>
+                    {/* Real Progress Bar */}
+                    <div className="absolute bottom-0 inset-x-0 h-1.5 bg-black/60">
+                      <div
+                        className="h-full bg-[#D9A441] transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 bg-[#171B25] flex items-center justify-between">
+                    <div className="min-w-0 pr-2">
+                      <Link to={`/movies/${movie._id}`}>
+                        <h4 className="font-manrope font-semibold text-sm text-white truncate hover:text-[#D9A441] transition-colors">
+                          {movie.title}
+                        </h4>
+                      </Link>
+                      <p className="text-xs text-[#707889] mt-0.5 font-sans">
+                        {pct}% watched • {movie.duration || 'Feature'}
+                      </p>
+                    </div>
+
                     <button
-                      onClick={() => openTrailerModal(item.item)}
-                      className="w-10 h-10 rounded-full bg-[#D9A441] text-[#090B10] flex items-center justify-center shadow-lg"
+                      onClick={() => openTrailerModal(movie)}
+                      className="p-2 rounded-xl bg-white/[0.06] hover:bg-[#D9A441] hover:text-[#090B10] text-white/80 transition-colors flex-shrink-0 cursor-pointer"
+                      title="Resume"
                     >
-                      <Play className="w-4 h-4 fill-current ml-0.5" />
+                      <Play className="w-4 h-4 fill-current" />
                     </button>
                   </div>
-                  {/* Progress bar */}
-                  <div className="absolute bottom-0 inset-x-0 h-1 bg-white/20">
-                    <div
-                      className="h-full bg-[#D9A441]"
-                      style={{ width: `${Math.min(100, item.progress || 35)}%` }}
-                    />
-                  </div>
                 </div>
-                <div className="p-3">
-                  <h4 className="font-manrope font-semibold text-sm text-white truncate">
-                    {item.item?.title || 'Untitled Movie'}
-                  </h4>
-                  <p className="text-xs text-[#707889] mt-0.5">
-                    {Math.round(item.progress || 35)}% completed
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}
