@@ -25,7 +25,10 @@ import {
   Layers,
   Menu,
   Check,
-  Settings
+  Settings,
+  Shield,
+  Globe,
+  Building2
 } from 'lucide-react';
 import API from '../../services/api';
 import MovieCard from '../../components/cards/MovieCard';
@@ -109,6 +112,65 @@ const GENRE_COLLECTIONS = [
   }
 ];
 
+// Major Studios & Franchise Production Hubs
+const STUDIO_COLLECTIONS = [
+  {
+    id: 'Walt Disney Pictures',
+    name: 'Walt Disney Studios',
+    shortName: 'DISNEY',
+    tagline: 'Marvel • Pixar • Disney Classics',
+    color: '#38BDF8',
+    border: 'border-[#38BDF8]/30 hover:border-[#38BDF8]/70',
+    bg: 'from-[#0c2340]/90 via-[#0d1a29]/80 to-[#090B10]',
+    accentBg: 'bg-[#38BDF8]/15 text-[#38BDF8] border-[#38BDF8]/30',
+    iconName: 'sparkles'
+  },
+  {
+    id: 'Warner Bros. Pictures',
+    name: 'Warner Bros. Pictures',
+    shortName: 'WARNER BROS.',
+    tagline: 'DC Studios • Dark Knight • WB',
+    color: '#60A5FA',
+    border: 'border-[#60A5FA]/30 hover:border-[#60A5FA]/70',
+    bg: 'from-[#0b1c3d]/90 via-[#0c162c]/80 to-[#090B10]',
+    accentBg: 'bg-[#60A5FA]/15 text-[#60A5FA] border-[#60A5FA]/30',
+    iconName: 'shield'
+  },
+  {
+    id: 'Universal Pictures',
+    name: 'Universal Pictures',
+    shortName: 'UNIVERSAL',
+    tagline: 'Blockbusters • DreamWorks • Epics',
+    color: '#F59E0B',
+    border: 'border-[#F59E0B]/30 hover:border-[#F59E0B]/70',
+    bg: 'from-[#2b1f0c]/90 via-[#1f1709]/80 to-[#090B10]',
+    accentBg: 'bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/30',
+    iconName: 'globe'
+  },
+  {
+    id: 'Sony Pictures',
+    name: 'Sony Pictures Entertainment',
+    shortName: 'SONY PICTURES',
+    tagline: 'Columbia • Spider-Verse • Marvel',
+    color: '#EC4899',
+    border: 'border-[#EC4899]/30 hover:border-[#EC4899]/70',
+    bg: 'from-[#260e22]/90 via-[#1c0a1a]/80 to-[#090B10]',
+    accentBg: 'bg-[#EC4899]/15 text-[#EC4899] border-[#EC4899]/30',
+    iconName: 'film'
+  },
+  {
+    id: 'Paramount Pictures',
+    name: 'Paramount Pictures',
+    shortName: 'PARAMOUNT',
+    tagline: 'Hollywood Legends & Monumental Epics',
+    color: '#06B6D4',
+    border: 'border-[#06B6D4]/30 hover:border-[#06B6D4]/70',
+    bg: 'from-[#0b242e]/90 via-[#091a21]/80 to-[#090B10]',
+    accentBg: 'bg-[#06B6D4]/15 text-[#06B6D4] border-[#06B6D4]/30',
+    iconName: 'compass'
+  }
+];
+
 const MoviesPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -125,6 +187,7 @@ const MoviesPage = () => {
 
   // Search & Filter States
   const [selectedGenre, setSelectedGenre] = useState('All');
+  const [selectedStudio, setSelectedStudio] = useState('All');
   const [sortBy, setSortBy] = useState('trending'); // 'trending', 'rating', 'newest', 'title'
 
   // Navigation & UI Refs
@@ -133,6 +196,12 @@ const MoviesPage = () => {
   const topRatedScrollRef = useRef(null);
   const continueScrollRef = useRef(null);
   const catalogSectionRef = useRef(null);
+  const disneyScrollRef = useRef(null);
+  const wbScrollRef = useRef(null);
+  const universalScrollRef = useRef(null);
+  const sonyScrollRef = useRef(null);
+  const paramountScrollRef = useRef(null);
+  const studioSlateScrollRef = useRef(null);
 
   // Dynamic Genres controlled by Admin
   const [genres, setGenres] = useState(GENRE_COLLECTIONS);
@@ -210,6 +279,13 @@ const MoviesPage = () => {
     });
   };
 
+  // Helper for studio extraction
+  const getMoviesByStudio = (query) => {
+    if (!query || query === 'All') return allMovies;
+    const q = query.toLowerCase();
+    return allMovies.filter((m) => m.studio && m.studio.toLowerCase().includes(q));
+  };
+
   // Filtered & Sorted Movie Collection
   const filteredMovies = useMemo(() => {
     let result = [...allMovies];
@@ -217,6 +293,11 @@ const MoviesPage = () => {
     // Genre Filter
     if (selectedGenre !== 'All') {
       result = result.filter((m) => movieMatchesGenre(m, selectedGenre));
+    }
+
+    // Studio Filter
+    if (selectedStudio !== 'All') {
+      result = result.filter((m) => m.studio && m.studio.toLowerCase().includes(selectedStudio.toLowerCase()));
     }
 
     // Sorting
@@ -232,7 +313,19 @@ const MoviesPage = () => {
     }
 
     return result;
-  }, [allMovies, selectedGenre, sortBy]);
+  }, [allMovies, selectedGenre, selectedStudio, sortBy]);
+
+  // Dedicated Separated Studio Lists
+  const disneyList = useMemo(() => getMoviesByStudio('Walt Disney'), [allMovies]);
+  const wbList = useMemo(() => getMoviesByStudio('Warner Bros'), [allMovies]);
+  const universalList = useMemo(() => getMoviesByStudio('Universal'), [allMovies]);
+  const sonyList = useMemo(() => getMoviesByStudio('Sony'), [allMovies]);
+  const paramountList = useMemo(() => getMoviesByStudio('Paramount'), [allMovies]);
+
+  const activeStudioMovies = useMemo(() => {
+    if (selectedStudio === 'All') return [];
+    return getMoviesByStudio(selectedStudio);
+  }, [allMovies, selectedStudio]);
 
   // Curated Discovery Subsets
   const trendingList = useMemo(() => {
@@ -275,11 +368,15 @@ const MoviesPage = () => {
 
   // Active filters count
   const activeFilterCount = useMemo(() => {
-    return selectedGenre !== 'All' ? 1 : 0;
-  }, [selectedGenre]);
+    let count = 0;
+    if (selectedGenre !== 'All') count += 1;
+    if (selectedStudio !== 'All') count += 1;
+    return count;
+  }, [selectedGenre, selectedStudio]);
 
   const resetAllFilters = () => {
     setSelectedGenre('All');
+    setSelectedStudio('All');
     setSortBy('trending');
   };
 
@@ -287,6 +384,30 @@ const MoviesPage = () => {
     setSelectedGenre(genreId);
     if (catalogSectionRef.current) {
       catalogSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
+  const handleStudioCardClick = (studioId) => {
+    if (selectedStudio === studioId) {
+      setSelectedStudio('All');
+    } else {
+      setSelectedStudio(studioId);
+    }
+  };
+
+  const renderStudioIcon = (iconName, className = 'w-5 h-5') => {
+    switch (iconName) {
+      case 'sparkles':
+        return <Sparkles className={className} />;
+      case 'shield':
+        return <Shield className={className} />;
+      case 'globe':
+        return <Globe className={className} />;
+      case 'compass':
+        return <Compass className={className} />;
+      case 'film':
+      default:
+        return <Film className={className} />;
     }
   };
 
@@ -725,6 +846,441 @@ const MoviesPage = () => {
       </section>
 
       {/* ─────────────────────────────────────────────────────────────
+          7. MAJOR PRODUCTION STUDIOS & BRAND HUBS
+          (Walt Disney, Warner Bros, Universal, Sony Pictures, Paramount)
+      ───────────────────────────────────────────────────────────── */}
+      <section id="studio-hubs" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D9A441] uppercase tracking-wider mb-1">
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Iconic Studios</span>
+            </div>
+            <h2 className="font-manrope text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Major Studios & Production Houses
+            </h2>
+            <p className="text-xs sm:text-sm text-[#707889] mt-0.5">
+              Explore films produced by legendary studios — Walt Disney, Warner Bros., Universal, Sony & Paramount
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {selectedStudio !== 'All' && (
+              <button
+                onClick={() => setSelectedStudio('All')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-[#D9A441] border border-[#D9A441]/30 text-xs font-semibold transition-all shadow-sm cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Show All Studios</span>
+              </button>
+            )}
+            {(user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'content_manager') && (
+              <Link
+                to="/admin/movies"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-[#A1A8B7] hover:text-white border border-white/[0.08] text-xs font-semibold transition-all"
+                title="Manage movie studios in Admin Panel"
+              >
+                <Settings className="w-3.5 h-3.5 text-[#D9A441]" />
+                <span>Studio Config</span>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* Studio Hubs Quick Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-4 mb-10">
+          {STUDIO_COLLECTIONS.map((studio) => {
+            const count = getMoviesByStudio(studio.id).length;
+            const isSelected = selectedStudio === studio.id;
+            return (
+              <button
+                key={studio.id}
+                onClick={() => handleStudioCardClick(studio.id)}
+                className={`group relative overflow-hidden rounded-2xl border p-4 sm:p-5 text-left transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_12px_28px_rgba(0,0,0,0.5)] cursor-pointer ${
+                  isSelected
+                    ? 'border-[#D9A441] bg-[#171B25] ring-2 ring-[#D9A441]/50'
+                    : 'border-white/[0.08] hover:border-white/20 bg-[#11141C]'
+                }`}
+              >
+                {/* Subtle Studio Ambient Gradient Glow */}
+                <div
+                  className={`absolute inset-0 bg-gradient-to-br ${studio.bg} opacity-50 group-hover:opacity-80 transition-opacity`}
+                />
+
+                <div className="relative z-10 flex flex-col h-full justify-between gap-3">
+                  <div className="flex items-center justify-between">
+                    <div
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center border ${studio.accentBg}`}
+                    >
+                      {renderStudioIcon(studio.iconName, 'w-4 h-4')}
+                    </div>
+                    <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/[0.08] text-white/70">
+                      {count} {count === 1 ? 'film' : 'films'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-[10px] font-mono uppercase tracking-wider text-[#707889] block font-semibold">
+                      {studio.shortName}
+                    </span>
+                    <h3 className="font-manrope font-bold text-sm sm:text-base text-white group-hover:text-[#D9A441] transition-colors leading-tight mt-0.5">
+                      {studio.name}
+                    </h3>
+                    <p className="text-[11px] text-[#A1A8B7] mt-1 line-clamp-1 font-sans">
+                      {studio.tagline}
+                    </p>
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Studio Shelves: If a studio is selected, show that studio's full shelf; else show dedicated shelves for each studio */}
+        {selectedStudio !== 'All' ? (
+          <div className="rounded-2xl bg-[#11141C]/60 border border-white/[0.08] p-5 sm:p-6 mb-6">
+            <div className="flex items-center justify-between mb-5">
+              <div>
+                <span className="text-xs uppercase tracking-wider text-[#D9A441] font-semibold">
+                  Filtered Studio Slate
+                </span>
+                <h3 className="font-manrope text-xl sm:text-2xl font-bold text-white">
+                  {selectedStudio}
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => scrollShelf(studioSlateScrollRef, 'left')}
+                  className="p-2.5 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => scrollShelf(studioSlateScrollRef, 'right')}
+                  className="p-2.5 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={studioSlateScrollRef}
+              className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+            >
+              {activeStudioMovies.length > 0 ? (
+                activeStudioMovies.map((movie) => (
+                  <MovieCard
+                    key={movie._id}
+                    movie={movie}
+                    onPlay={openTrailerModal}
+                    className="w-44 sm:w-52 flex-shrink-0"
+                  />
+                ))
+              ) : (
+                <p className="text-sm text-[#707889] py-8">
+                  No movies currently categorized under {selectedStudio}.
+                </p>
+              )}
+            </div>
+          </div>
+        ) : (
+          /* When All Studios are shown, render separate carousels for each major studio! */
+          <div className="space-y-12">
+            {/* 1. Walt Disney Studios Shelf */}
+            {disneyList.length > 0 && (
+              <div>
+                <div className="flex items-end justify-between mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-[#38BDF8]/15 border border-[#38BDF8]/30 flex items-center justify-center text-[#38BDF8]">
+                      <Sparkles className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <h3 className="font-manrope text-lg sm:text-xl font-bold text-white">
+                        Walt Disney Studios
+                      </h3>
+                      <p className="text-xs text-[#707889]">
+                        Marvel Cinematic Universe, Pixar, and Disney Classics ({disneyList.length} titles)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setSelectedStudio('Walt Disney Pictures')}
+                      className="text-xs font-semibold text-[#38BDF8] hover:underline mr-2 cursor-pointer"
+                    >
+                      Explore Disney &rarr;
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(disneyScrollRef, 'left')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll Disney left"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(disneyScrollRef, 'right')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll Disney right"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={disneyScrollRef}
+                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                >
+                  {disneyList.map((movie) => (
+                    <MovieCard
+                      key={movie._id}
+                      movie={movie}
+                      onPlay={openTrailerModal}
+                      className="w-44 sm:w-52 flex-shrink-0"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 2. Warner Bros. Pictures Shelf */}
+            {wbList.length > 0 && (
+              <div>
+                <div className="flex items-end justify-between mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-[#60A5FA]/15 border border-[#60A5FA]/30 flex items-center justify-center text-[#60A5FA]">
+                      <Shield className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <h3 className="font-manrope text-lg sm:text-xl font-bold text-white">
+                        Warner Bros. Pictures
+                      </h3>
+                      <p className="text-xs text-[#707889]">
+                        DC Universe, Nolan epics, and timeless Warner blockbusters ({wbList.length} titles)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setSelectedStudio('Warner Bros. Pictures')}
+                      className="text-xs font-semibold text-[#60A5FA] hover:underline mr-2 cursor-pointer"
+                    >
+                      Explore WB &rarr;
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(wbScrollRef, 'left')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll WB left"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(wbScrollRef, 'right')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll WB right"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={wbScrollRef}
+                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                >
+                  {wbList.map((movie) => (
+                    <MovieCard
+                      key={movie._id}
+                      movie={movie}
+                      onPlay={openTrailerModal}
+                      className="w-44 sm:w-52 flex-shrink-0"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 3. Universal Pictures Shelf */}
+            {universalList.length > 0 && (
+              <div>
+                <div className="flex items-end justify-between mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-[#F59E0B]/15 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B]">
+                      <Globe className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <h3 className="font-manrope text-lg sm:text-xl font-bold text-white">
+                        Universal Pictures
+                      </h3>
+                      <p className="text-xs text-[#707889]">
+                        Academy Award winners, cinematic epics, and thrilling blockbusters ({universalList.length} titles)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setSelectedStudio('Universal Pictures')}
+                      className="text-xs font-semibold text-[#F59E0B] hover:underline mr-2 cursor-pointer"
+                    >
+                      Explore Universal &rarr;
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(universalScrollRef, 'left')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll Universal left"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(universalScrollRef, 'right')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll Universal right"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={universalScrollRef}
+                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                >
+                  {universalList.map((movie) => (
+                    <MovieCard
+                      key={movie._id}
+                      movie={movie}
+                      onPlay={openTrailerModal}
+                      className="w-44 sm:w-52 flex-shrink-0"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 4. Sony Pictures Entertainment Shelf */}
+            {sonyList.length > 0 && (
+              <div>
+                <div className="flex items-end justify-between mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-[#EC4899]/15 border border-[#EC4899]/30 flex items-center justify-center text-[#EC4899]">
+                      <Film className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <h3 className="font-manrope text-lg sm:text-xl font-bold text-white">
+                        Sony Pictures Entertainment
+                      </h3>
+                      <p className="text-xs text-[#707889]">
+                        Columbia Pictures, Spider-Verse franchise, and groundbreaking cinema ({sonyList.length} titles)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setSelectedStudio('Sony Pictures')}
+                      className="text-xs font-semibold text-[#EC4899] hover:underline mr-2 cursor-pointer"
+                    >
+                      Explore Sony &rarr;
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(sonyScrollRef, 'left')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll Sony left"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(sonyScrollRef, 'right')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll Sony right"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={sonyScrollRef}
+                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                >
+                  {sonyList.map((movie) => (
+                    <MovieCard
+                      key={movie._id}
+                      movie={movie}
+                      onPlay={openTrailerModal}
+                      className="w-44 sm:w-52 flex-shrink-0"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* 5. Paramount Pictures Shelf */}
+            {paramountList.length > 0 && (
+              <div>
+                <div className="flex items-end justify-between mb-4">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-7 h-7 rounded-lg bg-[#06B6D4]/15 border border-[#06B6D4]/30 flex items-center justify-center text-[#06B6D4]">
+                      <Compass className="w-3.5 h-3.5" />
+                    </div>
+                    <div>
+                      <h3 className="font-manrope text-lg sm:text-xl font-bold text-white">
+                        Paramount Pictures
+                      </h3>
+                      <p className="text-xs text-[#707889]">
+                        Hollywood legends, sci-fi masterpieces, and emotional journeys ({paramountList.length} titles)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setSelectedStudio('Paramount Pictures')}
+                      className="text-xs font-semibold text-[#06B6D4] hover:underline mr-2 cursor-pointer"
+                    >
+                      Explore Paramount &rarr;
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(paramountScrollRef, 'left')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll Paramount left"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(paramountScrollRef, 'right')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll Paramount right"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={paramountScrollRef}
+                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                >
+                  {paramountList.map((movie) => (
+                    <MovieCard
+                      key={movie._id}
+                      movie={movie}
+                      onPlay={openTrailerModal}
+                      className="w-44 sm:w-52 flex-shrink-0"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* ─────────────────────────────────────────────────────────────
           7. TOP RATED FILMS (8.5+ Masterpiece Showcase)
       ───────────────────────────────────────────────────────────── */}
       {topRatedList.length > 0 && (
@@ -839,14 +1395,18 @@ const MoviesPage = () => {
         className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16"
       >
         {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 pb-4 border-b border-white/[0.08]">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-4 pb-4 border-b border-white/[0.08]">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D9A441] uppercase tracking-wider mb-1">
               <Clapperboard className="w-3.5 h-3.5" />
               <span>Full Filmography</span>
             </div>
             <h2 className="font-manrope text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              {selectedGenre === 'All' ? 'Popular & Complete Collection' : `${selectedGenre} Films`}
+              {selectedStudio !== 'All'
+                ? `${selectedStudio} Collection`
+                : selectedGenre === 'All'
+                ? 'Popular & Complete Collection'
+                : `${selectedGenre} Films`}
             </h2>
           </div>
 
@@ -858,12 +1418,42 @@ const MoviesPage = () => {
             {activeFilterCount > 0 && (
               <button
                 onClick={resetAllFilters}
-                className="px-2.5 py-1 rounded-lg bg-[#171B25] hover:bg-[#1C2230] text-[#D9A441] border border-white/[0.08] transition-colors"
+                className="px-2.5 py-1 rounded-lg bg-[#171B25] hover:bg-[#1C2230] text-[#D9A441] border border-white/[0.08] transition-colors cursor-pointer"
               >
-                Clear Filters
+                Clear Filters ({activeFilterCount})
               </button>
             )}
           </div>
+        </div>
+
+        {/* Studio Quick-Filter Bar */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-4 no-scrollbar">
+          <span className="text-xs text-[#707889] font-medium mr-1 flex items-center gap-1.5 flex-shrink-0">
+            <Building2 className="w-3.5 h-3.5 text-[#D9A441]" /> Studio:
+          </span>
+          <button
+            onClick={() => setSelectedStudio('All')}
+            className={`px-3 py-1 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex-shrink-0 ${
+              selectedStudio === 'All'
+                ? 'bg-[#D9A441] text-[#090B10]'
+                : 'bg-[#171B25] text-[#A1A8B7] hover:text-white border border-white/[0.08]'
+            }`}
+          >
+            All Studios
+          </button>
+          {STUDIO_COLLECTIONS.map((st) => (
+            <button
+              key={st.id}
+              onClick={() => setSelectedStudio(st.id)}
+              className={`px-3 py-1 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex-shrink-0 ${
+                selectedStudio === st.id
+                  ? 'bg-[#D9A441] text-[#090B10]'
+                  : 'bg-[#171B25] text-[#A1A8B7] hover:text-white border border-white/[0.08]'
+              }`}
+            >
+              {st.shortName}
+            </button>
+          ))}
         </div>
 
         {/* Responsive Poster Grid (Full Screen Expansion) */}
@@ -894,7 +1484,12 @@ const MoviesPage = () => {
             </div>
             <h3 className="font-manrope text-xl font-bold text-white">No Movies Found</h3>
             <p className="text-xs sm:text-sm text-[#A1A8B7] mt-1.5 leading-relaxed">
-              We couldn't find any films matching &ldquo;{selectedGenre}&rdquo;. Try selecting a different genre.
+              {selectedStudio !== 'All' && selectedGenre !== 'All'
+                ? `We couldn't find any films matching ${selectedGenre} produced by ${selectedStudio}.`
+                : selectedStudio !== 'All'
+                ? `We couldn't find any films produced by ${selectedStudio}.`
+                : `We couldn't find any films matching "${selectedGenre}".`}
+              {' '}Try clearing filters to explore the rest of the library.
             </p>
             <div className="pt-6">
               <button

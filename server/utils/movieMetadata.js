@@ -91,6 +91,19 @@ export const KNOWN_PEOPLE = {
   }
 };
 
+export function normalizeStudio(productionStr, title = '') {
+  const text = `${productionStr || ''} ${title || ''}`.toLowerCase();
+  if (/disney|marvel|pixar|lucasfilm|avengers/i.test(text)) return 'Walt Disney Pictures';
+  if (/warner|wb|dc comics|batman|superman|new line cinema|syncopy|dune/i.test(text)) return 'Warner Bros. Pictures';
+  if (/universal|illumination|dreamworks|oppenheimer|jurassic/i.test(text)) return 'Universal Pictures';
+  if (/sony|columbia|tristar|spider-man|venom/i.test(text)) return 'Sony Pictures';
+  if (/paramount|mission: impossible|top gun|forrest gump/i.test(text)) return 'Paramount Pictures';
+  if (/20th century|fox|fight club|avatar/i.test(text)) return '20th Century Studios';
+  if (/a24/i.test(text)) return 'A24';
+  if (productionStr && productionStr !== 'N/A') return productionStr.trim();
+  return 'Warner Bros. Pictures';
+}
+
 /**
  * Resolves a person's photo and details via IMDb suggestion API and Wikipedia
  */
@@ -338,6 +351,7 @@ export async function fetchMovieMetadata(queryInput) {
       castMembers: enrichedPeople.castMembers,
       rating: parseFloat(omdbData.imdbRating) || 8.0,
       ratingSource: 'IMDb',
+      studio: normalizeStudio(omdbData.Production, omdbData.Title || cleanQuery),
       imdbId: omdbData.imdbID || imdbId,
       imdbVotes: omdbData.imdbVotes || null,
       posterUrl: poster || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
@@ -381,6 +395,7 @@ export async function fetchMovieMetadata(queryInput) {
       castMembers: enrichedPeople.castMembers,
       rating: 8.0,
       ratingSource: 'IMDb',
+      studio: normalizeStudio('', imdbSuggestItem.l || cleanQuery),
       imdbId: imdbSuggestItem.id || imdbId,
       posterUrl: poster || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
       backdropUrl: backdrop,

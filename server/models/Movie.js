@@ -27,6 +27,11 @@ const movieSchema = new mongoose.Schema({
     type: String,
     index: true
   }],
+  studio: {
+    type: String,
+    default: 'Warner Bros. Pictures',
+    index: true
+  },
   director: {
     type: String,
     default: 'Unknown'

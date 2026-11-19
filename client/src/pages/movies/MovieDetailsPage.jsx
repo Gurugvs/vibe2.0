@@ -978,11 +978,11 @@ const MovieDetailsPage = () => {
 
           <div className="p-5 rounded-2xl liquid-glass border border-white/10 space-y-2">
             <span className="text-xs font-mono font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
-              <HardDrive className="w-4 h-4 text-purple-400" />
+              <Film className="w-4 h-4 text-purple-400" />
               <span>Production Banner</span>
             </span>
-            <p className="text-lg font-black text-white">Mythri Movie Makers</p>
-            <p className="text-xs text-white/50">Diwali Festive Theatrical Release</p>
+            <p className="text-lg font-black text-white">{movie.studio || 'Warner Bros. Pictures'}</p>
+            <p className="text-xs text-white/50">Official Studio Theatrical Release</p>
           </div>
         </div>
       </section>

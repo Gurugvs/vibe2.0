@@ -10,6 +10,7 @@ const AdminMovies = () => {
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
   const [genreFilter, setGenreFilter] = useState('All');
+  const [studioFilter, setStudioFilter] = useState('All');
   const [searchParams, setSearchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState(() => searchParams.get('featured') === 'true' ? 'featured' : 'all');
   const [loading, setLoading] = useState(true);
@@ -28,6 +29,7 @@ const AdminMovies = () => {
     releaseYear: 2024,
     duration: '120 min',
     genres: 'Action, Sci-Fi',
+    studio: 'Warner Bros. Pictures',
     director: '',
     directorImage: '',
     directorRole: 'Director & Writer',
@@ -73,6 +75,7 @@ const AdminMovies = () => {
           rating: d.rating || prev.rating,
           ratingSource: 'IMDb',
           genres: d.genres || prev.genres,
+          studio: d.studio || prev.studio,
           posterUrl: d.posterUrl || prev.posterUrl,
           backdropUrl: d.backdropUrl || prev.backdropUrl,
           screenshots: (d.screenshots && d.screenshots.length > 0) ? d.screenshots : prev.screenshots,
@@ -99,6 +102,7 @@ const AdminMovies = () => {
       releaseYear: 2024,
       duration: '120 min',
       genres: 'Action, Sci-Fi',
+      studio: 'Warner Bros. Pictures',
       director: '',
       directorImage: '',
       directorRole: 'Director & Writer',
@@ -129,6 +133,7 @@ const AdminMovies = () => {
       directorRole: movie.directorRole || 'Director & Writer',
       directorDetails: movie.directorDetails || 'Screenplay & Direction',
       castMembers: movie.castMembers || [],
+      studio: movie.studio || 'Warner Bros. Pictures',
       screenshots: Array.isArray(movie.screenshots) ? movie.screenshots : [],
       trailerUrl: movie.trailerUrl || '',
       downloadUrl: movie.downloadUrl || '',
@@ -183,7 +188,7 @@ const AdminMovies = () => {
 
   useEffect(() => {
     fetchMovies();
-  }, [genreFilter, statusFilter]);
+  }, [genreFilter, studioFilter, statusFilter]);
 
   // Sync statusFilter if URL changes
   useEffect(() => {
@@ -217,6 +222,7 @@ const AdminMovies = () => {
       const params = new URLSearchParams();
       params.append('all', 'true');
       if (genreFilter !== 'All') params.append('genre', genreFilter);
+      if (studioFilter !== 'All') params.append('studio', studioFilter);
       if (search) params.append('search', search);
       if (statusFilter === 'featured') params.append('featured', 'true');
       if (statusFilter === 'published') params.append('isPublished', 'true');
@@ -274,6 +280,7 @@ const AdminMovies = () => {
     try {
       const payload = {
         ...formData,
+        studio: formData.studio || 'Warner Bros. Pictures',
         screenshots: Array.isArray(formData.screenshots)
           ? formData.screenshots.map(s => (typeof s === 'string' ? s.trim() : '')).filter(Boolean)
           : [],
@@ -408,19 +415,35 @@ const AdminMovies = () => {
             />
           </form>
 
-          <select
-            value={genreFilter}
-            onChange={(e) => setGenreFilter(e.target.value)}
-            className="px-3.5 py-2 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1]"
-          >
-            <option value="All">All Genres</option>
-            <option value="Action">Action</option>
-            <option value="Adventure">Adventure</option>
-            <option value="Science Fiction">Science Fiction</option>
-            <option value="Drama">Drama</option>
-            <option value="Thriller">Thriller</option>
-            <option value="Crime">Crime</option>
-          </select>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              value={studioFilter}
+              onChange={(e) => setStudioFilter(e.target.value)}
+              className="px-3.5 py-2 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1]"
+            >
+              <option value="All">All Studios</option>
+              <option value="Walt Disney Pictures">Walt Disney</option>
+              <option value="Warner Bros. Pictures">Warner Bros.</option>
+              <option value="Universal Pictures">Universal</option>
+              <option value="Sony Pictures">Sony Pictures</option>
+              <option value="Paramount Pictures">Paramount</option>
+              <option value="20th Century Studios">20th Century</option>
+            </select>
+
+            <select
+              value={genreFilter}
+              onChange={(e) => setGenreFilter(e.target.value)}
+              className="px-3.5 py-2 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1]"
+            >
+              <option value="All">All Genres</option>
+              <option value="Action">Action</option>
+              <option value="Adventure">Adventure</option>
+              <option value="Science Fiction">Science Fiction</option>
+              <option value="Drama">Drama</option>
+              <option value="Thriller">Thriller</option>
+              <option value="Crime">Crime</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -452,6 +475,9 @@ const AdminMovies = () => {
                       <div>
                         <p className="font-bold text-white max-w-[220px] truncate">{m.title}</p>
                         <p className="text-[11px] text-white/50">{m.director}</p>
+                        <span className="inline-block px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-white/5 text-[#D9A441] border border-white/10 mt-0.5">
+                          {m.studio || 'Warner Bros.'}
+                        </span>
                       </div>
                     </td>
                     <td className="py-3.5 px-4 text-white/70">
@@ -766,15 +792,37 @@ const AdminMovies = () => {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-white/80 mb-1">Genres (comma separated)</label>
-            <input
-              type="text"
-              placeholder="Action, Sci-Fi, Thriller"
-              value={formData.genres}
-              onChange={(e) => setFormData({ ...formData, genres: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Genres (comma separated)</label>
+              <input
+                type="text"
+                placeholder="Action, Sci-Fi, Thriller"
+                value={formData.genres}
+                onChange={(e) => setFormData({ ...formData, genres: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-white/80 mb-1 flex items-center justify-between">
+                <span>Production Studio</span>
+                <span className="text-[10px] text-[#D9A441] font-mono">Hubs & Collections</span>
+              </label>
+              <select
+                value={formData.studio || 'Warner Bros. Pictures'}
+                onChange={(e) => setFormData({ ...formData, studio: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] transition-all"
+              >
+                <option value="Walt Disney Pictures">Walt Disney Pictures (Disney / Marvel / Pixar)</option>
+                <option value="Warner Bros. Pictures">Warner Bros. Pictures (WB / DC Studios)</option>
+                <option value="Universal Pictures">Universal Pictures (Universal / DreamWorks)</option>
+                <option value="Sony Pictures">Sony Pictures (Columbia / Spider-Verse)</option>
+                <option value="Paramount Pictures">Paramount Pictures</option>
+                <option value="20th Century Studios">20th Century Studios</option>
+                <option value="A24">A24</option>
+                <option value="Independent Studios">Independent / Other</option>
+              </select>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
