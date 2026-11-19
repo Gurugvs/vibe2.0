@@ -291,7 +291,7 @@ const MovieDetailsPage = () => {
     window.scrollTo(0, 0);
   }, [id]);
 
-  // Extract YouTube ID for hero background loop
+  // Extract YouTube ID for hero background trailer (plays 1 time without looping)
   const getTrailerVideoId = (url) => {
     if (!url) return null;
     const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
@@ -359,12 +359,12 @@ const MovieDetailsPage = () => {
     <div className="min-h-screen pb-32">
       {/* 1. CINEMATIC HERO WITH LIVE TRAILER BACKGROUND */}
       <section className="relative w-full min-h-[76vh] flex items-end overflow-hidden">
-        {/* Background Layer: Live Video Trailer / YouTube Loop / High-Res Backdrop */}
+        {/* Background Layer: Live Video Trailer (Plays once on page open, no loop) / High-Res Backdrop */}
         <div className="absolute inset-0 pointer-events-none select-none overflow-hidden bg-black">
           {autoplayVideo && ytTrailerId ? (
             <div className="absolute inset-0 w-full h-full overflow-hidden">
               <iframe
-                src={`https://www.youtube.com/embed/${ytTrailerId}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=0&loop=1&playlist=${ytTrailerId}&playsinline=1&rel=0&showinfo=0&modestbranding=1&enablejsapi=1&origin=${typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : ''}&iv_load_policy=3&disablekb=1`}
+                src={`https://www.youtube.com/embed/${ytTrailerId}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=0&playsinline=1&rel=0&showinfo=0&modestbranding=1&enablejsapi=1&origin=${typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : ''}&iv_load_policy=3&disablekb=1`}
                 title={`${movie.title} Hero Trailer Background`}
                 className="w-[140%] h-[140%] -translate-x-[15%] -translate-y-[15%] object-cover opacity-95 transition-opacity duration-700"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -376,7 +376,6 @@ const MovieDetailsPage = () => {
               ref={directVideoRef}
               src={movie.trailerUrl}
               autoPlay
-              loop
               muted={isMuted}
               playsInline
               className="w-full h-full object-cover opacity-95"
