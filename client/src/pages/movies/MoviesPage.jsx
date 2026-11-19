@@ -396,8 +396,8 @@ const MoviesPage = () => {
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,transparent_0%,#090B10_100%)] opacity-40 pointer-events-none" />
           </div>
 
-          {/* Hero Content (Positioned toward the lower-left) */}
-          <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-20 pt-32 sm:pt-36 z-20">
+          {/* Hero Content (Positioned toward the lower-left, full width) */}
+          <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pb-14 sm:pb-20 pt-32 sm:pt-36 z-20">
             <div className="max-w-2xl lg:max-w-3xl space-y-4">
               {/* Eyebrow Label */}
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#171B25]/90 backdrop-blur-md border border-[#D9A441]/30 text-[#D9A441] text-xs font-semibold tracking-wider uppercase shadow-sm">
@@ -537,7 +537,7 @@ const MoviesPage = () => {
       ───────────────────────────────────────────────────────────── */}
       <section
         id="movie-search-section"
-        className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6"
+        className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-6"
       >
         <div className="p-4 sm:p-6 rounded-2xl bg-[#11141C] border border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,0.5)] space-y-4">
           {/* Quick Discovery Navigation Strip */}
@@ -737,7 +737,7 @@ const MoviesPage = () => {
           4. CONTINUE WATCHING & SAVED FILMS (Visible when history exists)
       ───────────────────────────────────────────────────────────── */}
       {activeContinueWatching.length > 0 && (
-        <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12">
+        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-12">
           <div className="flex items-end justify-between mb-4">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D9A441] uppercase tracking-wider mb-1">
@@ -834,7 +834,7 @@ const MoviesPage = () => {
       {/* ─────────────────────────────────────────────────────────────
           5. TRENDING NOW (Horizontal Movie Carousel)
       ───────────────────────────────────────────────────────────── */}
-      <section id="trending-now" className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-14">
+      <section id="trending-now" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-14">
         <div className="flex items-end justify-between mb-5">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D9A441] uppercase tracking-wider mb-1">
@@ -900,7 +900,7 @@ const MoviesPage = () => {
       {/* ─────────────────────────────────────────────────────────────
           6. EXPLORE BY GENRE (10 Curated Visual Cards)
       ───────────────────────────────────────────────────────────── */}
-      <section id="explore-genres" className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
+      <section id="explore-genres" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
         <div className="mb-6">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D9A441] uppercase tracking-wider mb-1">
             <Compass className="w-3.5 h-3.5" />
@@ -914,8 +914,8 @@ const MoviesPage = () => {
           </p>
         </div>
 
-        {/* 10 Genre Visual Cards Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5 sm:gap-4">
+        {/* 10 Genre Visual Cards Grid (Full Screen Fluid) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10 gap-3.5 sm:gap-4">
           {GENRE_COLLECTIONS.map((genre) => {
             const isSelected = selectedGenre === genre.id;
             return (
@@ -961,7 +961,7 @@ const MoviesPage = () => {
           7. TOP RATED FILMS (8.5+ Masterpiece Showcase)
       ───────────────────────────────────────────────────────────── */}
       {topRatedList.length > 0 && (
-        <section id="top-rated" className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
+        <section id="top-rated" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
           <div className="flex items-end justify-between mb-5">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D9A441] uppercase tracking-wider mb-1">
@@ -1014,7 +1014,7 @@ const MoviesPage = () => {
           8. RECENTLY ADDED RELEASES (Horizontal Shelf)
       ───────────────────────────────────────────────────────────── */}
       {recentlyAddedList.length > 0 && (
-        <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
+        <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
           <div className="flex items-end justify-between mb-5">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D9A441] uppercase tracking-wider mb-1">
@@ -1064,12 +1064,12 @@ const MoviesPage = () => {
       )}
 
       {/* ─────────────────────────────────────────────────────────────
-          9. POPULAR MOVIES & FULL CATALOG GRID
+          9. POPULAR MOVIES & FULL CATALOG GRID (Full Browser Width)
       ───────────────────────────────────────────────────────────── */}
       <section
         id="catalog-results"
         ref={catalogSectionRef}
-        className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16"
+        className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16"
       >
         {/* Section Header */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 pb-4 border-b border-white/[0.08]">
@@ -1099,17 +1099,17 @@ const MoviesPage = () => {
           </div>
         </div>
 
-        {/* Responsive Poster Grid */}
+        {/* Responsive Poster Grid (Full Screen Expansion) */}
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
-            {Array(12)
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4 sm:gap-5 lg:gap-6">
+            {Array(14)
               .fill(0)
               .map((_, i) => (
                 <CardSkeleton key={i} />
               ))}
           </div>
         ) : filteredMovies.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4 sm:gap-5 lg:gap-6">
             {filteredMovies.map((movie) => (
               <MovieCard
                 key={movie._id}
