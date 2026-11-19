@@ -39,20 +39,9 @@ const MovieCard = ({ movie, className = '', showInfo = false, onPlay = null }) =
         />
 
         {/* Cinematic Gradient Vignette Overlay on Hover */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-[#090B10]/70 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3.5 z-10">
-          {/* Quick Play Action Button */}
-          <div className="flex items-center justify-center mb-auto pt-6">
-            <button
-              onClick={handlePlayClick}
-              className="w-11 h-11 rounded-full bg-[#D9A441] text-[#090B10] flex items-center justify-center shadow-[0_4px_16px_rgba(217,164,65,0.4)] transform scale-80 group-hover:scale-100 transition-transform duration-300 hover:bg-[#ECC266] cursor-pointer"
-              title="Watch Trailer / Film"
-            >
-              <Play className="w-5 h-5 ml-0.5 fill-current" />
-            </button>
-          </div>
-
+        <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-[#090B10]/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3.5 z-10">
           {/* Quick Details in Overlay */}
-          <div className="transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
+          <div className="transform translate-y-1 group-hover:translate-y-0 transition-transform duration-300">
             <h4 className="font-manrope font-semibold text-white text-xs sm:text-sm line-clamp-1 leading-snug drop-shadow-sm">
               {movie.title}
             </h4>
