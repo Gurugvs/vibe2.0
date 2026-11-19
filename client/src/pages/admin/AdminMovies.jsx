@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Film, Plus, Edit, Trash2, Search, Eye, EyeOff, Star, CheckCircle, Download, ExternalLink, Sparkles, Wand2 } from 'lucide-react';
+import { Film, Plus, Edit, Trash2, Search, Eye, EyeOff, Star, CheckCircle, Download, ExternalLink, Sparkles, Wand2, Camera, Image as ImageIcon, X } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
@@ -20,6 +20,7 @@ const AdminMovies = () => {
   const [actionLoading, setActionLoading] = useState(false);
   const [autofillLoading, setAutofillLoading] = useState(false);
   const [autofillStatus, setAutofillStatus] = useState('');
+  const [newStillUrl, setNewStillUrl] = useState('');
 
   const [formData, setFormData] = useState({
     title: '',
@@ -35,6 +36,7 @@ const AdminMovies = () => {
     castMembers: [],
     posterUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
     backdropUrl: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1920&q=80',
+    screenshots: [],
     rating: 8.5,
     ratingSource: 'IMDb',
     videoUrl: '',
@@ -73,6 +75,7 @@ const AdminMovies = () => {
           genres: d.genres || prev.genres,
           posterUrl: d.posterUrl || prev.posterUrl,
           backdropUrl: d.backdropUrl || prev.backdropUrl,
+          screenshots: (d.screenshots && d.screenshots.length > 0) ? d.screenshots : prev.screenshots,
           trailerUrl: d.trailerUrl || prev.trailerUrl,
           description: d.description || prev.description
         }));
@@ -89,6 +92,7 @@ const AdminMovies = () => {
   const handleOpenAdd = () => {
     setEditingMovie(null);
     setAutofillStatus('');
+    setNewStillUrl('');
     setFormData({
       title: '',
       description: '',
@@ -103,6 +107,7 @@ const AdminMovies = () => {
       castMembers: [],
       posterUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
       backdropUrl: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1920&q=80',
+      screenshots: [],
       rating: 8.5,
       ratingSource: 'IMDb',
       videoUrl: '',
@@ -117,18 +122,63 @@ const AdminMovies = () => {
   const handleOpenEdit = (movie) => {
     setEditingMovie(movie);
     setAutofillStatus('');
+    setNewStillUrl('');
     setFormData({
       ...movie,
       directorImage: movie.directorImage || '',
       directorRole: movie.directorRole || 'Director & Writer',
       directorDetails: movie.directorDetails || 'Screenplay & Direction',
       castMembers: movie.castMembers || [],
+      screenshots: Array.isArray(movie.screenshots) ? movie.screenshots : [],
       trailerUrl: movie.trailerUrl || '',
       downloadUrl: movie.downloadUrl || '',
       genres: Array.isArray(movie.genres) ? movie.genres.join(', ') : movie.genres,
       cast: Array.isArray(movie.cast) ? movie.cast.join(', ') : movie.cast
     });
     setIsModalOpen(true);
+  };
+
+  const handleAddStill = () => {
+    const raw = newStillUrl.trim();
+    if (!raw) return;
+    const urls = raw.split(/[\n,]+/).map(u => u.trim()).filter(Boolean);
+    if (urls.length === 0) return;
+
+    setFormData(prev => ({
+      ...prev,
+      screenshots: [...(prev.screenshots || []), ...urls]
+    }));
+    setNewStillUrl('');
+  };
+
+  const handleRemoveStill = (indexToRemove) => {
+    setFormData(prev => ({
+      ...prev,
+      screenshots: (prev.screenshots || []).filter((_, idx) => idx !== indexToRemove)
+    }));
+  };
+
+  const handleExtractTrailerStills = () => {
+    const url = formData.trailerUrl || '';
+    let videoId = null;
+    const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+    if (m) videoId = m[1];
+
+    if (!videoId) {
+      alert('Please provide a valid YouTube Trailer URL first to extract stills.');
+      return;
+    }
+
+    const stills = [
+      formData.backdropUrl,
+      `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
+      `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+      `https://img.youtube.com/vi/${videoId}/sddefault.jpg`,
+      formData.posterUrl
+    ].filter(Boolean);
+
+    const merged = [...(formData.screenshots || []), ...stills].filter((u, i, arr) => arr.indexOf(u) === i);
+    setFormData(prev => ({ ...prev, screenshots: merged }));
   };
 
   useEffect(() => {
@@ -224,6 +274,9 @@ const AdminMovies = () => {
     try {
       const payload = {
         ...formData,
+        screenshots: Array.isArray(formData.screenshots)
+          ? formData.screenshots.map(s => (typeof s === 'string' ? s.trim() : '')).filter(Boolean)
+          : [],
         genres: typeof formData.genres === 'string'
           ? formData.genres.split(',').map(s => s.trim()).filter(Boolean)
           : formData.genres,
@@ -762,6 +815,102 @@ const AdminMovies = () => {
               onChange={(e) => setFormData({ ...formData, trailerUrl: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
             />
+          </div>
+
+          {/* Movie Stills & Highlights (Screenshots Gallery) */}
+          <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Camera className="w-4 h-4 text-[#D9A441]" />
+                <label className="text-xs font-bold text-white">Movie Stills & Highlights Gallery</label>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#D9A441]/15 text-[#D9A441] border border-[#D9A441]/30 font-bold">
+                  {(formData.screenshots || []).length} Stills
+                </span>
+              </div>
+              {formData.trailerUrl && (
+                <button
+                  type="button"
+                  onClick={handleExtractTrailerStills}
+                  className="text-[10px] font-bold text-[#D9A441] hover:underline flex items-center gap-1 cursor-pointer"
+                  title="Generate stills from YouTube trailer"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>Auto-extract Trailer Stills</span>
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-white/50">
+              Official screenshots, cinematography frames, and preview stills displayed on the movie details page.
+            </p>
+
+            {/* Input to Add Still URL */}
+            <div className="flex gap-2">
+              <input
+                type="url"
+                placeholder="Paste still image URL (or multiple separated by comma)..."
+                value={newStillUrl}
+                onChange={(e) => setNewStillUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddStill();
+                  }
+                }}
+                className="flex-1 px-3.5 py-2 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#D9A441] transition-all font-mono"
+              />
+              <button
+                type="button"
+                onClick={handleAddStill}
+                disabled={!newStillUrl.trim()}
+                className="px-3.5 py-2 rounded-xl bg-[#D9A441] hover:bg-[#ECC266] text-[#090B10] text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer flex items-center gap-1 shadow-sm active:scale-95"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Add Still</span>
+              </button>
+            </div>
+
+            {/* Live Stills Preview Grid */}
+            {formData.screenshots && formData.screenshots.length > 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5 pt-1">
+                {formData.screenshots.map((url, idx) => (
+                  <div
+                    key={idx}
+                    className="group relative aspect-video rounded-xl overflow-hidden bg-black/50 border border-white/10 hover:border-[#D9A441]/50 transition-all shadow"
+                  >
+                    <img
+                      src={url}
+                      alt={`Still #${idx + 1}`}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      onError={(e) => {
+                        e.target.src = 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80';
+                      }}
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-start justify-between p-1.5">
+                      <span className="text-[9px] font-mono font-bold text-white/90 bg-black/60 px-1.5 py-0.5 rounded">
+                        #{idx + 1}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveStill(idx)}
+                        className="p-1 rounded-md bg-red-500/80 hover:bg-red-500 text-white transition-colors cursor-pointer"
+                        title="Remove still"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <div className="absolute bottom-1 left-1.5 text-[9px] font-mono text-white/70 bg-black/70 px-1 rounded truncate max-w-[90%]">
+                      Still #{idx + 1}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-4 px-3 rounded-xl border border-dashed border-white/15 bg-white/[0.01]">
+                <Camera className="w-6 h-6 text-white/20 mx-auto mb-1" />
+                <p className="text-[11px] text-white/40">No custom stills added yet.</p>
+                <p className="text-[10px] text-white/30">Paste an image URL above or click "Auto-extract Trailer Stills".</p>
+              </div>
+            )}
           </div>
 
           {/* Download Video Link (Important) */}

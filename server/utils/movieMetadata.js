@@ -342,6 +342,13 @@ export async function fetchMovieMetadata(queryInput) {
       imdbVotes: omdbData.imdbVotes || null,
       posterUrl: poster || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
       backdropUrl: backdrop,
+      screenshots: [
+        backdrop,
+        videoId ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` : null,
+        videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null,
+        videoId ? `https://img.youtube.com/vi/${videoId}/sddefault.jpg` : null,
+        poster
+      ].filter((url, idx, arr) => url && arr.indexOf(url) === idx),
       trailerUrl: trailer,
       description: omdbData.Plot && omdbData.Plot !== 'N/A' ? omdbData.Plot : ''
     };
@@ -377,6 +384,13 @@ export async function fetchMovieMetadata(queryInput) {
       imdbId: imdbSuggestItem.id || imdbId,
       posterUrl: poster || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
       backdropUrl: backdrop,
+      screenshots: [
+        backdrop,
+        videoId ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` : null,
+        videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null,
+        videoId ? `https://img.youtube.com/vi/${videoId}/sddefault.jpg` : null,
+        poster
+      ].filter((url, idx, arr) => url && arr.indexOf(url) === idx),
       trailerUrl: videoId ? `https://www.youtube.com/watch?v=${videoId}` : '',
       description: `IMDb Title: ${imdbSuggestItem.l} (${imdbSuggestItem.y}). Starring ${imdbSuggestItem.s}.`
     };
@@ -406,6 +420,11 @@ export async function fetchMovieMetadata(queryInput) {
         imdbId: imdbId || '',
         posterUrl: wiki.thumbnail?.source || wiki.originalimage?.source || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
         backdropUrl: videoId ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` : (wiki.originalimage?.source || ''),
+        screenshots: [
+          videoId ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` : null,
+          videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null,
+          wiki.originalimage?.source || null
+        ].filter((url, idx, arr) => url && arr.indexOf(url) === idx),
         trailerUrl: videoId ? `https://www.youtube.com/watch?v=${videoId}` : '',
         description: wiki.extract || ''
       };

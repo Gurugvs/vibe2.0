@@ -31,10 +31,12 @@ import {
   HardDrive,
   Music,
   Disc,
-  Mic2
+  Mic2,
+  Settings
 } from 'lucide-react';
 import API from '../../services/api';
 import { useLibrary } from '../../context/LibraryContext';
+import { useAuth } from '../../context/AuthContext';
 import { useMusicPlayer } from '../../context/MusicPlayerContext';
 import MovieCard from '../../components/cards/MovieCard';
 import MediaPlayer from '../../components/players/MediaPlayer';
@@ -130,8 +132,10 @@ const DEFAULT_PEOPLE_FALLBACK = {
 
 const MovieDetailsPage = () => {
   const { id } = useParams();
+  const { user } = useAuth();
   const { isSaved, toggleSave } = useLibrary();
   const { currentTrack, isPlaying, playTrack, togglePlay } = useMusicPlayer();
+  const isAdmin = user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'content_manager';
 
   const [movie, setMovie] = useState(null);
   const [similar, setSimilar] = useState([]);
@@ -928,9 +932,21 @@ const MovieDetailsPage = () => {
                 Official screenshots, cinematography frames, and preview stills
               </p>
             </div>
-            <span className="text-xs font-mono font-bold text-white/40">
-              {screenshots.length} IMAGES
-            </span>
+            <div className="flex items-center gap-3">
+              {isAdmin && (
+                <Link
+                  to={`/admin/movies?edit=${movie._id}`}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-[#D9A441]/20 text-white/70 hover:text-[#D9A441] border border-white/15 hover:border-[#D9A441]/30 text-xs font-semibold transition-all shadow-sm"
+                  title="Add or edit movie stills in Admin"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>Manage Stills</span>
+                </Link>
+              )}
+              <span className="text-xs font-mono font-bold text-white/40">
+                {screenshots.length} IMAGES
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">

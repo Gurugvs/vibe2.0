@@ -61,6 +61,9 @@ const movieSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  screenshots: [{
+    type: String
+  }],
   rating: {
     type: Number,
     default: 8.5
