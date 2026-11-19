@@ -426,41 +426,6 @@ const MovieDetailsPage = () => {
           <span>All Movies</span>
         </Link>
 
-        {/* Floating Trailer Playback & Sound Controls */}
-        {Boolean(ytTrailerId || isDirectVideo) && (
-          <div className="absolute top-6 right-6 z-20 flex items-center gap-2">
-            <button
-              onClick={toggleTrailerPlay}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl liquid-glass text-xs font-bold text-white hover:bg-white/15 transition-all border border-white/15 shadow-xl active:scale-95 cursor-pointer backdrop-blur-md"
-              title={isTrailerPlaying ? 'Pause Background Trailer' : 'Play Background Trailer'}
-            >
-              {isTrailerPlaying ? (
-                <>
-                  <Pause className="w-3.5 h-3.5 text-cyan-400 fill-cyan-400" />
-                  <span className="hidden sm:inline font-mono text-[11px] text-cyan-300">Pause Trailer</span>
-                </>
-              ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 text-[#39FF88] fill-[#39FF88]" />
-                  <span className="hidden sm:inline font-mono text-[11px] text-[#39FF88]">Play Trailer</span>
-                </>
-              )}
-            </button>
-
-            <button
-              onClick={toggleTrailerSound}
-              className="flex items-center gap-2 px-3 py-2 rounded-xl liquid-glass text-xs font-bold text-white hover:bg-white/15 transition-all border border-white/15 shadow-xl active:scale-95 cursor-pointer backdrop-blur-md"
-              title={isMuted ? 'Unmute Trailer Audio' : 'Mute Trailer Audio'}
-            >
-              {isMuted ? (
-                <VolumeX className="w-4 h-4 text-amber-300" />
-              ) : (
-                <Volume2 className="w-4 h-4 text-[#39FF88] animate-pulse" />
-              )}
-            </button>
-          </div>
-        )}
-
         {/* Hero Content Container */}
         <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 py-12 z-10">
           <div className="flex flex-col md:flex-row gap-8 items-start">
@@ -580,25 +545,26 @@ const MovieDetailsPage = () => {
                   </button>
                 )}
 
+                {/* Mute Trailer Audio Control (Positioned nearby left of Download button) */}
                 {Boolean(ytTrailerId || isDirectVideo) && (
                   <button
-                    onClick={toggleTrailerPlay}
-                    className={`px-6 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border transition-all active:scale-95 cursor-pointer ${
-                      !isTrailerPlaying
-                        ? 'border-cyan-400 text-cyan-300 bg-cyan-400/15 hover:bg-cyan-400/25 shadow-[0_0_20px_rgba(34,211,238,0.25)]'
-                        : 'border-white/20 text-white/90 hover:text-white hover:bg-white/10'
+                    onClick={toggleTrailerSound}
+                    className={`px-5 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2.5 border transition-all active:scale-95 cursor-pointer ${
+                      isMuted
+                        ? 'border-white/20 text-white/70 hover:text-white hover:bg-white/10'
+                        : 'border-[#39FF88]/40 text-[#39FF88] bg-[#39FF88]/10 hover:bg-[#39FF88]/20 shadow-[0_0_20px_rgba(57,255,136,0.15)]'
                     }`}
-                    title={isTrailerPlaying ? 'Pause Background Trailer' : 'Resume Background Trailer'}
+                    title={isMuted ? 'Unmute Trailer Audio' : 'Mute Trailer Audio'}
                   >
-                    {isTrailerPlaying ? (
+                    {isMuted ? (
                       <>
-                        <Pause className="w-4 h-4 text-cyan-400 fill-current" />
-                        <span>Pause Trailer</span>
+                        <VolumeX className="w-4 h-4 text-amber-300" />
+                        <span>Unmute Audio</span>
                       </>
                     ) : (
                       <>
-                        <Play className="w-4 h-4 text-[#39FF88] fill-current" />
-                        <span>Play Trailer</span>
+                        <Volume2 className="w-4 h-4 text-[#39FF88] animate-pulse" />
+                        <span>Mute Audio</span>
                       </>
                     )}
                   </button>
