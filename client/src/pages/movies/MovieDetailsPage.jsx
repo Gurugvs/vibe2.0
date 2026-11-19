@@ -40,6 +40,93 @@ import MediaPlayer from '../../components/players/MediaPlayer';
 import PageLoader from '../../components/common/PageLoader';
 import SafeImage from '../../components/common/SafeImage';
 
+const DEFAULT_PEOPLE_FALLBACK = {
+  'keerthiswaran': {
+    name: 'Keerthiswaran',
+    image: 'https://nettv4u.com/imagine/14-05-2025/keerthiswaran.png',
+    role: 'Director & Writer',
+    details: 'Screenplay & Direction',
+    department: 'Directing'
+  },
+  'pradeep ranganathan': {
+    name: 'Pradeep Ranganathan',
+    image: 'https://m.media-amazon.com/images/M/MV5BNzA1NTFlMjgtM2Q5Ni00MmFmLWFhMDktOTgwNzFhZDMyY2I1XkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'Agan',
+    department: 'Starring Artist'
+  },
+  'mamitha baiju': {
+    name: 'Mamitha Baiju',
+    image: 'https://m.media-amazon.com/images/M/MV5BNGUwNTU2ZDItOTVjZi00OGY1LThkY2YtOWNhNGNiMTQ4NGRiXkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actress',
+    character: 'Kural',
+    department: 'Starring Artist'
+  },
+  'neha shetty': {
+    name: 'Neha Shetty',
+    image: 'https://m.media-amazon.com/images/M/MV5BZjhlMzFmOTktYmUxNi00NzUzLWE2ZDEtN2YxOTg2ZTliYzMzXkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Supporting Lead',
+    character: 'Suji',
+    department: 'Starring Artist'
+  },
+  'bill skarsgard': {
+    name: 'Bill Skarsgård',
+    image: 'https://m.media-amazon.com/images/M/MV5BMTY0Nzg3ODU3Ml5BMl5BanBnXkFtZTgwMDUyODc5ODE@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'Pennywise',
+    department: 'Starring Artist'
+  },
+  'bill skarsgård': {
+    name: 'Bill Skarsgård',
+    image: 'https://m.media-amazon.com/images/M/MV5BMTY0Nzg3ODU3Ml5BMl5BanBnXkFtZTgwMDUyODc5ODE@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'Pennywise',
+    department: 'Starring Artist'
+  },
+  'andy muschietti': {
+    name: 'Andy Muschietti',
+    image: 'https://m.media-amazon.com/images/M/MV5BNzU1NTE3NTgtZTQ3YS00NjIzLWFiMGQtYTYzYTA0ZmFlYmVkXkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Director',
+    details: 'Direction & Vision',
+    department: 'Directing'
+  },
+  'anthony russo, joe russo': {
+    name: 'Anthony Russo & Joe Russo',
+    image: 'https://m.media-amazon.com/images/M/MV5BMTc2NjM5MTM0Ml5BMl5BanBnXkFtZTgwMTY3ODczNjM@._V1_FMjpg_UX600_.jpg',
+    role: 'Directors',
+    details: 'Direction & Story',
+    department: 'Directing'
+  },
+  'christopher nolan': {
+    name: 'Christopher Nolan',
+    image: 'https://m.media-amazon.com/images/M/MV5BMTY3NTY0NjE1OV5BMl5BanBnXkFtZTcwNTg5NjEzNA@@._V1_FMjpg_UX600_.jpg',
+    role: 'Director & Writer',
+    details: 'Screenplay & Direction',
+    department: 'Directing'
+  },
+  'cillian murphy': {
+    name: 'Cillian Murphy',
+    image: 'https://m.media-amazon.com/images/M/MV5BNWM3NTg0NGYtNTFmYS00OWY1LTlkNTgtNzZlMWY4OGRmMmEzXkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'J. Robert Oppenheimer',
+    department: 'Starring Artist'
+  },
+  'robert downey jr.': {
+    name: 'Robert Downey Jr.',
+    image: 'https://m.media-amazon.com/images/M/MV5BNzg1MTUyNDYxOF5BMl5BanBnXkFtZTgwNTQ4MTE2MjE@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'Tony Stark / Iron Man',
+    department: 'Starring Artist'
+  },
+  'chris evans': {
+    name: 'Chris Evans',
+    image: 'https://m.media-amazon.com/images/M/MV5BMTU2NTg1OTQzMF5BMl5BanBnXkFtZTcwNjIyMjkyMg@@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'Steve Rogers / Captain America',
+    department: 'Starring Artist'
+  }
+};
+
 const MovieDetailsPage = () => {
   const { id } = useParams();
   const { isSaved, toggleSave } = useLibrary();
@@ -501,54 +588,125 @@ const MovieDetailsPage = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-          {/* Director Card */}
-          <div className="p-4 rounded-2xl liquid-glass border border-white/10 flex flex-col items-center text-center space-y-3 group hover:border-[#6366F1]/40 transition-all">
-            <div className="w-16 h-16 rounded-full bg-[#6366F1]/20 border-2 border-[#6366F1] flex items-center justify-center text-white font-black text-xl shadow-[0_0_15px_rgba(99,102,241,0.3)]">
-              <Clapperboard className="w-7 h-7 text-[#6366F1]" />
-            </div>
-            <div>
-              <h4 className="text-sm font-bold text-white group-hover:text-[#6366F1] transition-colors">
-                {movie.director || 'Keerthiswaran'}
-              </h4>
-              <p className="text-[11px] font-mono text-[#39FF88] uppercase font-bold mt-0.5">Director & Writer</p>
-              <p className="text-[10px] text-white/40 mt-1">Screenplay & Direction</p>
-            </div>
-          </div>
+        {(() => {
+          const directorName = movie.director || 'Keerthiswaran';
+          const directorFallback = DEFAULT_PEOPLE_FALLBACK[directorName.toLowerCase().trim()] || {};
+          const directorImage = movie.directorImage || directorFallback.image || '';
+          const directorRole = movie.directorRole || directorFallback.role || 'Director & Writer';
+          const directorDetails = movie.directorDetails || directorFallback.details || 'Screenplay & Direction';
 
-          {/* Cast Members Cards */}
-          {(movie.cast && movie.cast.length > 0
-            ? movie.cast
-            : ['Pradeep Ranganathan', 'Mamitha Baiju', 'Neha Shetty']
-          ).map((actor, idx) => {
-            const roles = ['Lead Actor / Agan', 'Lead Actress / Kural', 'Supporting Lead', 'Featured Cast'];
-            const initials = actor
-              .split(' ')
-              .map((n) => n[0])
-              .join('')
-              .slice(0, 2);
+          const rawCastList = (movie.castMembers && movie.castMembers.length > 0)
+            ? movie.castMembers
+            : (movie.cast && movie.cast.length > 0 ? movie.cast : ['Pradeep Ranganathan', 'Mamitha Baiju', 'Neha Shetty']);
 
-            return (
-              <div
-                key={actor}
-                className="p-4 rounded-2xl liquid-glass border border-white/10 flex flex-col items-center text-center space-y-3 group hover:border-[#6366F1]/40 transition-all"
-              >
-                <div className="w-16 h-16 rounded-full bg-white/5 border border-white/20 flex items-center justify-center text-white font-black text-base shadow-md group-hover:border-[#6366F1] group-hover:bg-[#6366F1]/10 transition-all">
-                  <span>{initials}</span>
+          const castList = rawCastList.map((item, idx) => {
+            const name = typeof item === 'string' ? item : item.name;
+            const fallback = DEFAULT_PEOPLE_FALLBACK[name.toLowerCase().trim()] || {};
+            const defaultRoles = ['Lead Actor', 'Lead Actress', 'Supporting Lead', 'Featured Cast'];
+            return {
+              name,
+              image: (typeof item === 'object' && item.image) ? item.image : (fallback.image || ''),
+              role: (typeof item === 'object' && item.role) ? item.role : (fallback.role || defaultRoles[idx] || 'Starring Artist'),
+              character: (typeof item === 'object' && item.character) ? item.character : (fallback.character || ''),
+              department: (typeof item === 'object' && item.department) ? item.department : (fallback.department || 'Starring Artist')
+            };
+          });
+
+          return (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+              {/* Director Card */}
+              <div className="p-4 sm:p-5 rounded-2xl liquid-glass border border-white/10 flex flex-col items-center text-center space-y-3.5 group hover:border-[#6366F1]/50 hover:bg-white/[0.04] transition-all duration-300 relative overflow-hidden shadow-lg hover:shadow-[0_8px_30px_rgba(99,102,241,0.25)]">
+                <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-gradient-to-tr from-[#6366F1] via-[#A855F7] to-[#39FF88] shadow-[0_0_20px_rgba(99,102,241,0.35)] group-hover:scale-105 transition-transform duration-300">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-black/60 flex items-center justify-center">
+                    {directorImage ? (
+                      <img
+                        src={directorImage}
+                        alt={directorName}
+                        className="w-full h-full object-cover object-top"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                          if (e.currentTarget.nextElementSibling) {
+                            e.currentTarget.nextElementSibling.style.display = 'flex';
+                          }
+                        }}
+                      />
+                    ) : null}
+                    <div className={`w-full h-full rounded-full bg-[#6366F1]/20 items-center justify-center text-white font-black text-xl ${directorImage ? 'hidden' : 'flex'}`}>
+                      <Clapperboard className="w-8 h-8 text-[#6366F1]" />
+                    </div>
+                  </div>
+                  <div className="absolute -bottom-1 -right-1 p-1.5 rounded-full bg-[#6366F1] text-white shadow-md border-2 border-black/60">
+                    <Clapperboard className="w-3.5 h-3.5" />
+                  </div>
                 </div>
-                <div>
-                  <h4 className="text-sm font-bold text-white group-hover:text-[#6366F1] transition-colors truncate max-w-[140px]">
-                    {actor}
+
+                <div className="space-y-1 w-full">
+                  <h4 className="text-sm sm:text-base font-bold text-white group-hover:text-[#6366F1] transition-colors truncate px-1">
+                    {directorName}
                   </h4>
-                  <p className="text-[11px] font-mono text-cyan-400 uppercase font-bold mt-0.5">
-                    {roles[idx] || 'Cast Member'}
-                  </p>
-                  <p className="text-[10px] text-white/40 mt-1">Starring Artist</p>
+                  <div>
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#39FF88]/10 text-[#39FF88] border border-[#39FF88]/25 font-mono text-[10px] font-bold uppercase tracking-wider">
+                      {directorRole}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-white/50 truncate">{directorDetails}</p>
                 </div>
               </div>
-            );
-          })}
-        </div>
+
+              {/* Cast Members Cards */}
+              {castList.map((actor, idx) => {
+                const initials = actor.name
+                  .split(' ')
+                  .map((n) => n[0])
+                  .join('')
+                  .slice(0, 2);
+
+                return (
+                  <div
+                    key={`${actor.name}-${idx}`}
+                    className="p-4 sm:p-5 rounded-2xl liquid-glass border border-white/10 flex flex-col items-center text-center space-y-3.5 group hover:border-cyan-400/50 hover:bg-white/[0.04] transition-all duration-300 relative overflow-hidden shadow-lg hover:shadow-[0_8px_30px_rgba(34,211,238,0.25)]"
+                  >
+                    <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-gradient-to-tr from-cyan-500/40 via-white/20 to-purple-500/40 shadow-md group-hover:shadow-[0_0_20px_rgba(34,211,238,0.4)] group-hover:from-cyan-400 group-hover:to-[#6366F1] transition-all duration-300">
+                      <div className="w-full h-full rounded-full overflow-hidden bg-black/60 flex items-center justify-center">
+                        {actor.image ? (
+                          <img
+                            src={actor.image}
+                            alt={actor.name}
+                            className="w-full h-full object-cover object-top"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                              if (e.currentTarget.nextElementSibling) {
+                                e.currentTarget.nextElementSibling.style.display = 'flex';
+                              }
+                            }}
+                          />
+                        ) : null}
+                        <div className={`w-full h-full rounded-full bg-white/5 items-center justify-center text-white font-black text-lg ${actor.image ? 'hidden' : 'flex'}`}>
+                          <span>{initials}</span>
+                        </div>
+                      </div>
+                      <div className="absolute -bottom-1 -right-1 p-1.5 rounded-full bg-cyan-500 text-black font-black shadow-md border-2 border-black/60">
+                        <Users className="w-3.5 h-3.5 text-black" />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1 w-full">
+                      <h4 className="text-sm sm:text-base font-bold text-white group-hover:text-cyan-400 transition-colors truncate px-1">
+                        {actor.name}
+                      </h4>
+                      <div>
+                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-cyan-400/10 text-cyan-400 border border-cyan-400/25 font-mono text-[10px] font-bold uppercase tracking-wider truncate max-w-full">
+                          {actor.character ? `${actor.role} • ${actor.character}` : actor.role}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-white/50 truncate">{actor.department}</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })()}
       </section>
 
       {/* 3. ORIGINAL SOUNDTRACK & SONGS SECTION */}

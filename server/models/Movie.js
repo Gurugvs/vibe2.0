@@ -31,8 +31,27 @@ const movieSchema = new mongoose.Schema({
     type: String,
     default: 'Unknown'
   },
+  directorImage: {
+    type: String,
+    default: ''
+  },
+  directorRole: {
+    type: String,
+    default: 'Director & Writer'
+  },
+  directorDetails: {
+    type: String,
+    default: 'Screenplay & Direction'
+  },
   cast: [{
     type: String
+  }],
+  castMembers: [{
+    name: { type: String, required: true },
+    role: { type: String, default: 'Starring Artist' },
+    character: { type: String, default: '' },
+    image: { type: String, default: '' },
+    department: { type: String, default: 'Acting' }
   }],
   posterUrl: {
     type: String,

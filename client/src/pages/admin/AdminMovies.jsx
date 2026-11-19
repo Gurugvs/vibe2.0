@@ -27,7 +27,11 @@ const AdminMovies = () => {
     duration: '120 min',
     genres: 'Action, Sci-Fi',
     director: '',
+    directorImage: '',
+    directorRole: 'Director & Writer',
+    directorDetails: 'Screenplay & Direction',
     cast: '',
+    castMembers: [],
     posterUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
     backdropUrl: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1920&q=80',
     rating: 8.5,
@@ -56,7 +60,11 @@ const AdminMovies = () => {
           ...prev,
           title: d.title || prev.title,
           director: d.director || prev.director,
-          cast: d.cast || prev.cast,
+          directorImage: d.directorImage || prev.directorImage,
+          directorRole: d.directorRole || prev.directorRole,
+          directorDetails: d.directorDetails || prev.directorDetails,
+          cast: Array.isArray(d.cast) ? d.cast.join(', ') : (d.cast || prev.cast),
+          castMembers: d.castMembers || prev.castMembers,
           releaseYear: d.releaseYear || prev.releaseYear,
           duration: d.duration || prev.duration,
           rating: d.rating || prev.rating,
@@ -87,7 +95,11 @@ const AdminMovies = () => {
       duration: '120 min',
       genres: 'Action, Sci-Fi',
       director: '',
+      directorImage: '',
+      directorRole: 'Director & Writer',
+      directorDetails: 'Screenplay & Direction',
       cast: '',
+      castMembers: [],
       posterUrl: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
       backdropUrl: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1920&q=80',
       rating: 8.5,
@@ -106,6 +118,10 @@ const AdminMovies = () => {
     setAutofillStatus('');
     setFormData({
       ...movie,
+      directorImage: movie.directorImage || '',
+      directorRole: movie.directorRole || 'Director & Writer',
+      directorDetails: movie.directorDetails || 'Screenplay & Direction',
+      castMembers: movie.castMembers || [],
       trailerUrl: movie.trailerUrl || '',
       downloadUrl: movie.downloadUrl || '',
       genres: Array.isArray(movie.genres) ? movie.genres.join(', ') : movie.genres,
@@ -500,6 +516,64 @@ const AdminMovies = () => {
               />
             </div>
           </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Director Headshot Image URL</label>
+              <input
+                type="url"
+                placeholder="https://... headshot URL"
+                value={formData.directorImage || ''}
+                onChange={(e) => setFormData({ ...formData, directorImage: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Director Role / Designation</label>
+              <input
+                type="text"
+                placeholder="Director & Writer"
+                value={formData.directorRole || ''}
+                onChange={(e) => setFormData({ ...formData, directorRole: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
+              />
+            </div>
+          </div>
+
+          {/* Cast & Crew Photos Preview Strip */}
+          {(formData.directorImage || (formData.castMembers && formData.castMembers.length > 0)) && (
+            <div className="p-3 rounded-2xl bg-white/[0.02] border border-white/10 space-y-2">
+              <span className="text-[11px] font-bold text-white/70">Cast & Crew Photos Preview</span>
+              <div className="flex items-center gap-3 overflow-x-auto pb-1">
+                {formData.director && (
+                  <div className="flex items-center gap-2 p-1.5 rounded-xl bg-white/5 border border-white/10 flex-shrink-0">
+                    {formData.directorImage ? (
+                      <img src={formData.directorImage} alt={formData.director} className="w-8 h-8 rounded-full object-cover object-top" />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-[#6366F1]/20 flex items-center justify-center text-[10px] font-bold text-[#6366F1]">Dir</div>
+                    )}
+                    <div className="text-[11px]">
+                      <p className="font-bold text-white leading-tight">{formData.director}</p>
+                      <p className="text-[9px] text-[#39FF88] font-mono">{formData.directorRole || 'Director'}</p>
+                    </div>
+                  </div>
+                )}
+                {formData.castMembers?.map((m, idx) => (
+                  <div key={idx} className="flex items-center gap-2 p-1.5 rounded-xl bg-white/5 border border-white/10 flex-shrink-0">
+                    {m.image ? (
+                      <img src={m.image} alt={m.name} className="w-8 h-8 rounded-full object-cover object-top" />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center text-[10px] font-bold text-cyan-400">Actor</div>
+                    )}
+                    <div className="text-[11px]">
+                      <p className="font-bold text-white leading-tight">{m.name}</p>
+                      <p className="text-[9px] text-cyan-400 font-mono">{m.character ? `${m.role} • ${m.character}` : (m.role || 'Cast')}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-3 gap-3">
             <div>

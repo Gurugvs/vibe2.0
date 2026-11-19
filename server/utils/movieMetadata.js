@@ -1,8 +1,8 @@
 /**
- * Movie Metadata Auto-Fill Engine (IMDb + OMDb + YouTube)
+ * Movie Metadata Auto-Fill Engine (IMDb + OMDb + YouTube + People API)
  * Fetches canonical movie metadata directly from IMDb and OMDb:
  * - Title & Release Year
- * - Director & Full Cast
+ * - Director & Cast with High-Res Headshot Images and Roles
  * - Runtime / Duration
  * - Genres
  * - IMDb Rating (e.g. 8.8/10) & IMDb ID
@@ -10,6 +10,208 @@
  * - Official YouTube Trailer & 1080p Backdrop
  * - Plot / Synopsis
  */
+
+export const KNOWN_PEOPLE = {
+  'keerthiswaran': {
+    name: 'Keerthiswaran',
+    image: 'https://nettv4u.com/imagine/14-05-2025/keerthiswaran.png',
+    role: 'Director & Writer',
+    details: 'Screenplay & Direction',
+    department: 'Directing'
+  },
+  'pradeep ranganathan': {
+    name: 'Pradeep Ranganathan',
+    image: 'https://m.media-amazon.com/images/M/MV5BNzA1NTFlMjgtM2Q5Ni00MmFmLWFhMDktOTgwNzFhZDMyY2I1XkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'Agan',
+    department: 'Starring Artist'
+  },
+  'mamitha baiju': {
+    name: 'Mamitha Baiju',
+    image: 'https://m.media-amazon.com/images/M/MV5BNGUwNTU2ZDItOTVjZi00OGY1LThkY2YtOWNhNGNiMTQ4NGRiXkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actress',
+    character: 'Kural',
+    department: 'Starring Artist'
+  },
+  'neha shetty': {
+    name: 'Neha Shetty',
+    image: 'https://m.media-amazon.com/images/M/MV5BZjhlMzFmOTktYmUxNi00NzUzLWE2ZDEtN2YxOTg2ZTliYzMzXkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Supporting Lead',
+    character: 'Suji',
+    department: 'Starring Artist'
+  },
+  'bill skarsgard': {
+    name: 'Bill Skarsgård',
+    image: 'https://m.media-amazon.com/images/M/MV5BMTY0Nzg3ODU3Ml5BMl5BanBnXkFtZTgwMDUyODc5ODE@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'Pennywise',
+    department: 'Starring Artist'
+  },
+  'bill skarsgård': {
+    name: 'Bill Skarsgård',
+    image: 'https://m.media-amazon.com/images/M/MV5BMTY0Nzg3ODU3Ml5BMl5BanBnXkFtZTgwMDUyODc5ODE@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'Pennywise',
+    department: 'Starring Artist'
+  },
+  'andy muschietti': {
+    name: 'Andy Muschietti',
+    image: 'https://m.media-amazon.com/images/M/MV5BNzU1NTE3NTgtZTQ3YS00NjIzLWFiMGQtYTYzYTA0ZmFlYmVkXkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Director',
+    details: 'Direction & Vision',
+    department: 'Directing'
+  },
+  'christopher nolan': {
+    name: 'Christopher Nolan',
+    image: 'https://m.media-amazon.com/images/M/MV5BMTY3NTY0NjE1OV5BMl5BanBnXkFtZTcwNTg5NjEzNA@@._V1_FMjpg_UX600_.jpg',
+    role: 'Director & Writer',
+    details: 'Screenplay & Direction',
+    department: 'Directing'
+  },
+  'cillian murphy': {
+    name: 'Cillian Murphy',
+    image: 'https://m.media-amazon.com/images/M/MV5BNWM3NTg0NGYtNTFmYS00OWY1LTlkNTgtNzZlMWY4OGRmMmEzXkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'J. Robert Oppenheimer',
+    department: 'Starring Artist'
+  },
+  'leonardo dicaprio': {
+    name: 'Leonardo DiCaprio',
+    image: 'https://m.media-amazon.com/images/M/MV5BMjI0MTg3MzI0M15BMl5BanBnXkFtZTcwMzQyODU2Mw@@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'Dom Cobb',
+    department: 'Starring Artist'
+  },
+  'robert downey jr.': {
+    name: 'Robert Downey Jr.',
+    image: 'https://m.media-amazon.com/images/M/MV5BNzg1MTUyNDYxOF5BMl5BanBnXkFtZTgwNTQ4MTE2MjE@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actor',
+    character: 'Tony Stark / Iron Man',
+    department: 'Starring Artist'
+  }
+};
+
+/**
+ * Resolves a person's photo and details via IMDb suggestion API and Wikipedia
+ */
+export async function resolvePerson(name, defaultRole = 'Starring Artist', defaultDept = 'Acting') {
+  if (!name || typeof name !== 'string') return null;
+  const cleanName = name.trim();
+  const lowerKey = cleanName.toLowerCase();
+
+  if (KNOWN_PEOPLE[lowerKey]) {
+    return { ...KNOWN_PEOPLE[lowerKey] };
+  }
+
+  // 1. Try IMDb suggest
+  try {
+    const slug = lowerKey.replace(/[^a-z0-9\s]/g, '').trim().replace(/\s+/g, '_');
+    const url = `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(slug)}.json`;
+    const res = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      }
+    });
+
+    if (res.ok) {
+      const data = await res.json();
+      const person = data.d?.find(x => x.id?.startsWith('nm') || !x.q);
+      if (person) {
+        let img = person.i?.imageUrl || '';
+        if (img && img.includes('._V1_')) {
+          img = img.replace(/_V1_.*\.jpg/, '_V1_FMjpg_UX600_.jpg');
+        }
+
+        return {
+          name: person.l || cleanName,
+          image: img,
+          role: defaultRole,
+          character: '',
+          department: defaultDept
+        };
+      }
+    }
+  } catch (e) {
+    // Non-blocking
+  }
+
+  // 2. Try Wikipedia summary API for photo
+  try {
+    const wikiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanName.replace(/\s+/g, '_'))}`;
+    const wikiRes = await fetch(wikiUrl);
+    if (wikiRes.ok) {
+      const wiki = await wikiRes.json();
+      const img = wiki.thumbnail?.source || wiki.originalimage?.source || '';
+      return {
+        name: wiki.title || cleanName,
+        image: img,
+        role: defaultRole,
+        character: '',
+        department: defaultDept
+      };
+    }
+  } catch (e) {
+    // Non-blocking
+  }
+
+  return {
+    name: cleanName,
+    image: '',
+    role: defaultRole,
+    character: '',
+    department: defaultDept
+  };
+}
+
+/**
+ * Resolves cast and crew members into structured rich data with photos
+ */
+export async function resolveCastAndCrew(directorName, castInput) {
+  let director = directorName ? directorName.trim() : 'Unknown';
+  let directorImage = '';
+  let directorRole = 'Director & Writer';
+  let directorDetails = 'Screenplay & Direction';
+
+  if (director && director !== 'Unknown') {
+    const dirRes = await resolvePerson(director, 'Director & Writer', 'Directing');
+    if (dirRes) {
+      director = dirRes.name || director;
+      directorImage = dirRes.image || '';
+      if (dirRes.role) directorRole = dirRes.role;
+      if (dirRes.details) directorDetails = dirRes.details;
+    }
+  }
+
+  let actorNames = [];
+  if (Array.isArray(castInput)) {
+    actorNames = castInput.map(a => (typeof a === 'string' ? a.trim() : a.name)).filter(Boolean);
+  } else if (typeof castInput === 'string') {
+    actorNames = castInput.split(',').map(s => s.trim()).filter(Boolean);
+  }
+
+  const castMembers = await Promise.all(
+    actorNames.slice(0, 10).map(async (name, idx) => {
+      const defaultRole = idx === 0 ? 'Lead Actor' : idx === 1 ? 'Lead Actress' : 'Supporting Lead';
+      const person = await resolvePerson(name, defaultRole, 'Starring Artist');
+      return {
+        name: person.name || name,
+        image: person.image || '',
+        role: person.role || defaultRole,
+        character: person.character || '',
+        department: person.department || 'Starring Artist'
+      };
+    })
+  );
+
+  return {
+    director,
+    directorImage,
+    directorRole,
+    directorDetails,
+    cast: actorNames,
+    castMembers
+  };
+}
 
 export async function fetchMovieMetadata(queryInput) {
   if (!queryInput || typeof queryInput !== 'string') return null;
@@ -23,10 +225,8 @@ export async function fetchMovieMetadata(queryInput) {
     imdbId = imdbIdMatch[0].toLowerCase();
   }
 
-  // Clean query string (strip URL parameters or extra whitespace)
   let cleanQuery = rawQuery;
   if (cleanQuery.includes('imdb.com/title/')) {
-    // If it was a URL, cleanQuery is just the ID or empty
     cleanQuery = imdbId || rawQuery;
   }
 
@@ -34,10 +234,9 @@ export async function fetchMovieMetadata(queryInput) {
   let omdbData = null;
   let imdbSuggestItem = null;
 
-  // 2. If no direct IMDb ID was found, query IMDb's official suggestion engine to get the canonical movie & ID
+  // 2. Query IMDb suggestion engine
   if (!imdbId && cleanQuery) {
     try {
-      // IMDb suggestion uses lowercase alphanumeric query
       const sanitized = cleanQuery.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim().replace(/\s+/g, '_');
       const imdbSuggestUrl = `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(sanitized)}.json`;
       const res = await fetch(imdbSuggestUrl, {
@@ -49,7 +248,6 @@ export async function fetchMovieMetadata(queryInput) {
       if (res.ok) {
         const json = await res.json();
         if (json && Array.isArray(json.d) && json.d.length > 0) {
-          // Prioritize movies or features
           imdbSuggestItem = json.d.find(item => item.qid === 'movie' || item.q === 'feature') || json.d[0];
           if (imdbSuggestItem && imdbSuggestItem.id && imdbSuggestItem.id.startsWith('tt')) {
             imdbId = imdbSuggestItem.id;
@@ -61,7 +259,7 @@ export async function fetchMovieMetadata(queryInput) {
     }
   }
 
-  // 3. Fetch canonical data from OMDb (by IMDb ID if resolved, or by Title)
+  // 3. Fetch from OMDb
   for (const key of omdbKeys) {
     try {
       const url = imdbId
@@ -79,7 +277,7 @@ export async function fetchMovieMetadata(queryInput) {
     }
   }
 
-  // 4. Resolve official YouTube trailer and 1080p backdrop
+  // 4. Resolve YouTube Trailer & 1080p backdrop
   const movieTitle = omdbData?.Title || imdbSuggestItem?.l || cleanQuery;
   const movieYear = omdbData?.Year || imdbSuggestItem?.y || '';
   let videoId = '';
@@ -107,12 +305,10 @@ export async function fetchMovieMetadata(queryInput) {
     const runtimeInt = parseInt(omdbData.Runtime) || 120;
     const durationFormatted = omdbData.Runtime && omdbData.Runtime !== 'N/A' ? omdbData.Runtime : `${runtimeInt} min`;
 
-    // Process high-res poster artwork
     let poster = omdbData.Poster && omdbData.Poster !== 'N/A' ? omdbData.Poster : '';
     if (!poster && imdbSuggestItem?.i?.imageUrl) {
       poster = imdbSuggestItem.i.imageUrl;
     }
-    // Upgrade low-res Amazon IMDb CDN images to high-def (1000px width)
     if (poster && poster.includes('._V1_')) {
       poster = poster.replace(/_V1_.*\.jpg/, '_V1_FMjpg_UX1000_.jpg');
     }
@@ -123,14 +319,23 @@ export async function fetchMovieMetadata(queryInput) {
 
     const trailer = videoId ? `https://www.youtube.com/watch?v=${videoId}` : '';
 
+    // Enrich Cast & Crew with Headshots and Roles
+    const rawDirector = omdbData.Director && omdbData.Director !== 'N/A' ? omdbData.Director : '';
+    const rawCast = omdbData.Actors && omdbData.Actors !== 'N/A' ? omdbData.Actors : (imdbSuggestItem?.s || '');
+    const enrichedPeople = await resolveCastAndCrew(rawDirector, rawCast);
+
     return {
       title: omdbData.Title || movieTitle,
       releaseYear: parseInt(omdbData.Year) || (imdbSuggestItem?.y ? parseInt(imdbSuggestItem.y) : new Date().getFullYear()),
       duration: durationFormatted,
       durationMinutes: runtimeInt,
       genres: omdbData.Genre && omdbData.Genre !== 'N/A' ? omdbData.Genre : 'Action, Adventure, Sci-Fi',
-      director: omdbData.Director && omdbData.Director !== 'N/A' ? omdbData.Director : '',
-      cast: omdbData.Actors && omdbData.Actors !== 'N/A' ? omdbData.Actors : (imdbSuggestItem?.s || ''),
+      director: enrichedPeople.director,
+      directorImage: enrichedPeople.directorImage,
+      directorRole: enrichedPeople.directorRole,
+      directorDetails: enrichedPeople.directorDetails,
+      cast: enrichedPeople.cast,
+      castMembers: enrichedPeople.castMembers,
       rating: parseFloat(omdbData.imdbRating) || 8.0,
       ratingSource: 'IMDb',
       imdbId: omdbData.imdbID || imdbId,
@@ -142,7 +347,7 @@ export async function fetchMovieMetadata(queryInput) {
     };
   }
 
-  // 6. Fallback if OMDb had no match or quota exceeded: Use IMDb suggestions data
+  // 6. Fallback with IMDb Suggestion
   if (imdbSuggestItem) {
     let poster = imdbSuggestItem.i?.imageUrl || '';
     if (poster && poster.includes('._V1_')) {
@@ -153,14 +358,20 @@ export async function fetchMovieMetadata(queryInput) {
       ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`
       : 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1920&q=80';
 
+    const enrichedPeople = await resolveCastAndCrew('', imdbSuggestItem.s || '');
+
     return {
       title: imdbSuggestItem.l || cleanQuery,
       releaseYear: parseInt(imdbSuggestItem.y) || new Date().getFullYear(),
       duration: '120 min',
       durationMinutes: 120,
       genres: 'Action, Adventure, Drama',
-      director: '',
-      cast: imdbSuggestItem.s || '',
+      director: enrichedPeople.director,
+      directorImage: enrichedPeople.directorImage,
+      directorRole: enrichedPeople.directorRole,
+      directorDetails: enrichedPeople.directorDetails,
+      cast: enrichedPeople.cast,
+      castMembers: enrichedPeople.castMembers,
       rating: 8.0,
       ratingSource: 'IMDb',
       imdbId: imdbSuggestItem.id || imdbId,
@@ -171,20 +382,25 @@ export async function fetchMovieMetadata(queryInput) {
     };
   }
 
-  // 7. Ultimate Fallback: Wikipedia Summary API
+  // 7. Fallback with Wikipedia
   try {
     const wikiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanQuery.replace(/\s+/g, '_'))}_(film)`;
     const wikiRes = await fetch(wikiUrl);
     if (wikiRes.ok) {
       const wiki = await wikiRes.json();
+      const enrichedPeople = await resolveCastAndCrew('', '');
       return {
         title: wiki.title || cleanQuery,
         releaseYear: new Date().getFullYear(),
         duration: '120 min',
         durationMinutes: 120,
         genres: 'Action, Drama',
-        director: '',
-        cast: '',
+        director: enrichedPeople.director,
+        directorImage: enrichedPeople.directorImage,
+        directorRole: enrichedPeople.directorRole,
+        directorDetails: enrichedPeople.directorDetails,
+        cast: enrichedPeople.cast,
+        castMembers: enrichedPeople.castMembers,
         rating: 8.0,
         ratingSource: 'IMDb',
         imdbId: imdbId || '',
