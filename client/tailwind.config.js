@@ -7,6 +7,19 @@ export default {
   theme: {
     extend: {
       colors: {
+        cinematic: {
+          main: '#090B10',
+          secondary: '#11141C',
+          card: '#171B25',
+          surface: '#1C2230',
+          accent: '#D9A441',
+          'accent-hover': '#ECC266',
+          border: 'rgba(255, 255, 255, 0.08)',
+          'border-focus': 'rgba(217, 164, 65, 0.4)',
+          'text-primary': '#FFFFFF',
+          'text-secondary': '#A1A8B7',
+          'text-muted': '#707889',
+        },
         vibe: {
           // Home
           'home-bg': '#08090B',
@@ -36,6 +49,7 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+        manrope: ['Manrope', 'system-ui', 'sans-serif'],
       },
       backdropBlur: {
         xs: '2px',
