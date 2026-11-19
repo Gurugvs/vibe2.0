@@ -109,18 +109,6 @@ const GENRE_COLLECTIONS = [
   }
 ];
 
-const SUGGESTED_SEARCHES = [
-  'Christopher Nolan',
-  'Dune',
-  'Oppenheimer',
-  'Interstellar',
-  'Sci-Fi',
-  'Crime',
-  'Action',
-  'Love Today',
-  'The Dark Knight'
-];
-
 const MoviesPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -136,22 +124,10 @@ const MoviesPage = () => {
   const [isHeroHovered, setIsHeroHovered] = useState(false);
 
   // Search & Filter States
-  const [searchQuery, setSearchQuery] = useState('');
   const [selectedGenre, setSelectedGenre] = useState('All');
-  const [selectedYear, setSelectedYear] = useState('All');
-  const [selectedRating, setSelectedRating] = useState('All');
   const [sortBy, setSortBy] = useState('trending'); // 'trending', 'rating', 'newest', 'title'
-  const [recentSearches, setRecentSearches] = useState(() => {
-    try {
-      const stored = localStorage.getItem('vibe_recent_movie_searches');
-      return stored ? JSON.parse(stored) : [];
-    } catch {
-      return [];
-    }
-  });
 
   // Navigation & UI Refs
-  const searchInputRef = useRef(null);
   const trendingScrollRef = useRef(null);
   const recentScrollRef = useRef(null);
   const topRatedScrollRef = useRef(null);
@@ -233,40 +209,9 @@ const MoviesPage = () => {
   const filteredMovies = useMemo(() => {
     let result = [...allMovies];
 
-    // Search Query Filter
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      result = result.filter((m) => {
-        const titleMatch = m.title?.toLowerCase().includes(q);
-        const directorMatch = m.director?.toLowerCase().includes(q);
-        const castMatch = m.cast?.some((c) => c.toLowerCase().includes(q));
-        const genreMatch = m.genres?.some((g) => g.toLowerCase().includes(q));
-        return titleMatch || directorMatch || castMatch || genreMatch;
-      });
-    }
-
     // Genre Filter
     if (selectedGenre !== 'All') {
       result = result.filter((m) => movieMatchesGenre(m, selectedGenre));
-    }
-
-    // Release Year Filter
-    if (selectedYear !== 'All') {
-      if (selectedYear === '2024+') {
-        result = result.filter((m) => Number(m.releaseYear) >= 2024);
-      } else if (selectedYear === '2020-2023') {
-        result = result.filter((m) => Number(m.releaseYear) >= 2020 && Number(m.releaseYear) <= 2023);
-      } else if (selectedYear === '2010s') {
-        result = result.filter((m) => Number(m.releaseYear) >= 2010 && Number(m.releaseYear) <= 2019);
-      } else if (selectedYear === 'Classics') {
-        result = result.filter((m) => Number(m.releaseYear) < 2010);
-      }
-    }
-
-    // Rating Filter
-    if (selectedRating !== 'All') {
-      const minRating = parseFloat(selectedRating);
-      result = result.filter((m) => (m.rating || 0) >= minRating);
     }
 
     // Sorting
@@ -282,7 +227,7 @@ const MoviesPage = () => {
     }
 
     return result;
-  }, [allMovies, searchQuery, selectedGenre, selectedYear, selectedRating, sortBy]);
+  }, [allMovies, selectedGenre, sortBy]);
 
   // Curated Discovery Subsets
   const trendingList = useMemo(() => {
@@ -325,38 +270,12 @@ const MoviesPage = () => {
 
   // Active filters count
   const activeFilterCount = useMemo(() => {
-    let count = 0;
-    if (selectedGenre !== 'All') count++;
-    if (selectedYear !== 'All') count++;
-    if (selectedRating !== 'All') count++;
-    if (searchQuery.trim()) count++;
-    return count;
-  }, [selectedGenre, selectedYear, selectedRating, searchQuery]);
+    return selectedGenre !== 'All' ? 1 : 0;
+  }, [selectedGenre]);
 
   const resetAllFilters = () => {
     setSelectedGenre('All');
-    setSelectedYear('All');
-    setSelectedRating('All');
-    setSearchQuery('');
     setSortBy('trending');
-  };
-
-  const handleSearchSubmit = (term) => {
-    const q = (term || searchQuery).trim();
-    if (!q) return;
-    setSearchQuery(q);
-
-    // Save to recent searches
-    const updated = [q, ...recentSearches.filter((s) => s.toLowerCase() !== q.toLowerCase())].slice(0, 5);
-    setRecentSearches(updated);
-    try {
-      localStorage.setItem('vibe_recent_movie_searches', JSON.stringify(updated));
-    } catch {}
-
-    // Smooth scroll to catalog results
-    if (catalogSectionRef.current) {
-      catalogSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
   };
 
   const handleGenreCardClick = (genreId) => {
@@ -556,208 +475,7 @@ const MoviesPage = () => {
       )}
 
       {/* ─────────────────────────────────────────────────────────────
-          2. DEDICATED SEARCH & MULTI-FILTER EXPANSION PANEL
-      ───────────────────────────────────────────────────────────── */}
-      <section
-        id="movie-search-section"
-        className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-6"
-      >
-        <div className="p-4 sm:p-6 rounded-2xl bg-[#11141C] border border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,0.5)] space-y-4">
-          {/* Quick Discovery Navigation Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/[0.06]">
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-              <a
-                href="#catalog-results"
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-white/[0.08] hover:bg-white/[0.12] transition-colors border border-white/[0.08]"
-              >
-                All Films
-              </a>
-              <a
-                href="#trending-now"
-                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#A1A8B7] hover:text-white hover:bg-white/[0.04] transition-colors"
-              >
-                🔥 Trending
-              </a>
-              <a
-                href="#top-rated"
-                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#A1A8B7] hover:text-white hover:bg-white/[0.04] transition-colors"
-              >
-                ★ Top Rated
-              </a>
-              <a
-                href="#explore-genres"
-                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#A1A8B7] hover:text-white hover:bg-white/[0.04] transition-colors"
-              >
-                🧭 Genres
-              </a>
-            </div>
-
-            <Link
-              to="/profile?tab=saved"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D9A441] hover:underline"
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-              <span>My Watchlist ({savedMovies.length})</span>
-            </Link>
-          </div>
-
-          {/* Main Search Input */}
-          <div className="relative flex items-center">
-            <Search className="absolute left-4 w-5 h-5 text-[#D9A441]" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              placeholder="Search by film title, director, cast (e.g., Christopher Nolan, Dune, Sci-Fi)..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSearchSubmit()}
-              className="w-full pl-12 pr-28 py-3.5 rounded-xl bg-[#171B25] text-white placeholder-[#707889] text-sm sm:text-base border border-white/[0.08] focus:outline-none focus:border-[#D9A441] focus:ring-1 focus:ring-[#D9A441] transition-all"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-12 p-1.5 rounded-lg text-[#707889] hover:text-white transition-colors"
-                title="Clear search"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              onClick={() => handleSearchSubmit()}
-              className="absolute right-2 px-3.5 py-2 rounded-lg bg-[#D9A441] hover:bg-[#ECC266] text-[#090B10] font-manrope font-bold text-xs sm:text-sm transition-all"
-            >
-              Search
-            </button>
-          </div>
-
-          {/* Suggested Searches & Recent Searches Chips */}
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-            <span className="text-[#707889] font-medium flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-[#D9A441]" />
-              Suggested:
-            </span>
-            {SUGGESTED_SEARCHES.map((term) => (
-              <button
-                key={term}
-                onClick={() => handleSearchSubmit(term)}
-                className="px-2.5 py-1 rounded-lg bg-[#171B25] hover:bg-[#1C2230] text-[#A1A8B7] hover:text-white border border-white/[0.06] transition-colors"
-              >
-                {term}
-              </button>
-            ))}
-
-            {recentSearches.length > 0 && (
-              <div className="flex items-center gap-1 ml-auto text-[11px] text-[#707889]">
-                <Clock className="w-3 h-3" />
-                <span>Recent:</span>
-                {recentSearches.slice(0, 3).map((r) => (
-                  <button
-                    key={r}
-                    onClick={() => handleSearchSubmit(r)}
-                    className="underline hover:text-white transition-colors"
-                  >
-                    {r}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Dropdown Filters Row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-white/[0.06]">
-            {/* Genre Filter */}
-            <div>
-              <label className="block text-[11px] font-semibold text-[#707889] uppercase tracking-wider mb-1">
-                Genre
-              </label>
-              <select
-                value={selectedGenre}
-                onChange={(e) => setSelectedGenre(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#171B25] text-white text-xs sm:text-sm border border-white/[0.08] focus:outline-none focus:border-[#D9A441] transition-colors"
-              >
-                <option value="All">All Genres</option>
-                {genres.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Release Year Filter */}
-            <div>
-              <label className="block text-[11px] font-semibold text-[#707889] uppercase tracking-wider mb-1">
-                Release Era
-              </label>
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#171B25] text-white text-xs sm:text-sm border border-white/[0.08] focus:outline-none focus:border-[#D9A441] transition-colors"
-              >
-                <option value="All">All Years</option>
-                <option value="2024+">2024 – 2025 (New)</option>
-                <option value="2020-2023">2020 – 2023</option>
-                <option value="2010s">2010 – 2019</option>
-                <option value="Classics">Classics (&lt; 2010)</option>
-              </select>
-            </div>
-
-            {/* Rating Filter */}
-            <div>
-              <label className="block text-[11px] font-semibold text-[#707889] uppercase tracking-wider mb-1">
-                Minimum Rating
-              </label>
-              <select
-                value={selectedRating}
-                onChange={(e) => setSelectedRating(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#171B25] text-white text-xs sm:text-sm border border-white/[0.08] focus:outline-none focus:border-[#D9A441] transition-colors"
-              >
-                <option value="All">All Ratings</option>
-                <option value="8.5">★ 8.5+ Masterpieces</option>
-                <option value="8.0">★ 8.0+ Highly Acclaimed</option>
-                <option value="7.5">★ 7.5+ Solid Reviews</option>
-              </select>
-            </div>
-
-            {/* Sort Order */}
-            <div>
-              <label className="block text-[11px] font-semibold text-[#707889] uppercase tracking-wider mb-1">
-                Sort By
-              </label>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-[#171B25] text-white text-xs sm:text-sm border border-white/[0.08] focus:outline-none focus:border-[#D9A441] transition-colors"
-              >
-                <option value="trending">🔥 Most Popular / Trending</option>
-                <option value="rating">★ Highest IMDb Rating</option>
-                <option value="newest">📅 Newest Releases</option>
-                <option value="title">🔤 Title (A – Z)</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Active Filters Summary & Reset */}
-          {activeFilterCount > 0 && (
-            <div className="flex items-center justify-between pt-2 text-xs">
-              <span className="text-[#A1A8B7]">
-                Active filters: <strong className="text-white">{activeFilterCount}</strong> applied •{' '}
-                <span className="text-[#D9A441] font-semibold">{filteredMovies.length}</span> titles match
-              </span>
-              <button
-                onClick={resetAllFilters}
-                className="flex items-center gap-1 text-[#D9A441] hover:underline cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" />
-                <span>Reset All Filters</span>
-              </button>
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* ─────────────────────────────────────────────────────────────
-          4. CONTINUE WATCHING & SAVED FILMS (Visible when history exists)
+          2. CONTINUE WATCHING & SAVED FILMS (Visible when history exists)
       ───────────────────────────────────────────────────────────── */}
       {activeContinueWatching.length > 0 && (
         <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-12">
@@ -1159,8 +877,7 @@ const MoviesPage = () => {
             </div>
             <h3 className="font-manrope text-xl font-bold text-white">No Movies Found</h3>
             <p className="text-xs sm:text-sm text-[#A1A8B7] mt-1.5 leading-relaxed">
-              We couldn't find any films matching &ldquo;{searchQuery || selectedGenre}&rdquo;. Try
-              selecting a different genre, relaxing your rating filter, or checking your spelling.
+              We couldn't find any films matching &ldquo;{selectedGenre}&rdquo;. Try selecting a different genre.
             </p>
             <div className="pt-6">
               <button
