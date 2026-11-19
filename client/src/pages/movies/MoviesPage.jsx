@@ -149,11 +149,7 @@ const MoviesPage = () => {
     }
   });
 
-  // Navigation & UI States
-  const [isNavScrolled, setIsNavScrolled] = useState(false);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-
+  // Navigation & UI Refs
   const searchInputRef = useRef(null);
   const trendingScrollRef = useRef(null);
   const recentScrollRef = useRef(null);
@@ -179,15 +175,6 @@ const MoviesPage = () => {
       setLoading(false);
     }
   };
-
-  // Sticky sub-header scroll detection
-  useEffect(() => {
-    const handleScroll = () => {
-      setIsNavScrolled(window.scrollY > 40);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
 
   // Curate Hero Blockbusters (Pick top 5 critically acclaimed films with rich backdrops)
   const featuredMovies = useMemo(() => {
@@ -361,177 +348,7 @@ const MoviesPage = () => {
   return (
     <div className="min-h-screen bg-[#090B10] text-[#FFFFFF] font-sans antialiased selection:bg-[#D9A441] selection:text-[#090B10] pb-28">
       {/* ─────────────────────────────────────────────────────────────
-          1. FLOATING CINEMATIC NAVIGATION BAR
-      ───────────────────────────────────────────────────────────── */}
-      <header
-        className={`sticky top-0 z-40 w-full transition-all duration-300 ${
-          isNavScrolled
-            ? 'bg-[#090B10]/95 backdrop-blur-xl border-b border-white/[0.08] shadow-[0_8px_30px_rgba(0,0,0,0.7)] py-3'
-            : 'bg-gradient-to-b from-[#090B10]/90 via-[#090B10]/60 to-transparent py-4 sm:py-5'
-        }`}
-      >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          {/* Brand Logo & Editorial Badges */}
-          <div className="flex items-center gap-6 sm:gap-8">
-            <Link to="/movies" className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#1C2230] to-[#11141C] border border-white/[0.08] flex items-center justify-center text-[#D9A441] shadow-inner group-hover:border-[#D9A441]/50 transition-colors">
-                <Film className="w-5 h-5 fill-current" />
-              </div>
-              <div className="flex flex-col">
-                <span className="font-manrope font-extrabold text-lg sm:text-xl tracking-tight text-white flex items-center gap-1.5">
-                  VIBE <span className="text-[#D9A441] font-semibold text-xs tracking-widest uppercase">Cinema</span>
-                </span>
-                <span className="text-[10px] text-[#707889] tracking-wider uppercase font-medium -mt-1 hidden sm:inline">
-                  Streaming Premiere
-                </span>
-              </div>
-            </Link>
-
-            {/* Desktop Navigation Links */}
-            <nav className="hidden md:flex items-center gap-1 lg:gap-2">
-              <Link
-                to="/"
-                className="px-3.5 py-1.5 rounded-lg text-sm font-medium text-[#A1A8B7] hover:text-white hover:bg-white/[0.04] transition-colors"
-              >
-                Home
-              </Link>
-              <Link
-                to="/movies"
-                className="px-3.5 py-1.5 rounded-lg text-sm font-semibold text-white bg-white/[0.06] border border-white/[0.08] flex items-center gap-1.5 shadow-sm"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-[#D9A441]" />
-                Movies
-              </Link>
-              <a
-                href="#trending-now"
-                className="px-3.5 py-1.5 rounded-lg text-sm font-medium text-[#A1A8B7] hover:text-white hover:bg-white/[0.04] transition-colors"
-              >
-                Trending
-              </a>
-              <a
-                href="#top-rated"
-                className="px-3.5 py-1.5 rounded-lg text-sm font-medium text-[#A1A8B7] hover:text-white hover:bg-white/[0.04] transition-colors"
-              >
-                Top Rated
-              </a>
-              <a
-                href="#explore-genres"
-                className="px-3.5 py-1.5 rounded-lg text-sm font-medium text-[#A1A8B7] hover:text-white hover:bg-white/[0.04] transition-colors"
-              >
-                Genres
-              </a>
-            </nav>
-          </div>
-
-          {/* Right Action Icons & Search Toggle */}
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            {/* Quick Search Button */}
-            <button
-              onClick={() => {
-                setIsSearchOpen(!isSearchOpen);
-                if (!isSearchOpen) {
-                  setTimeout(() => searchInputRef.current?.focus(), 150);
-                }
-              }}
-              className={`flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all ${
-                isSearchOpen
-                  ? 'bg-[#D9A441] text-[#090B10] shadow-[0_0_15px_rgba(217,164,65,0.4)] font-semibold'
-                  : 'bg-[#171B25] hover:bg-[#1C2230] text-[#A1A8B7] hover:text-white border border-white/[0.08]'
-              }`}
-              title="Search Movies"
-            >
-              <Search className="w-4 h-4" />
-              <span className="hidden sm:inline">Search</span>
-              <kbd className="hidden lg:inline text-[10px] px-1.5 py-0.5 rounded bg-black/40 text-[#707889] border border-white/[0.05]">
-                /
-              </kbd>
-            </button>
-
-            {/* Watchlist Counter */}
-            <Link
-              to="/profile?tab=saved"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-[#A1A8B7] hover:text-white border border-white/[0.08] text-xs sm:text-sm font-medium transition-colors"
-              title="My Watchlist"
-            >
-              <Bookmark className="w-4 h-4 text-[#D9A441]" />
-              <span className="hidden sm:inline">Watchlist</span>
-              {savedMovies.length > 0 && (
-                <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-[#D9A441] text-[#090B10] text-[10px] font-bold">
-                  {savedMovies.length}
-                </span>
-              )}
-            </Link>
-
-            {/* User Profile Avatar */}
-            <Link
-              to="/profile"
-              className="w-9 h-9 rounded-xl bg-[#171B25] hover:bg-[#1C2230] border border-white/[0.08] flex items-center justify-center text-white/80 hover:text-white transition-colors overflow-hidden"
-              title={user ? user.username : 'Sign In'}
-            >
-              {user?.avatar ? (
-                <img src={user.avatar} alt="Profile" className="w-full h-full object-cover" />
-              ) : (
-                <span className="text-xs font-bold text-[#D9A441]">
-                  {user?.username ? user.username.charAt(0).toUpperCase() : 'V'}
-                </span>
-              )}
-            </Link>
-
-            {/* Mobile Menu Trigger */}
-            <button
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 rounded-xl bg-[#171B25] text-white/80 hover:text-white md:hidden border border-white/[0.08]"
-              aria-label="Toggle navigation"
-            >
-              {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Mobile Dropdown Menu */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden border-t border-white/[0.08] bg-[#090B10]/98 backdrop-blur-2xl px-4 py-4 space-y-2 mt-2">
-            <Link
-              to="/"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-lg text-sm text-[#A1A8B7] hover:text-white hover:bg-white/[0.04]"
-            >
-              Home
-            </Link>
-            <Link
-              to="/movies"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-lg text-sm font-semibold text-white bg-white/[0.06] border border-white/[0.08]"
-            >
-              Movies
-            </Link>
-            <a
-              href="#trending-now"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-lg text-sm text-[#A1A8B7] hover:text-white hover:bg-white/[0.04]"
-            >
-              Trending Now
-            </a>
-            <a
-              href="#top-rated"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-lg text-sm text-[#A1A8B7] hover:text-white hover:bg-white/[0.04]"
-            >
-              Top Rated Films
-            </a>
-            <a
-              href="#explore-genres"
-              onClick={() => setIsMobileMenuOpen(false)}
-              className="block px-3 py-2 rounded-lg text-sm text-[#A1A8B7] hover:text-white hover:bg-white/[0.04]"
-            >
-              Explore Genres
-            </a>
-          </div>
-        )}
-      </header>
-
-      {/* ─────────────────────────────────────────────────────────────
-          2. CINEMATIC HERO SECTION (Multi-featured carousel with 8s rotation)
+          1. CINEMATIC HERO SECTION (Multi-featured carousel with 8s rotation)
       ───────────────────────────────────────────────────────────── */}
       {currentHeroMovie && (
         <section
@@ -566,7 +383,7 @@ const MoviesPage = () => {
           </div>
 
           {/* Hero Content (Positioned toward the lower-left) */}
-          <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-20 pt-28 z-20">
+          <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-20 pt-32 sm:pt-36 z-20">
             <div className="max-w-2xl lg:max-w-3xl space-y-4">
               {/* Eyebrow Label */}
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#171B25]/90 backdrop-blur-md border border-[#D9A441]/30 text-[#D9A441] text-xs font-semibold tracking-wider uppercase shadow-sm">
@@ -702,13 +519,51 @@ const MoviesPage = () => {
       )}
 
       {/* ─────────────────────────────────────────────────────────────
-          3. DEDICATED SEARCH & MULTI-FILTER EXPANSION PANEL
+          2. DEDICATED SEARCH & MULTI-FILTER EXPANSION PANEL
       ───────────────────────────────────────────────────────────── */}
       <section
         id="movie-search-section"
         className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6"
       >
         <div className="p-4 sm:p-6 rounded-2xl bg-[#11141C] border border-white/[0.08] shadow-[0_12px_40px_rgba(0,0,0,0.5)] space-y-4">
+          {/* Quick Discovery Navigation Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b border-white/[0.06]">
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+              <a
+                href="#catalog-results"
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-white/[0.08] hover:bg-white/[0.12] transition-colors border border-white/[0.08]"
+              >
+                All Films
+              </a>
+              <a
+                href="#trending-now"
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#A1A8B7] hover:text-white hover:bg-white/[0.04] transition-colors"
+              >
+                🔥 Trending
+              </a>
+              <a
+                href="#top-rated"
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#A1A8B7] hover:text-white hover:bg-white/[0.04] transition-colors"
+              >
+                ★ Top Rated
+              </a>
+              <a
+                href="#explore-genres"
+                className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#A1A8B7] hover:text-white hover:bg-white/[0.04] transition-colors"
+              >
+                🧭 Genres
+              </a>
+            </div>
+
+            <Link
+              to="/profile?tab=saved"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D9A441] hover:underline"
+            >
+              <Bookmark className="w-3.5 h-3.5" />
+              <span>My Watchlist ({savedMovies.length})</span>
+            </Link>
+          </div>
+
           {/* Main Search Input */}
           <div className="relative flex items-center">
             <Search className="absolute left-4 w-5 h-5 text-[#D9A441]" />
