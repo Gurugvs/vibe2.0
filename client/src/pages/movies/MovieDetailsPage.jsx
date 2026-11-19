@@ -288,14 +288,14 @@ const MovieDetailsPage = () => {
           }
 
           let sim = res.data.similar || [];
-          if (!sim || sim.length < 6) {
+          if (!sim || sim.length < 12) {
             // Fetch fallback movies so recommended section is always vibrant & completely fills the grid
             try {
-              const allRes = await API.get('/movies?limit=12');
+              const allRes = await API.get('/movies?limit=24');
               if (allRes.data?.success && allRes.data.data) {
                 const existing = new Set([currentMovie._id, ...sim.map((m) => m._id)]);
                 const additions = allRes.data.data.filter((m) => !existing.has(m._id));
-                sim = [...sim, ...additions].slice(0, 12);
+                sim = [...sim, ...additions].slice(0, 18);
               }
             } catch (e) {}
           }

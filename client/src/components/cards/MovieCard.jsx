@@ -14,8 +14,11 @@ const MovieCard = ({ movie, className = '' }) => {
     toggleSave('movie', movie);
   };
 
+  const hasCustomWidth = className.includes('w-');
+  const widthClasses = hasCustomWidth ? '' : 'w-44 sm:w-52 flex-shrink-0';
+
   return (
-    <div className={`group relative flex-shrink-0 w-44 sm:w-52 rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border border-white/10 hover:border-[#6366F1]/50 ${className}`}>
+    <div className={`group relative rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border border-white/10 hover:border-[#6366F1]/50 ${widthClasses} ${className}`}>
       {/* Poster */}
       <Link to={`/movies/${movie._id}`} className="block relative aspect-[2/3] w-full overflow-hidden bg-black/40">
         <SafeImage

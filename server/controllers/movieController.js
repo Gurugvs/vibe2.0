@@ -124,15 +124,15 @@ export const getMovieById = async (req, res, next) => {
       ]
     }).limit(12);
 
-    // If matches are fewer than 6, backfill with top-rated and featured movies so the showcase is always completely filled
-    if (similar.length < 6) {
+    // If matches are fewer than 12, backfill with top-rated and featured movies so the showcase is always completely filled
+    if (similar.length < 12) {
       const existingIds = [movie._id, ...similar.map(m => m._id)];
       const backfill = await Movie.find({
         _id: { $nin: existingIds },
         isPublished: true
       })
         .sort({ rating: -1, views: -1 })
-        .limit(6 - similar.length);
+        .limit(12 - similar.length);
       similar = [...similar, ...backfill];
     }
 
