@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Play,
+  Pause,
   Bookmark,
   Star,
   Clock,
@@ -150,6 +151,7 @@ const MovieDetailsPage = () => {
   const [autoplayVideo, setAutoplayVideo] = useState(() => {
     return localStorage.getItem('vibe_ambient_trailer_video') !== 'false';
   });
+  const [isTrailerPlaying, setIsTrailerPlaying] = useState(true);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
   // Helper to dispatch commands to YouTube iframe
@@ -163,6 +165,22 @@ const MovieDetailsPage = () => {
         );
       });
     } catch (e) {}
+  };
+
+  const toggleTrailerPlay = () => {
+    if (isTrailerPlaying) {
+      sendYouTubeCommand('pauseVideo', []);
+      if (directVideoRef.current) {
+        directVideoRef.current.pause();
+      }
+      setIsTrailerPlaying(false);
+    } else {
+      sendYouTubeCommand('playVideo', []);
+      if (directVideoRef.current) {
+        directVideoRef.current.play().catch(() => {});
+      }
+      setIsTrailerPlaying(true);
+    }
   };
 
   const handleUnmute = () => {
@@ -404,25 +422,39 @@ const MovieDetailsPage = () => {
           <span>All Movies</span>
         </Link>
 
-        {/* Floating Sound Toggle Button for Background Trailer (Header placement - enabled in User Settings) */}
-        {showAudioButton && Boolean(ytTrailerId || isDirectVideo) && (
-          <button
-            onClick={toggleTrailerSound}
-            className="absolute top-6 right-6 z-20 flex items-center gap-2 px-3.5 py-2 rounded-xl liquid-glass text-xs font-bold text-white hover:bg-white/15 transition-all border border-white/15 shadow-xl active:scale-95 cursor-pointer"
-            title={isMuted ? 'Unmute Trailer Audio' : 'Mute Trailer Audio'}
-          >
-            {isMuted ? (
-              <>
+        {/* Floating Trailer Playback & Sound Controls */}
+        {Boolean(ytTrailerId || isDirectVideo) && (
+          <div className="absolute top-6 right-6 z-20 flex items-center gap-2">
+            <button
+              onClick={toggleTrailerPlay}
+              className="flex items-center gap-2 px-3.5 py-2 rounded-xl liquid-glass text-xs font-bold text-white hover:bg-white/15 transition-all border border-white/15 shadow-xl active:scale-95 cursor-pointer backdrop-blur-md"
+              title={isTrailerPlaying ? 'Pause Background Trailer' : 'Play Background Trailer'}
+            >
+              {isTrailerPlaying ? (
+                <>
+                  <Pause className="w-3.5 h-3.5 text-cyan-400 fill-cyan-400" />
+                  <span className="hidden sm:inline font-mono text-[11px] text-cyan-300">Pause Trailer</span>
+                </>
+              ) : (
+                <>
+                  <Play className="w-3.5 h-3.5 text-[#39FF88] fill-[#39FF88]" />
+                  <span className="hidden sm:inline font-mono text-[11px] text-[#39FF88]">Play Trailer</span>
+                </>
+              )}
+            </button>
+
+            <button
+              onClick={toggleTrailerSound}
+              className="flex items-center gap-2 px-3 py-2 rounded-xl liquid-glass text-xs font-bold text-white hover:bg-white/15 transition-all border border-white/15 shadow-xl active:scale-95 cursor-pointer backdrop-blur-md"
+              title={isMuted ? 'Unmute Trailer Audio' : 'Mute Trailer Audio'}
+            >
+              {isMuted ? (
                 <VolumeX className="w-4 h-4 text-amber-300" />
-                <span className="hidden sm:inline text-amber-300">Unmute Trailer</span>
-              </>
-            ) : (
-              <>
+              ) : (
                 <Volume2 className="w-4 h-4 text-[#39FF88] animate-pulse" />
-                <span className="hidden sm:inline text-[#39FF88] font-mono">Audio Active</span>
-              </>
-            )}
-          </button>
+              )}
+            </button>
+          </div>
         )}
 
         {/* Hero Content Container */}
@@ -541,6 +573,30 @@ const MovieDetailsPage = () => {
                   >
                     <Film className="w-4 h-4" />
                     <span>Watch Trailer</span>
+                  </button>
+                )}
+
+                {Boolean(ytTrailerId || isDirectVideo) && (
+                  <button
+                    onClick={toggleTrailerPlay}
+                    className={`px-6 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border transition-all active:scale-95 cursor-pointer ${
+                      !isTrailerPlaying
+                        ? 'border-cyan-400 text-cyan-300 bg-cyan-400/15 hover:bg-cyan-400/25 shadow-[0_0_20px_rgba(34,211,238,0.25)]'
+                        : 'border-white/20 text-white/90 hover:text-white hover:bg-white/10'
+                    }`}
+                    title={isTrailerPlaying ? 'Pause Background Trailer' : 'Resume Background Trailer'}
+                  >
+                    {isTrailerPlaying ? (
+                      <>
+                        <Pause className="w-4 h-4 text-cyan-400 fill-current" />
+                        <span>Pause Trailer</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play className="w-4 h-4 text-[#39FF88] fill-current" />
+                        <span>Play Trailer</span>
+                      </>
+                    )}
                   </button>
                 )}
 
