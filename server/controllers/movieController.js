@@ -113,12 +113,28 @@ export const getMovieById = async (req, res, next) => {
     movie.views = (movie.views || 0) + 1;
     await movie.save();
 
-    // Find similar movies by matching genres
-    const similar = await Movie.find({
+    // Find similar movies by matching genres or actors
+    let similar = await Movie.find({
       _id: { $ne: movie._id },
       isPublished: true,
-      genres: { $in: movie.genres }
-    }).limit(6);
+      $or: [
+        { genres: { $in: movie.genres || [] } },
+        { director: movie.director },
+        { cast: { $in: movie.cast || [] } }
+      ]
+    }).limit(12);
+
+    // If matches are fewer than 6, backfill with top-rated and featured movies so the showcase is always completely filled
+    if (similar.length < 6) {
+      const existingIds = [movie._id, ...similar.map(m => m._id)];
+      const backfill = await Movie.find({
+        _id: { $nin: existingIds },
+        isPublished: true
+      })
+        .sort({ rating: -1, views: -1 })
+        .limit(6 - similar.length);
+      similar = [...similar, ...backfill];
+    }
 
     res.json({
       success: true,

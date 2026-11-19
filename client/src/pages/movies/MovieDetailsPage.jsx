@@ -270,12 +270,14 @@ const MovieDetailsPage = () => {
           }
 
           let sim = res.data.similar || [];
-          if (!sim || sim.length === 0) {
-            // Fetch fallback movies so recommended section is always vibrant & populated
+          if (!sim || sim.length < 6) {
+            // Fetch fallback movies so recommended section is always vibrant & completely fills the grid
             try {
-              const allRes = await API.get('/movies?limit=8');
+              const allRes = await API.get('/movies?limit=12');
               if (allRes.data?.success && allRes.data.data) {
-                sim = allRes.data.data.filter((m) => m._id !== currentMovie._id);
+                const existing = new Set([currentMovie._id, ...sim.map((m) => m._id)]);
+                const additions = allRes.data.data.filter((m) => !existing.has(m._id));
+                sim = [...sim, ...additions].slice(0, 12);
               }
             } catch (e) {}
           }
