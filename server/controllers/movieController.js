@@ -1,7 +1,23 @@
 import Movie from '../models/Movie.js';
+import Category from '../models/Category.js';
 import { logAdminActivity } from '../utils/logger.js';
 import { fetchMovieMetadata } from '../utils/movieMetadata.js';
 import { extractDirectStreamUrl } from '../utils/streamResolver.js';
+
+// @desc    Get active movie genres/categories
+// @route   GET /api/movies/genres
+export const getMovieGenres = async (req, res, next) => {
+  try {
+    const genres = await Category.find({ type: 'movie', isActive: true }).sort({ order: 1, name: 1 });
+    res.json({
+      success: true,
+      count: genres.length,
+      data: genres
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 // @desc    Extract direct stream video URL from web stream portals (e.g. onestream.today)
 // @route   GET /api/movies/resolve-stream?url=...

@@ -17,6 +17,22 @@ const categorySchema = new mongoose.Schema({
     enum: ['movie', 'anime', 'music', 'game'],
     required: true
   },
+  tagline: {
+    type: String,
+    default: ''
+  },
+  image: {
+    type: String,
+    default: ''
+  },
+  color: {
+    type: String,
+    default: '#D9A441'
+  },
+  order: {
+    type: Number,
+    default: 0
+  },
   description: {
     type: String,
     default: ''

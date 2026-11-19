@@ -24,7 +24,8 @@ import {
   SlidersHorizontal,
   Layers,
   Menu,
-  Check
+  Check,
+  Settings
 } from 'lucide-react';
 import API from '../../services/api';
 import MovieCard from '../../components/cards/MovieCard';
@@ -157,9 +158,13 @@ const MoviesPage = () => {
   const continueScrollRef = useRef(null);
   const catalogSectionRef = useRef(null);
 
-  // Fetch full catalog for fluid client exploration & discovery
+  // Dynamic Genres controlled by Admin
+  const [genres, setGenres] = useState(GENRE_COLLECTIONS);
+
+  // Fetch full catalog & admin-controlled genres
   useEffect(() => {
     fetchCatalog();
+    fetchGenres();
   }, []);
 
   const fetchCatalog = async () => {
@@ -173,6 +178,24 @@ const MoviesPage = () => {
       console.error('[Movies Catalog Error]', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchGenres = async () => {
+    try {
+      const res = await API.get('/movies/genres');
+      if (res.data.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
+        const dynamicList = res.data.data.map((g) => ({
+          id: g.name,
+          label: g.name,
+          tagline: g.tagline || g.description || 'Curated cinema',
+          image: g.image || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=700&q=80',
+          color: g.color || '#D9A441'
+        }));
+        setGenres(dynamicList);
+      }
+    } catch (err) {
+      console.error('[Genres Fetch Error]', err);
     }
   };
 
@@ -653,7 +676,7 @@ const MoviesPage = () => {
                 className="w-full px-3 py-2 rounded-xl bg-[#171B25] text-white text-xs sm:text-sm border border-white/[0.08] focus:outline-none focus:border-[#D9A441] transition-colors"
               >
                 <option value="All">All Genres</option>
-                {GENRE_COLLECTIONS.map((g) => (
+                {genres.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.label}
                   </option>
@@ -889,25 +912,39 @@ const MoviesPage = () => {
       </section>
 
       {/* ─────────────────────────────────────────────────────────────
-          6. EXPLORE BY GENRE (10 Curated Visual Cards)
+          6. EXPLORE BY GENRE (Admin Dynamic Visual Cards)
       ───────────────────────────────────────────────────────────── */}
       <section id="explore-genres" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
-        <div className="mb-6">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D9A441] uppercase tracking-wider mb-1">
-            <Compass className="w-3.5 h-3.5" />
-            <span>Curated Categories</span>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D9A441] uppercase tracking-wider mb-1">
+              <Compass className="w-3.5 h-3.5" />
+              <span>Curated Categories</span>
+            </div>
+            <h2 className="font-manrope text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Explore by Genre
+            </h2>
+            <p className="text-xs sm:text-sm text-[#707889] mt-0.5">
+              Discover cinema across distinct stylistic traditions and storytelling flavors
+            </p>
           </div>
-          <h2 className="font-manrope text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Explore by Genre
-          </h2>
-          <p className="text-xs sm:text-sm text-[#707889] mt-0.5">
-            Discover cinema across distinct stylistic traditions and storytelling flavors
-          </p>
+
+          {/* Admin Control Link */}
+          {(user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'content_manager') && (
+            <Link
+              to="/admin/categories?type=movie"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-[#D9A441] hover:text-[#ECC266] border border-white/[0.08] hover:border-[#D9A441]/40 text-xs font-semibold transition-all shadow-sm self-start sm:self-auto cursor-pointer"
+              title="Admin: Edit movie genres, artwork, taglines, and display order"
+            >
+              <Settings className="w-3.5 h-3.5 text-[#D9A441]" />
+              <span>Manage Genres</span>
+            </Link>
+          )}
         </div>
 
-        {/* 10 Genre Visual Cards Grid (Full Screen Fluid) */}
+        {/* Dynamic Genre Visual Cards Grid (Full Screen Fluid) */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10 gap-3.5 sm:gap-4">
-          {GENRE_COLLECTIONS.map((genre) => {
+          {genres.map((genre) => {
             const isSelected = selectedGenre === genre.id;
             return (
               <button
@@ -924,6 +961,10 @@ const MoviesPage = () => {
                   src={genre.image}
                   alt={genre.label}
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+                  onError={(e) => {
+                    e.currentTarget.src =
+                      'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=700&q=80';
+                  }}
                 />
 
                 {/* Layered Gradient Overlay */}

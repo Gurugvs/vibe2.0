@@ -6,11 +6,15 @@ import {
   updateMovie,
   deleteMovie,
   autofillMovie,
-  resolveStream
+  resolveStream,
+  getMovieGenres
 } from '../controllers/movieController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
+
+// Public route to get active movie genres/categories
+router.get('/genres', getMovieGenres);
 
 // Auto-fill movie metadata by title (Admin only)
 router.get('/autofill', protect, authorize('admin', 'super_admin', 'content_manager'), autofillMovie);
