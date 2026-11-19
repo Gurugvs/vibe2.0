@@ -4,7 +4,7 @@ import { Star, Bookmark, Play } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
 import SafeImage from '../common/SafeImage';
 
-const MovieCard = ({ movie, className = '' }) => {
+const MovieCard = ({ movie, className = '', showInfo = false }) => {
   const { isSaved, toggleSave } = useLibrary();
   const saved = isSaved('movie', movie._id);
 
@@ -29,10 +29,12 @@ const MovieCard = ({ movie, className = '' }) => {
         />
 
         {/* Hover Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
-          <div className="w-12 h-12 rounded-full bg-[#6366F1] text-white flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition-transform duration-300">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center p-3 pointer-events-none">
+          <div className="w-12 h-12 rounded-full bg-[#6366F1] text-white flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition-transform duration-300 mb-2">
             <Play className="w-5 h-5 ml-0.5 fill-white" />
           </div>
+          <p className="text-xs font-bold text-white text-center line-clamp-1">{movie.title}</p>
+          <p className="text-[10px] text-white/60 font-mono mt-0.5">{movie.releaseYear} • {movie.genres?.[0] || 'Movie'}</p>
         </div>
 
         {/* Top Badges */}
@@ -63,19 +65,21 @@ const MovieCard = ({ movie, className = '' }) => {
         )}
       </Link>
 
-      {/* Info Content */}
-      <div className="p-3">
-        <Link to={`/movies/${movie._id}`}>
-          <h3 className="text-sm font-bold text-white truncate hover:text-[#D21319] transition-colors" title={movie.title}>
-            {movie.title}
-          </h3>
-        </Link>
+      {/* Optional Info Content (Removed by default for clean poster style) */}
+      {showInfo && (
+        <div className="p-3">
+          <Link to={`/movies/${movie._id}`}>
+            <h3 className="text-sm font-bold text-white truncate hover:text-[#D21319] transition-colors" title={movie.title}>
+              {movie.title}
+            </h3>
+          </Link>
 
-        <div className="flex items-center justify-between text-[11px] text-white/50 mt-1">
-          <span>{movie.releaseYear}</span>
-          <span className="truncate max-w-[90px]">{movie.genres?.[0] || 'Movie'}</span>
+          <div className="flex items-center justify-between text-[11px] text-white/50 mt-1">
+            <span>{movie.releaseYear}</span>
+            <span className="truncate max-w-[90px]">{movie.genres?.[0] || 'Movie'}</span>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
