@@ -175,10 +175,15 @@ const MoviesPage = () => {
     }
   };
 
-  // Curate Hero Blockbusters (Pick top 5 critically acclaimed films with rich backdrops)
+  // Curate Hero Blockbusters (Prioritize admin-featured spotlight titles)
   const featuredMovies = useMemo(() => {
     if (!allMovies || allMovies.length === 0) return [];
-    // Prioritize high rating & rich backdrop titles
+    // Prioritize movies explicitly featured by admin
+    const adminSpotlights = allMovies.filter((m) => m.featured && m.isPublished !== false);
+    if (adminSpotlights.length > 0) {
+      return adminSpotlights;
+    }
+    // Fallback to top-rated films if no specific titles are flagged
     const sorted = [...allMovies].sort((a, b) => (b.rating || 0) - (a.rating || 0));
     const curated = sorted.slice(0, 5);
     return curated.length > 0 ? curated : allMovies.slice(0, 5);
@@ -341,10 +346,22 @@ const MoviesPage = () => {
           {/* Hero Content (Positioned toward the lower-left, full width) */}
           <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pb-14 sm:pb-20 pt-32 sm:pt-36 z-20">
             <div className="max-w-2xl lg:max-w-3xl space-y-4">
-              {/* Eyebrow Label */}
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#171B25]/90 backdrop-blur-md border border-[#D9A441]/30 text-[#D9A441] text-xs font-semibold tracking-wider uppercase shadow-sm">
-                <Sparkles className="w-3.5 h-3.5 fill-[#D9A441]" />
-                <span>FEATURED CINEMATIC SPOTLIGHT</span>
+              {/* Eyebrow Label with Admin Control */}
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#171B25]/90 backdrop-blur-md border border-[#D9A441]/30 text-[#D9A441] text-xs font-semibold tracking-wider uppercase shadow-sm">
+                  <Sparkles className="w-3.5 h-3.5 fill-[#D9A441]" />
+                  <span>FEATURED CINEMATIC SPOTLIGHT</span>
+                </div>
+                {(user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'content_manager') && (
+                  <Link
+                    to="/admin/movies?featured=true"
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#171B25]/90 hover:bg-[#D9A441]/20 text-[#A1A8B7] hover:text-[#D9A441] border border-white/[0.08] hover:border-[#D9A441]/40 text-xs font-semibold transition-all shadow-sm"
+                    title="Control Hero Spotlight Banner Carousel in Admin"
+                  >
+                    <Settings className="w-3.5 h-3.5" />
+                    <span>Manage Banner</span>
+                  </Link>
+                )}
               </div>
 
               {/* Movie Title in Manrope */}

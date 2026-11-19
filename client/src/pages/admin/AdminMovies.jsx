@@ -10,8 +10,9 @@ const AdminMovies = () => {
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
   const [genreFilter, setGenreFilter] = useState('All');
-  const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [statusFilter, setStatusFilter] = useState(() => searchParams.get('featured') === 'true' ? 'featured' : 'all');
+  const [loading, setLoading] = useState(true);
 
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -132,7 +133,15 @@ const AdminMovies = () => {
 
   useEffect(() => {
     fetchMovies();
-  }, [genreFilter]);
+  }, [genreFilter, statusFilter]);
+
+  // Sync statusFilter if URL changes
+  useEffect(() => {
+    const isFeatured = searchParams.get('featured') === 'true';
+    if (isFeatured && statusFilter !== 'featured') {
+      setStatusFilter('featured');
+    }
+  }, [searchParams]);
 
   // Handle URL creation trigger (?create=true or ?edit=ID)
   useEffect(() => {
@@ -156,9 +165,13 @@ const AdminMovies = () => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
+      params.append('all', 'true');
       if (genreFilter !== 'All') params.append('genre', genreFilter);
       if (search) params.append('search', search);
-      params.append('limit', '50');
+      if (statusFilter === 'featured') params.append('featured', 'true');
+      if (statusFilter === 'published') params.append('isPublished', 'true');
+      if (statusFilter === 'draft') params.append('isPublished', 'false');
+      params.append('limit', '100');
 
       const res = await API.get(`/movies?${params.toString()}`);
       if (res.data.success) {
@@ -175,6 +188,15 @@ const AdminMovies = () => {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     fetchMovies();
+  };
+
+  const handleToggleFeatured = async (movie) => {
+    try {
+      await API.put(`/movies/${movie._id}`, { featured: !movie.featured });
+      fetchMovies();
+    } catch (err) {
+      alert('Could not update Hero Banner spotlight status');
+    }
   };
 
   const handleTogglePublish = async (movie) => {
@@ -254,32 +276,99 @@ const AdminMovies = () => {
         </div>
       </div>
 
-      {/* Filter & Search Toolbar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <form onSubmit={handleSearchSubmit} className="relative sm:w-80">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-          <input
-            type="text"
-            placeholder="Search movie title, director..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
-          />
-        </form>
+      {/* Filter Tabs & Search Toolbar */}
+      <div className="space-y-3">
+        {/* Status Filter Tabs (Hero Banner Spotlight / Published / Drafts) */}
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => {
+              setStatusFilter('all');
+              searchParams.delete('featured');
+              setSearchParams(searchParams, { replace: true });
+            }}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              statusFilter === 'all'
+                ? 'bg-[#6366F1] text-white shadow-[0_0_15px_rgba(99,102,241,0.35)]'
+                : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            All Movies ({total})
+          </button>
 
-        <select
-          value={genreFilter}
-          onChange={(e) => setGenreFilter(e.target.value)}
-          className="px-3.5 py-2 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1]"
-        >
-          <option value="All">All Genres</option>
-          <option value="Action">Action</option>
-          <option value="Adventure">Adventure</option>
-          <option value="Science Fiction">Science Fiction</option>
-          <option value="Drama">Drama</option>
-          <option value="Thriller">Thriller</option>
-          <option value="Crime">Crime</option>
-        </select>
+          <button
+            onClick={() => {
+              setStatusFilter('featured');
+              searchParams.set('featured', 'true');
+              setSearchParams(searchParams, { replace: true });
+            }}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              statusFilter === 'featured'
+                ? 'bg-[#D9A441] text-[#090B10] shadow-[0_0_15px_rgba(217,164,65,0.4)]'
+                : 'bg-white/5 text-[#D9A441] hover:bg-[#D9A441]/15 border border-[#D9A441]/30'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 fill-current" />
+            <span>Hero Banner Spotlight ({movies.filter(m => m.featured).length})</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setStatusFilter('published');
+              searchParams.delete('featured');
+              setSearchParams(searchParams, { replace: true });
+            }}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              statusFilter === 'published'
+                ? 'bg-emerald-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.35)]'
+                : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            Published
+          </button>
+
+          <button
+            onClick={() => {
+              setStatusFilter('draft');
+              searchParams.delete('featured');
+              setSearchParams(searchParams, { replace: true });
+            }}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              statusFilter === 'draft'
+                ? 'bg-red-500 text-white shadow-[0_0_15px_rgba(239,68,68,0.35)]'
+                : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            Drafts
+          </button>
+        </div>
+
+        {/* Search & Genre Select */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <form onSubmit={handleSearchSubmit} className="relative sm:w-80">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+            <input
+              type="text"
+              placeholder="Search movie title, director..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-10 pr-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#6366F1] focus:bg-white/[0.07] transition-all"
+            />
+          </form>
+
+          <select
+            value={genreFilter}
+            onChange={(e) => setGenreFilter(e.target.value)}
+            className="px-3.5 py-2 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#6366F1]"
+          >
+            <option value="All">All Genres</option>
+            <option value="Action">Action</option>
+            <option value="Adventure">Adventure</option>
+            <option value="Science Fiction">Science Fiction</option>
+            <option value="Drama">Drama</option>
+            <option value="Thriller">Thriller</option>
+            <option value="Crime">Crime</option>
+          </select>
+        </div>
       </div>
 
       {/* Movies Table */}
@@ -292,6 +381,7 @@ const AdminMovies = () => {
                 <th className="py-3.5 px-4">Genres</th>
                 <th className="py-3.5 px-4">Year / Duration</th>
                 <th className="py-3.5 px-4">Rating & Views</th>
+                <th className="py-3.5 px-4">Hero Banner</th>
                 <th className="py-3.5 px-4">Publish State</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
@@ -325,8 +415,22 @@ const AdminMovies = () => {
                     </td>
                     <td className="py-3.5 px-4">
                       <button
+                        onClick={() => handleToggleFeatured(m)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold font-mono transition-all cursor-pointer ${
+                          m.featured
+                            ? 'bg-[#D9A441]/20 text-[#D9A441] border border-[#D9A441]/40 shadow-[0_0_12px_rgba(217,164,65,0.25)] hover:bg-[#D9A441]/30'
+                            : 'bg-white/5 text-white/40 border border-white/10 hover:text-white/70 hover:bg-white/10'
+                        }`}
+                        title={m.featured ? 'Featured on Hero Banner (Click to remove)' : 'Add to Hero Banner Carousel'}
+                      >
+                        <Sparkles className={`w-3 h-3 ${m.featured ? 'text-[#D9A441] fill-current' : 'text-white/40'}`} />
+                        <span>{m.featured ? 'SPOTLIGHT' : 'STANDARD'}</span>
+                      </button>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <button
                         onClick={() => handleTogglePublish(m)}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold font-mono transition-all ${
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold font-mono transition-all cursor-pointer ${
                           m.isPublished
                             ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
                             : 'bg-red-500/15 text-red-400 border border-red-500/30'

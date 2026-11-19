@@ -74,8 +74,18 @@ export const autofillMovie = async (req, res, next) => {
 // @route   GET /api/movies
 export const getMovies = async (req, res, next) => {
   try {
-    const { genre, search, sort, page = 1, limit = 12, featured } = req.query;
-    const query = { isPublished: true };
+    const { genre, search, sort, page = 1, limit = 12, featured, isPublished, all } = req.query;
+    const query = {};
+
+    if (all !== 'true') {
+      if (isPublished !== undefined) {
+        query.isPublished = isPublished === 'true';
+      } else {
+        query.isPublished = true;
+      }
+    } else if (isPublished !== undefined) {
+      query.isPublished = isPublished === 'true';
+    }
 
     if (genre && genre !== 'All') {
       query.genres = { $in: [new RegExp(genre, 'i')] };
@@ -83,6 +93,8 @@ export const getMovies = async (req, res, next) => {
 
     if (featured === 'true') {
       query.featured = true;
+    } else if (featured === 'false') {
+      query.featured = false;
     }
 
     if (search) {
