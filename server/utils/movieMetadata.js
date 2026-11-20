@@ -93,7 +93,7 @@ export const KNOWN_PEOPLE = {
 
 export function normalizeStudio(productionStr, title = '') {
   const text = `${productionStr || ''} ${title || ''}`.toLowerCase();
-  if (/disney|marvel|pixar|lucasfilm|avengers/i.test(text)) return 'Walt Disney Pictures';
+  if (/disney|marvel|pixar|lucasfilm|avengers|x-men|wolverine|deadpool/i.test(text)) return 'Walt Disney Pictures';
   if (/warner|wb|dc comics|batman|superman|new line cinema|syncopy|dune/i.test(text)) return 'Warner Bros. Pictures';
   if (/universal|illumination|dreamworks|oppenheimer|jurassic/i.test(text)) return 'Universal Pictures';
   if (/sony|columbia|tristar|spider-man|venom/i.test(text)) return 'Sony Pictures';
@@ -449,4 +449,155 @@ export async function fetchMovieMetadata(queryInput) {
   }
 
   return null;
+}
+
+/**
+ * Searches IMDb suggestions and OMDb to return all matching candidates for admin title selection
+ */
+export async function searchMovieCandidates(queryInput) {
+  if (!queryInput || typeof queryInput !== 'string') return [];
+  const rawQuery = queryInput.trim();
+  if (!rawQuery) return [];
+
+  // 1. Direct IMDb ID check
+  const imdbIdMatch = rawQuery.match(/tt\d{7,9}/i);
+  if (imdbIdMatch) {
+    const single = await fetchMovieMetadata(imdbIdMatch[0]);
+    if (single) {
+      return [{
+        imdbId: single.imdbId || imdbIdMatch[0],
+        title: single.title,
+        releaseYear: single.releaseYear,
+        type: 'movie',
+        posterUrl: single.posterUrl,
+        cast: Array.isArray(single.cast) ? single.cast.slice(0, 3).join(', ') : single.cast,
+        rating: single.rating,
+        director: single.director
+      }];
+    }
+  }
+
+  const clean = rawQuery.toLowerCase();
+  const variations = [clean];
+
+  // Smart spelling/plural/franchise expansions
+  if (clean.includes('x-man') || clean.includes('x man')) {
+    variations.push(clean.replace('x-man', 'x-men').replace('x man', 'x men'));
+  } else if (clean.includes('x-men') || clean.includes('x men')) {
+    variations.push(clean.replace('x-men', 'x-man').replace('x men', 'x man'));
+  }
+  if (clean.includes('spider man') || clean.includes('spiderman')) {
+    variations.push('spider-man');
+  }
+  if (clean.includes('iron man') || clean.includes('ironman')) {
+    variations.push('iron man');
+  }
+
+  const resultsMap = new Map();
+
+  // 2. Query IMDb Suggestion API for each variation
+  for (const v of variations) {
+    try {
+      const sanitized = v.replace(/[^a-z0-9\s]/g, ' ').trim().replace(/\s+/g, '_');
+      const imdbSuggestUrl = `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(sanitized)}.json`;
+      const res = await fetch(imdbSuggestUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'application/json'
+        }
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json && Array.isArray(json.d)) {
+          for (const item of json.d) {
+            if (item.id && !resultsMap.has(item.id)) {
+              let poster = item.i?.imageUrl || '';
+              if (poster && poster.includes('._V1_')) {
+                poster = poster.replace(/_V1_.*\.jpg/, '_V1_FMjpg_UX400_.jpg');
+              }
+              const typeLabel = item.q || item.qid || 'feature';
+              resultsMap.set(item.id, {
+                imdbId: item.id,
+                title: item.l,
+                releaseYear: item.y || (item.tl ? parseInt(item.tl) : null),
+                type: typeLabel === 'feature' ? 'Movie' : (typeLabel === 'tvSeries' ? 'TV Series' : typeLabel),
+                posterUrl: poster,
+                cast: item.s || '',
+                rank: item.rank || 999999
+              });
+            }
+          }
+        }
+      }
+    } catch (e) {
+      // Non-blocking
+    }
+  }
+
+  // 3. Query OMDb Search for rich title coverage
+  const omdbKeys = ['b9a5e69d', 'trilogy', 'a9b2b5c8', '3a8f59d9'];
+  for (const v of variations) {
+    for (const key of omdbKeys) {
+      try {
+        const res = await fetch(`https://www.omdbapi.com/?s=${encodeURIComponent(v)}&apikey=${key}`);
+        const omdbRes = await res.json();
+        if (omdbRes && omdbRes.Search && Array.isArray(omdbRes.Search)) {
+          for (const item of omdbRes.Search) {
+            if (item.imdbID) {
+              const existing = resultsMap.get(item.imdbID);
+              const poster = item.Poster && item.Poster !== 'N/A' ? item.Poster : (existing?.posterUrl || '');
+              if (existing) {
+                if (!existing.posterUrl && poster) existing.posterUrl = poster;
+                if (!existing.releaseYear && item.Year) existing.releaseYear = parseInt(item.Year);
+              } else {
+                resultsMap.set(item.imdbID, {
+                  imdbId: item.imdbID,
+                  title: item.Title,
+                  releaseYear: parseInt(item.Year) || null,
+                  type: item.Type === 'movie' ? 'Movie' : (item.Type === 'series' ? 'TV Series' : (item.Type || 'Movie')),
+                  posterUrl: poster,
+                  cast: '',
+                  rank: 50000
+                });
+              }
+            }
+          }
+          break;
+        }
+      } catch (e) {
+        // Try next key
+      }
+    }
+  }
+
+  // 4. Sort candidates:
+  // - Full Movies / TV Series ahead of games or miscellaneous
+  // - Closer title match to search query
+  // - IMDb popularity / rank
+  const cleanNorm = clean.replace(/[^a-z0-9]/g, '');
+  const cleanNormAlt = clean.includes('xman') ? 'xmen' : (clean.includes('xmen') ? 'xman' : '');
+
+  const sorted = Array.from(resultsMap.values()).sort((a, b) => {
+    const aIsMovie = ['movie', 'feature', 'tv series', 'series'].includes((a.type || '').toLowerCase());
+    const bIsMovie = ['movie', 'feature', 'tv series', 'series'].includes((b.type || '').toLowerCase());
+    if (aIsMovie && !bIsMovie) return -1;
+    if (!aIsMovie && bIsMovie) return 1;
+
+    const normA = (a.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    const normB = (b.title || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    const isExactA = normA === cleanNorm || (cleanNormAlt && normA === cleanNormAlt);
+    const isExactB = normB === cleanNorm || (cleanNormAlt && normB === cleanNormAlt);
+    if (isExactA && !isExactB) return -1;
+    if (!isExactA && isExactB) return 1;
+
+    const startsA = normA.startsWith(cleanNorm) || (cleanNormAlt && normA.startsWith(cleanNormAlt));
+    const startsB = normB.startsWith(cleanNorm) || (cleanNormAlt && normB.startsWith(cleanNormAlt));
+    if (startsA && !startsB) return -1;
+    if (!startsA && startsB) return 1;
+
+    return (a.rank || 999999) - (b.rank || 999999);
+  });
+
+  return sorted.slice(0, 30);
 }

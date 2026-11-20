@@ -1,7 +1,7 @@
 import Movie from '../models/Movie.js';
 import Category from '../models/Category.js';
 import { logAdminActivity } from '../utils/logger.js';
-import { fetchMovieMetadata } from '../utils/movieMetadata.js';
+import { fetchMovieMetadata, searchMovieCandidates } from '../utils/movieMetadata.js';
 import { extractDirectStreamUrl } from '../utils/streamResolver.js';
 
 // @desc    Get active movie genres/categories
@@ -47,18 +47,40 @@ export const resolveStream = async (req, res, next) => {
   }
 };
 
-// @desc    Auto-fill movie details by title
+// @desc    Search IMDb / OMDb movie candidates for autocomplete / multi-choice selection
+// @route   GET /api/movies/search-imdb
+export const searchMovieCandidatesController = async (req, res, next) => {
+  try {
+    const { query, title } = req.query;
+    const term = (query || title || '').trim();
+    if (!term) {
+      return res.status(400).json({ success: false, message: 'Please provide a search query' });
+    }
+
+    const results = await searchMovieCandidates(term);
+    res.json({
+      success: true,
+      count: results.length,
+      data: results
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Auto-fill movie details by title or IMDb ID
 // @route   GET /api/movies/autofill
 export const autofillMovie = async (req, res, next) => {
   try {
-    const { title } = req.query;
-    if (!title || !title.trim()) {
-      return res.status(400).json({ success: false, message: 'Please enter a movie title to auto-fill details' });
+    const { title, imdbId } = req.query;
+    const target = (imdbId || title || '').trim();
+    if (!target) {
+      return res.status(400).json({ success: false, message: 'Please enter a movie title or IMDb ID to auto-fill details' });
     }
 
-    const metadata = await fetchMovieMetadata(title.trim());
+    const metadata = await fetchMovieMetadata(target);
     if (!metadata) {
-      return res.status(404).json({ success: false, message: `Could not find metadata for "${title}". Please enter manually.` });
+      return res.status(404).json({ success: false, message: `Could not find metadata for "${target}". Please enter manually.` });
     }
 
     res.json({

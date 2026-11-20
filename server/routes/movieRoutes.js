@@ -6,6 +6,7 @@ import {
   updateMovie,
   deleteMovie,
   autofillMovie,
+  searchMovieCandidatesController,
   resolveStream,
   getMovieGenres
 } from '../controllers/movieController.js';
@@ -16,7 +17,10 @@ const router = express.Router();
 // Public route to get active movie genres/categories
 router.get('/genres', getMovieGenres);
 
-// Auto-fill movie metadata by title (Admin only)
+// Search IMDb / OMDb candidates for auto-fill selection (Admin only)
+router.get('/search-imdb', protect, authorize('admin', 'super_admin', 'content_manager'), searchMovieCandidatesController);
+
+// Auto-fill movie metadata by title or IMDb ID (Admin only)
 router.get('/autofill', protect, authorize('admin', 'super_admin', 'content_manager'), autofillMovie);
 
 // Resolve stream pages (e.g. onestream.today) to extract direct video stream URL

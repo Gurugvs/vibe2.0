@@ -23,6 +23,12 @@ const AdminMovies = () => {
   const [autofillStatus, setAutofillStatus] = useState('');
   const [newStillUrl, setNewStillUrl] = useState('');
 
+  // IMDb Multi-Candidate Search State
+  const [candidates, setCandidates] = useState([]);
+  const [candidatesLoading, setCandidatesLoading] = useState(false);
+  const [showCandidates, setShowCandidates] = useState(false);
+  const [selectedCandidateId, setSelectedCandidateId] = useState(null);
+
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -48,45 +54,98 @@ const AdminMovies = () => {
     featured: false
   });
 
+  const applyMetadataToForm = (d) => {
+    setFormData(prev => ({
+      ...prev,
+      title: d.title || prev.title,
+      director: d.director || prev.director,
+      directorImage: d.directorImage || prev.directorImage,
+      directorRole: d.directorRole || prev.directorRole,
+      directorDetails: d.directorDetails || prev.directorDetails,
+      cast: Array.isArray(d.cast) ? d.cast.join(', ') : (d.cast || prev.cast),
+      castMembers: d.castMembers || prev.castMembers,
+      releaseYear: d.releaseYear || prev.releaseYear,
+      duration: d.duration || prev.duration,
+      rating: d.rating || prev.rating,
+      ratingSource: 'IMDb',
+      genres: d.genres || prev.genres,
+      studio: d.studio || prev.studio,
+      posterUrl: d.posterUrl || prev.posterUrl,
+      backdropUrl: d.backdropUrl || prev.backdropUrl,
+      screenshots: (d.screenshots && d.screenshots.length > 0) ? d.screenshots : prev.screenshots,
+      trailerUrl: d.trailerUrl || prev.trailerUrl,
+      description: d.description || prev.description
+    }));
+    setAutofillStatus(`✓ Loaded "${d.title}" (${d.releaseYear}) • ★ ${d.rating} IMDb`);
+    setTimeout(() => setAutofillStatus(''), 7000);
+  };
+
   const handleAutofill = async (targetTitle = formData.title) => {
-    const query = (targetTitle || '').trim();
+    const query = (targetTitle || formData.title || '').trim();
     if (!query) {
-      alert('Please enter a movie title or IMDb ID/link first (e.g. Inception, Oppenheimer, tt1375666)');
+      alert('Please enter a movie title or IMDb ID/link first (e.g. Inception, X-Men, Oppenheimer, tt1375666)');
       return;
     }
 
+    // If query is an exact IMDb ID or link, fetch directly
+    if (/^tt\d{7,9}$/i.test(query) || query.includes('imdb.com/title/')) {
+      handleAutofillDirect(query);
+      return;
+    }
+
+    // Otherwise, search all candidates from IMDb & OMDb so the admin can pick the exact movie!
+    setCandidatesLoading(true);
+    setShowCandidates(true);
+    setCandidates([]);
+    setAutofillStatus('');
+
+    try {
+      const res = await API.get(`/movies/search-imdb?query=${encodeURIComponent(query)}`);
+      if (res.data?.success && Array.isArray(res.data?.data) && res.data.data.length > 0) {
+        setCandidates(res.data.data);
+      } else {
+        handleAutofillDirect(query);
+      }
+    } catch (err) {
+      console.warn('Search candidates error:', err);
+      handleAutofillDirect(query);
+    } finally {
+      setCandidatesLoading(false);
+    }
+  };
+
+  const handleAutofillDirect = async (query) => {
     setAutofillLoading(true);
     setAutofillStatus('');
     try {
-      const res = await API.get(`/movies/autofill?title=${encodeURIComponent(query)}`);
+      const isId = /^tt\d{7,9}$/i.test(query);
+      const endpoint = isId ? `/movies/autofill?imdbId=${encodeURIComponent(query)}` : `/movies/autofill?title=${encodeURIComponent(query)}`;
+      const res = await API.get(endpoint);
       if (res.data?.success && res.data?.data) {
-        const d = res.data.data;
-        setFormData(prev => ({
-          ...prev,
-          title: d.title || prev.title,
-          director: d.director || prev.director,
-          directorImage: d.directorImage || prev.directorImage,
-          directorRole: d.directorRole || prev.directorRole,
-          directorDetails: d.directorDetails || prev.directorDetails,
-          cast: Array.isArray(d.cast) ? d.cast.join(', ') : (d.cast || prev.cast),
-          castMembers: d.castMembers || prev.castMembers,
-          releaseYear: d.releaseYear || prev.releaseYear,
-          duration: d.duration || prev.duration,
-          rating: d.rating || prev.rating,
-          ratingSource: 'IMDb',
-          genres: d.genres || prev.genres,
-          studio: d.studio || prev.studio,
-          posterUrl: d.posterUrl || prev.posterUrl,
-          backdropUrl: d.backdropUrl || prev.backdropUrl,
-          screenshots: (d.screenshots && d.screenshots.length > 0) ? d.screenshots : prev.screenshots,
-          trailerUrl: d.trailerUrl || prev.trailerUrl,
-          description: d.description || prev.description
-        }));
-        setAutofillStatus(`Fetched "${d.title}" (${d.releaseYear}) from IMDb! Rating: ★ ${d.rating}`);
-        setTimeout(() => setAutofillStatus(''), 6000);
+        applyMetadataToForm(res.data.data);
       }
     } catch (err) {
       alert(err.response?.data?.message || 'Could not fetch IMDb details for this title. Please check the name or enter manually.');
+    } finally {
+      setAutofillLoading(false);
+    }
+  };
+
+  const handleSelectCandidate = async (candidate) => {
+    if (!candidate) return;
+    setSelectedCandidateId(candidate.imdbId);
+    setAutofillLoading(true);
+    setAutofillStatus(`Fetching full details for "${candidate.title}" (${candidate.releaseYear || ''})...`);
+
+    try {
+      const param = candidate.imdbId ? `imdbId=${encodeURIComponent(candidate.imdbId)}` : `title=${encodeURIComponent(candidate.title)}`;
+      const res = await API.get(`/movies/autofill?${param}`);
+      if (res.data?.success && res.data?.data) {
+        applyMetadataToForm(res.data.data);
+        setShowCandidates(false);
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not fetch IMDb details for this title.');
     } finally {
       setAutofillLoading(false);
     }
@@ -96,6 +155,9 @@ const AdminMovies = () => {
     setEditingMovie(null);
     setAutofillStatus('');
     setNewStillUrl('');
+    setCandidates([]);
+    setShowCandidates(false);
+    setSelectedCandidateId(null);
     setFormData({
       title: '',
       description: '',
@@ -127,6 +189,9 @@ const AdminMovies = () => {
     setEditingMovie(movie);
     setAutofillStatus('');
     setNewStillUrl('');
+    setCandidates([]);
+    setShowCandidates(false);
+    setSelectedCandidateId(null);
     setFormData({
       ...movie,
       directorImage: movie.directorImage || '',
@@ -578,40 +643,57 @@ const AdminMovies = () => {
         maxWidth="max-w-2xl"
       >
         <form onSubmit={handleSave} className="space-y-4">
-          {/* Movie Title with IMDb Fetch Engine */}
+          {/* Movie Title with IMDb Multi-Result Search Engine */}
           <div className="p-3.5 rounded-2xl bg-white/[0.03] border border-white/10 space-y-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-2">
                 <label className="block text-xs font-bold text-white">Movie Title / IMDb Search</label>
                 <span className="px-1.5 py-0.5 rounded bg-[#F5C518] text-black font-black text-[10px] tracking-tight shadow-sm select-none">
                   IMDb
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => handleAutofill()}
-                disabled={autofillLoading || !formData.title.trim()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F5C518] hover:bg-[#F5C518]/90 text-black font-extrabold text-xs transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                title="Fetch Director, Cast, Release Year, Duration, Genres, Poster, Backdrop, Trailer, and Description from IMDb"
-              >
-                {autofillLoading ? (
-                  <>
-                    <span className="w-3.5 h-3.5 rounded-full border-2 border-black border-t-transparent animate-spin" />
-                    <span>Fetching IMDb Data...</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="px-1 py-0.2 rounded bg-black text-[#F5C518] font-black text-[9px] tracking-tighter">IMDb</span>
-                    <span>Fetch from IMDb</span>
-                  </>
+              <div className="flex items-center gap-2">
+                {candidates.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCandidates(!showCandidates)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white/90 hover:text-white font-bold text-xs transition-all cursor-pointer"
+                  >
+                    <span>{showCandidates ? 'Hide Results' : `View All Results (${candidates.length})`}</span>
+                  </button>
                 )}
-              </button>
+                <button
+                  type="button"
+                  onClick={() => handleAutofill()}
+                  disabled={autofillLoading || candidatesLoading || !formData.title.trim()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F5C518] hover:bg-[#F5C518]/90 text-black font-extrabold text-xs transition-all shadow-md active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  title="Search IMDb & OMDb to show all matching titles"
+                >
+                  {candidatesLoading ? (
+                    <>
+                      <span className="w-3.5 h-3.5 rounded-full border-2 border-black border-t-transparent animate-spin" />
+                      <span>Searching IMDb...</span>
+                    </>
+                  ) : autofillLoading ? (
+                    <>
+                      <span className="w-3.5 h-3.5 rounded-full border-2 border-black border-t-transparent animate-spin" />
+                      <span>Loading Details...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Search className="w-3.5 h-3.5 text-black stroke-[2.5]" />
+                      <span>Search All Results</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
+
             <div className="relative">
               <input
                 type="text"
                 required
-                placeholder="Enter movie name (e.g. Inception, Oppenheimer) or IMDb ID (tt1375666)..."
+                placeholder="Enter movie name (e.g. X-Men, Inception, Oppenheimer) or IMDb ID (tt0120903)..."
                 value={formData.title}
                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                 onKeyDown={(e) => {
@@ -620,18 +702,146 @@ const AdminMovies = () => {
                     handleAutofill(e.target.value);
                   }
                 }}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F5C518] focus:ring-1 focus:ring-[#F5C518]/50 transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F5C518] focus:ring-1 focus:ring-[#F5C518]/50 transition-all pr-10"
               />
+              <button
+                type="button"
+                onClick={() => handleAutofill()}
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-white/40 hover:text-[#F5C518] transition-colors"
+                title="Search"
+              >
+                <Search className="w-3.5 h-3.5" />
+              </button>
             </div>
+
             <p className="text-[11px] text-white/50 flex items-center justify-between">
-              <span>Type movie name or IMDb link, then click <strong>Fetch from IMDb</strong> (or hit <strong>Enter</strong>)</span>
+              <span>Type movie name (e.g. <strong>x-man</strong>), then click <strong>Search All Results</strong> to view and choose your film</span>
               <span className="text-[10px] font-mono text-white/40">Powered by IMDb & OMDb</span>
             </p>
+
             {autofillStatus && (
               <p className="text-[11px] font-bold text-emerald-400 pt-1 flex items-center gap-1.5 animate-fade-in">
                 <CheckCircle className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
                 <span>{autofillStatus}</span>
               </p>
+            )}
+
+            {/* Interactive Search Results List */}
+            {showCandidates && (
+              <div className="mt-3 p-3 rounded-2xl bg-[#0B0E17]/95 border border-[#F5C518]/30 shadow-2xl space-y-2.5">
+                <div className="flex items-center justify-between pb-2 border-b border-white/10 sticky top-0 bg-[#0B0E17]/95 backdrop-blur-md z-10">
+                  <div className="flex items-center gap-2">
+                    <Search className="w-3.5 h-3.5 text-[#F5C518]" />
+                    <span className="text-xs font-bold text-white">
+                      {candidatesLoading
+                        ? 'Searching IMDb & OMDb for all matches...'
+                        : `All Search Results (${candidates.length})`}
+                    </span>
+                    {!candidatesLoading && candidates.length > 0 && (
+                      <span className="text-[10px] text-white/50 hidden sm:inline">
+                        — Click any title to auto-fill
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowCandidates(false)}
+                    className="text-[11px] text-white/50 hover:text-white px-2 py-0.5 rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1"
+                  >
+                    <X className="w-3 h-3" />
+                    <span>Close</span>
+                  </button>
+                </div>
+
+                {candidatesLoading ? (
+                  <div className="py-8 text-center text-xs text-white/70 flex flex-col items-center justify-center gap-2">
+                    <span className="w-5 h-5 rounded-full border-2 border-[#F5C518] border-t-transparent animate-spin" />
+                    <span>Finding all cinematic editions and franchise titles...</span>
+                  </div>
+                ) : candidates.length > 0 ? (
+                  <div className="grid grid-cols-1 gap-2 max-h-72 overflow-y-auto pr-1 no-scrollbar">
+                    {candidates.map((c) => (
+                      <div
+                        key={c.imdbId || c.title}
+                        onClick={() => handleSelectCandidate(c)}
+                        className={`group flex items-center gap-3 p-2.5 rounded-xl border transition-all cursor-pointer ${
+                          selectedCandidateId === c.imdbId
+                            ? 'bg-[#F5C518]/20 border-[#F5C518] shadow-[0_0_15px_rgba(245,197,24,0.2)]'
+                            : 'bg-white/[0.04] hover:bg-white/[0.08] border-white/[0.08] hover:border-[#F5C518]/50'
+                        }`}
+                      >
+                        {c.posterUrl ? (
+                          <img
+                            src={c.posterUrl}
+                            alt={c.title}
+                            className="w-11 h-16 object-cover rounded-lg bg-black/40 border border-white/10 flex-shrink-0 shadow-sm"
+                            onError={(e) => {
+                              e.currentTarget.style.display = 'none';
+                            }}
+                          />
+                        ) : (
+                          <div className="w-11 h-16 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center text-white/30 flex-shrink-0">
+                            <Film className="w-5 h-5 text-white/40" />
+                          </div>
+                        )}
+
+                        <div className="flex-1 min-w-0 text-left">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <h4 className="font-bold text-white text-xs sm:text-sm group-hover:text-[#F5C518] transition-colors truncate max-w-[280px]">
+                              {c.title}
+                            </h4>
+                            {c.releaseYear && (
+                              <span className="text-[11px] text-white/70 font-mono font-medium">
+                                ({c.releaseYear})
+                              </span>
+                            )}
+                            <span className="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-mono text-white/80 uppercase">
+                              {c.type || 'Movie'}
+                            </span>
+                          </div>
+
+                          {c.cast && (
+                            <p className="text-[11px] text-white/60 truncate mt-1 font-sans">
+                              {c.cast}
+                            </p>
+                          )}
+
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[10px] font-mono text-[#F5C518] font-semibold">
+                              {c.imdbId}
+                            </span>
+                            {c.director && (
+                              <span className="text-[10px] text-white/40">
+                                Dir: {c.director}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleSelectCandidate(c);
+                          }}
+                          disabled={autofillLoading && selectedCandidateId === c.imdbId}
+                          className="px-3 py-1.5 rounded-lg bg-[#F5C518] hover:bg-[#F5C518]/90 text-black font-extrabold text-xs transition-all flex-shrink-0 shadow active:scale-95 disabled:opacity-50 cursor-pointer"
+                        >
+                          {autofillLoading && selectedCandidateId === c.imdbId ? (
+                            <span className="w-3.5 h-3.5 rounded-full border-2 border-black border-t-transparent animate-spin inline-block" />
+                          ) : (
+                            'Select'
+                          )}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="py-6 text-center text-xs text-white/50">
+                    No matching titles found on IMDb. Try a different title or keyword.
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
