@@ -59,19 +59,34 @@ const MovieCard = ({ movie, className = '', showInfo = false, onPlay = null }) =
           </div>
         </div>
 
-        {/* Top Badges (Floating Star Rating & Bookmark) */}
+        {/* Center Quick Play Trailer Action (Animates on Hover) */}
+        {onPlay && (
+          <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-15">
+            <button
+              onClick={handlePlayClick}
+              className="w-12 h-12 rounded-full bg-[#D9A441] text-[#090B10] flex items-center justify-center shadow-[0_0_25px_rgba(217,164,65,0.6)] transform scale-75 group-hover:scale-100 hover:scale-110 hover:bg-[#ECC266] transition-all duration-300 pointer-events-auto cursor-pointer"
+              title="Watch Trailer"
+            >
+              <Play className="w-5 h-5 ml-0.5 fill-current" />
+            </button>
+          </div>
+        )}
+
+        {/* Top Badges (Floating Star Rating & Bookmark - Animated on Hover) */}
         <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none z-20">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#090B10]/85 backdrop-blur-md text-xs font-bold text-[#D9A441] border border-white/[0.08] shadow-sm">
-            <Star className="w-3.5 h-3.5 fill-[#D9A441]" />
+          {/* Star Rating Badge - Animates in from top-left */}
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#090B10]/90 backdrop-blur-md text-xs font-bold text-[#D9A441] border border-white/[0.12] shadow-lg transform -translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 ease-out">
+            <Star className="w-3.5 h-3.5 fill-[#D9A441] transform group-hover:rotate-12 transition-transform duration-300" />
             <span>{movie.rating ? Number(movie.rating).toFixed(1) : '8.5'}</span>
           </div>
 
+          {/* Bookmark Action Button - Animates in from top-right */}
           <button
             onClick={handleWatchlistClick}
-            className={`p-2 rounded-xl backdrop-blur-md transition-all duration-200 pointer-events-auto border border-white/[0.08] ${
+            className={`p-2 rounded-xl backdrop-blur-md transition-all duration-300 pointer-events-auto border shadow-lg transform -translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 hover:scale-110 active:scale-95 delay-75 ${
               saved
-                ? 'bg-[#D9A441] text-[#090B10] shadow-[0_0_12px_rgba(217,164,65,0.4)]'
-                : 'bg-[#090B10]/85 text-[#A1A8B7] hover:text-white hover:bg-[#1C2230]'
+                ? 'bg-[#D9A441] text-[#090B10] border-[#D9A441] shadow-[0_0_15px_rgba(217,164,65,0.5)]'
+                : 'bg-[#090B10]/90 text-[#A1A8B7] hover:text-white hover:bg-[#1C2230] border-white/[0.12]'
             }`}
             title={saved ? 'Remove from Watchlist' : 'Add to Watchlist'}
           >
@@ -79,9 +94,9 @@ const MovieCard = ({ movie, className = '', showInfo = false, onPlay = null }) =
           </button>
         </div>
 
-        {/* Bottom Duration Badge (Visible when not hovered) */}
+        {/* Bottom Duration Badge - Animates in from bottom-right on Hover */}
         {movie.duration && (
-          <span className="absolute bottom-3 right-3 z-10 text-xs font-medium px-2 py-0.5 rounded-lg bg-[#090B10]/85 backdrop-blur-md text-[#A1A8B7] border border-white/[0.06] group-hover:opacity-0 transition-opacity duration-200">
+          <span className="absolute bottom-3 right-3 z-20 text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#090B10]/90 backdrop-blur-md text-[#D9A441] border border-white/[0.12] shadow-lg transform translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 ease-out delay-100">
             {movie.duration}
           </span>
         )}
