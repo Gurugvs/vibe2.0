@@ -96,7 +96,7 @@ export const autofillMovie = async (req, res, next) => {
 // @route   GET /api/movies
 export const getMovies = async (req, res, next) => {
   try {
-    const { genre, studio, universe, search, sort, page = 1, limit = 12, featured, isPublished, all } = req.query;
+    const { genre, studio, universe, series, contentType, search, sort, page = 1, limit = 12, featured, isPublished, all } = req.query;
     const query = {};
 
     if (all !== 'true') {
@@ -121,6 +121,14 @@ export const getMovies = async (req, res, next) => {
       query.universe = { $regex: universe, $options: 'i' };
     }
 
+    if (series && series !== 'All') {
+      query.series = { $regex: series, $options: 'i' };
+    }
+
+    if (contentType && contentType !== 'All') {
+      query.contentType = contentType;
+    }
+
     if (featured === 'true') {
       query.featured = true;
     } else if (featured === 'false') {
@@ -133,6 +141,7 @@ export const getMovies = async (req, res, next) => {
         { director: { $regex: search, $options: 'i' } },
         { studio: { $regex: search, $options: 'i' } },
         { universe: { $regex: search, $options: 'i' } },
+        { series: { $regex: search, $options: 'i' } },
         { cast: { $elemMatch: { $regex: search, $options: 'i' } } }
       ];
     }

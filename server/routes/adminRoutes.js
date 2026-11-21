@@ -19,6 +19,12 @@ import {
   updateCategory,
   deleteCategory
 } from '../controllers/adminController.js';
+import {
+  getAdminMovieUniverses,
+  createMovieUniverse,
+  updateMovieUniverse,
+  deleteMovieUniverse
+} from '../controllers/movieUniverseController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
@@ -60,5 +66,14 @@ router.route('/categories')
 router.route('/categories/:id')
   .put(authorize('content_manager', 'admin', 'super_admin'), updateCategory)
   .delete(authorize('content_manager', 'admin', 'super_admin'), deleteCategory);
+
+// Cinematic Universe Bars (Admin Management)
+router.route('/movie-universes')
+  .get(getAdminMovieUniverses)
+  .post(authorize('content_manager', 'admin', 'super_admin'), createMovieUniverse);
+
+router.route('/movie-universes/:id')
+  .put(authorize('content_manager', 'admin', 'super_admin'), updateMovieUniverse)
+  .delete(authorize('content_manager', 'admin', 'super_admin'), deleteMovieUniverse);
 
 export default router;

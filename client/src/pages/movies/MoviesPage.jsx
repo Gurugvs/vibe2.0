@@ -36,6 +36,7 @@ import MovieCard from '../../components/cards/MovieCard';
 import MediaPlayer from '../../components/players/MediaPlayer';
 import SafeImage from '../../components/common/SafeImage';
 import { CardSkeleton } from '../../components/common/LoadingSkeleton';
+import AdminUniverseModal from '../../components/admin/AdminUniverseModal';
 import { useLibrary } from '../../context/LibraryContext';
 import { useAuth } from '../../context/AuthContext';
 
@@ -172,15 +173,145 @@ const STUDIO_COLLECTIONS = [
   }
 ];
 
+// Film Series & Sagas Hubs (Franchise Collections)
+export const SERIES_COLLECTIONS = [
+  {
+    id: 'The Avengers Saga',
+    title: 'The Avengers Saga',
+    shortName: 'The Avengers',
+    subtitle: 'Earth\'s mightiest heroes & the Infinity Gauntlet',
+    universe: 'Marvel Studios',
+    color: '#E62429',
+    badge: 'MCU SAGA',
+    image: 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=700&q=80'
+  },
+  {
+    id: 'The Dark Knight Trilogy',
+    title: 'The Dark Knight Trilogy',
+    shortName: 'The Dark Knight',
+    subtitle: 'Christopher Nolan\'s definitive Batman masterpiece',
+    universe: 'DC Studios',
+    color: '#0078F0',
+    badge: 'NOLAN TRILOGY',
+    image: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=700&q=80'
+  },
+  {
+    id: 'Spider-Man Saga',
+    title: 'Spider-Man Multiverse',
+    shortName: 'Spider-Man',
+    subtitle: 'Homecoming, Far From Home, No Way Home & Spider-Verse',
+    universe: 'Marvel Studios',
+    color: '#EF4444',
+    badge: 'SPIDER-VERSE',
+    image: 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=700&q=80'
+  },
+  {
+    id: 'Guardians of the Galaxy',
+    title: 'Guardians of the Galaxy',
+    shortName: 'Guardians',
+    subtitle: 'James Gunn\'s cosmic rock \'n\' roll space opera',
+    universe: 'Marvel Studios',
+    color: '#F59E0B',
+    badge: 'COSMIC TRILOGY',
+    image: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=700&q=80'
+  },
+  {
+    id: 'Deadpool Collection',
+    title: 'Deadpool Collection',
+    shortName: 'Deadpool',
+    subtitle: 'The Merc with a Mouth meets Wolverine',
+    universe: 'Marvel Studios',
+    color: '#DC2626',
+    badge: 'R-RATED SAGA',
+    image: 'https://images.unsplash.com/photo-1569003339405-ea396a5a8a90?auto=format&fit=crop&w=700&q=80'
+  },
+  {
+    id: 'Batman Collection',
+    title: 'Batman & Gotham Universe',
+    shortName: 'Batman Universe',
+    subtitle: 'The Batman, The Penguin & Gotham underworld',
+    universe: 'DC Studios',
+    color: '#3B82F6',
+    badge: 'GOTHAM SAGA',
+    image: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=700&q=80'
+  },
+  {
+    id: 'Iron Man Trilogy',
+    title: 'Iron Man Trilogy',
+    shortName: 'Iron Man',
+    subtitle: 'Tony Stark\'s evolution from billionaire to savior',
+    universe: 'Marvel Studios',
+    color: '#D97706',
+    badge: 'STARK TRILOGY',
+    image: 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=700&q=80'
+  },
+  {
+    id: 'DC Extended Universe',
+    title: 'DC Extended Universe',
+    shortName: 'Justice League DCEU',
+    subtitle: 'Zack Snyder\'s Justice League, Man of Steel & Superman',
+    universe: 'DC Studios',
+    color: '#2563EB',
+    badge: 'JUSTICE LEAGUE',
+    image: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=700&q=80'
+  },
+  {
+    id: 'MCU Multiverse Saga',
+    title: 'Marvel Cinematic Series',
+    shortName: 'Marvel Series',
+    subtitle: 'Loki, WandaVision, Moon Knight & multiversal TV sagas',
+    universe: 'Marvel Studios',
+    color: '#8B5CF6',
+    badge: 'ORIGINAL SERIES',
+    image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=700&q=80'
+  }
+];
+
+const DEFAULT_UNIVERSE_BARS = [
+  {
+    _id: 'default-marvel',
+    name: 'Marvel Studios',
+    title: 'Marvel Cinematic Universe',
+    badge: 'MARVEL STUDIOS',
+    subtitle: 'Avengers • Deadpool & Wolverine • X-Men • Spider-Verse',
+    logoUrl: '/logos/marvel-studios.svg',
+    backdropUrl: 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=1920&q=80',
+    brandColor: '#E62429',
+    accentColor: '#EF4444',
+    filterKey: 'Marvel Studios',
+    order: 1,
+    isActive: true
+  },
+  {
+    _id: 'default-dc',
+    name: 'DC Studios',
+    title: 'DC Universe & Legends',
+    badge: 'DC STUDIOS',
+    subtitle: 'The Dark Knight Saga • Joker • Gotham Legends & DC Gods',
+    logoUrl: '/logos/dc-studios.svg',
+    backdropUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1920&q=80',
+    brandColor: '#0078F0',
+    accentColor: '#3B82F6',
+    filterKey: 'DC Studios',
+    order: 2,
+    isActive: true
+  }
+];
+
 const MoviesPage = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isAdmin = ['admin', 'super_admin', 'content_manager'].includes(user?.role);
   const { isSaved, toggleSave, library, continueWatching } = useLibrary();
 
   // Core Data States
   const [allMovies, setAllMovies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activePlayer, setActivePlayer] = useState(null);
+
+  // Dynamic Universe Bars (Managed by Admin)
+  const [universeBars, setUniverseBars] = useState(DEFAULT_UNIVERSE_BARS);
+  const [isUniverseModalOpen, setIsUniverseModalOpen] = useState(false);
 
   // Hero Carousel State
   const [heroIndex, setHeroIndex] = useState(0);
@@ -190,6 +321,8 @@ const MoviesPage = () => {
   const [selectedGenre, setSelectedGenre] = useState('All');
   const [selectedStudio, setSelectedStudio] = useState('All');
   const [selectedUniverse, setSelectedUniverse] = useState('All'); // 'All', 'Marvel Studios', 'DC Studios'
+  const [selectedSeries, setSelectedSeries] = useState('All'); // 'All' or specific saga name
+  const [selectedContentType, setSelectedContentType] = useState('all'); // 'all', 'movie', 'series'
   const [sortBy, setSortBy] = useState('trending'); // 'trending', 'rating', 'newest', 'title'
 
   // Navigation & UI Refs
@@ -201,6 +334,8 @@ const MoviesPage = () => {
   const marvelScrollRef = useRef(null);
   const dcScrollRef = useRef(null);
   const universeSlateScrollRef = useRef(null);
+  const seriesSlateScrollRef = useRef(null);
+  const tvSeriesScrollRef = useRef(null);
   const disneyScrollRef = useRef(null);
   const wbScrollRef = useRef(null);
   const universalScrollRef = useRef(null);
@@ -211,16 +346,29 @@ const MoviesPage = () => {
   // Dynamic Genres controlled by Admin
   const [genres, setGenres] = useState(GENRE_COLLECTIONS);
 
-  // Fetch full catalog & admin-controlled genres
+  // Fetch dynamic universe bars managed by admin
+  const fetchUniverseBars = async () => {
+    try {
+      const res = await API.get('/movies/universes');
+      if (res.data?.success && Array.isArray(res.data?.data) && res.data.data.length > 0) {
+        setUniverseBars(res.data.data);
+      }
+    } catch (err) {
+      console.warn('[fetchUniverseBars] Using defaults:', err);
+    }
+  };
+
+  // Fetch full catalog, admin-controlled genres & universe bars
   useEffect(() => {
     fetchCatalog();
     fetchGenres();
+    fetchUniverseBars();
   }, []);
 
   const fetchCatalog = async () => {
     try {
       setLoading(true);
-      const res = await API.get('/movies?limit=60&sort=trending');
+      const res = await API.get('/movies?limit=150&sort=trending');
       if (res.data.success) {
         setAllMovies(res.data.data);
       }
@@ -329,6 +477,18 @@ const MoviesPage = () => {
       result = result.filter((m) => uMatchIds.includes(m._id));
     }
 
+    // Series / Franchise Filter
+    if (selectedSeries !== 'All') {
+      result = result.filter((m) => m.series && m.series.toLowerCase() === selectedSeries.toLowerCase());
+    }
+
+    // Content Type Filter ('all', 'movie', 'series')
+    if (selectedContentType === 'series') {
+      result = result.filter((m) => m.contentType === 'series' || (m.duration && m.duration.toLowerCase().includes('season')));
+    } else if (selectedContentType === 'movie') {
+      result = result.filter((m) => m.contentType !== 'series');
+    }
+
     // Sorting
     if (sortBy === 'rating') {
       result.sort((a, b) => (b.rating || 0) - (a.rating || 0));
@@ -342,7 +502,19 @@ const MoviesPage = () => {
     }
 
     return result;
-  }, [allMovies, selectedGenre, selectedStudio, selectedUniverse, sortBy]);
+  }, [allMovies, selectedGenre, selectedStudio, selectedUniverse, selectedSeries, selectedContentType, sortBy]);
+
+  // Dedicated Cinematic Series & Sagas Lists
+  const activeSeriesMovies = useMemo(() => {
+    if (selectedSeries === 'All') return [];
+    return allMovies
+      .filter((m) => m.series && m.series.toLowerCase() === selectedSeries.toLowerCase())
+      .sort((a, b) => (a.seriesOrder || 1) - (b.seriesOrder || 1));
+  }, [allMovies, selectedSeries]);
+
+  const tvSeriesList = useMemo(() => {
+    return allMovies.filter((m) => m.contentType === 'series' || (m.duration && m.duration.toLowerCase().includes('season')));
+  }, [allMovies]);
 
   // Dedicated Cinematic Universe Lists (Marvel Studios & DC Studios)
   const marvelList = useMemo(() => getMoviesByUniverse('Marvel Studios'), [allMovies]);
@@ -409,13 +581,17 @@ const MoviesPage = () => {
     if (selectedGenre !== 'All') count += 1;
     if (selectedStudio !== 'All') count += 1;
     if (selectedUniverse !== 'All') count += 1;
+    if (selectedSeries !== 'All') count += 1;
+    if (selectedContentType !== 'all') count += 1;
     return count;
-  }, [selectedGenre, selectedStudio, selectedUniverse]);
+  }, [selectedGenre, selectedStudio, selectedUniverse, selectedSeries, selectedContentType]);
 
   const resetAllFilters = () => {
     setSelectedGenre('All');
     setSelectedStudio('All');
     setSelectedUniverse('All');
+    setSelectedSeries('All');
+    setSelectedContentType('all');
     setSortBy('trending');
   };
 
@@ -899,7 +1075,7 @@ const MoviesPage = () => {
       </section>
 
       {/* ─────────────────────────────────────────────────────────────
-          7. CINEMATIC UNIVERSES (Marvel Studios & DC Studios)
+          7. CINEMATIC UNIVERSES (Marvel Studios, DC Studios & Franchise Bars)
       ───────────────────────────────────────────────────────────── */}
       <section id="cinematic-universes" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
@@ -916,7 +1092,27 @@ const MoviesPage = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && (
+              <>
+                <button
+                  onClick={() => setIsUniverseModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EF4444] hover:bg-[#DC2626] text-white border border-[#EF4444]/40 text-xs font-bold transition-all shadow-[0_0_12px_rgba(239,68,68,0.35)] cursor-pointer"
+                  title="Admin: Add new cinematic universe bar"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Bar</span>
+                </button>
+                <button
+                  onClick={() => setIsUniverseModalOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/80 hover:text-white border border-white/[0.08] text-xs font-semibold transition-all cursor-pointer"
+                  title="Admin: Manage existing universe bars"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>Manage Bars</span>
+                </button>
+              </>
+            )}
             {selectedUniverse !== 'All' && (
               <button
                 onClick={() => setSelectedUniverse('All')}
@@ -929,69 +1125,98 @@ const MoviesPage = () => {
           </div>
         </div>
 
-        {/* Universe Spotlight Cards: Marvel Studios & DC Studios */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-10">
-          {/* 1. Marvel Studios Card */}
-          <button
-            onClick={() => handleUniverseCardClick('Marvel Studios')}
-            className={`group relative overflow-hidden rounded-2xl border p-5 sm:p-6 text-left transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(239,68,68,0.25)] cursor-pointer ${
-              selectedUniverse === 'Marvel Studios'
-                ? 'border-[#EF4444] bg-[#1a0808] ring-2 ring-[#EF4444]/60'
-                : 'border-white/[0.08] hover:border-[#EF4444]/40 bg-[#11141C]'
-            }`}
-          >
-            <div className="absolute inset-0 bg-gradient-to-br from-[#450a0a]/90 via-[#220707]/70 to-[#090B10] opacity-70 group-hover:opacity-90 transition-opacity" />
-            <div className="relative z-10 flex flex-col justify-between h-full min-h-[140px]">
-              <div className="flex items-center justify-between">
-                <span className="px-3 py-1 rounded-md bg-[#E62429] text-white font-black text-xs tracking-wider shadow-md uppercase">
-                  MARVEL STUDIOS
-                </span>
-                <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/10 text-white/90">
-                  {marvelList.length} Films
-                </span>
-              </div>
-              <div className="mt-4">
-                <h3 className="font-manrope text-xl sm:text-2xl font-black text-white group-hover:text-[#EF4444] transition-colors flex items-center gap-2">
-                  <span>Marvel Cinematic Universe</span>
-                  <Zap className="w-4 h-4 text-[#EF4444] fill-current" />
-                </h3>
-                <p className="text-xs sm:text-sm text-[#A1A8B7] mt-1 font-sans">
-                  Avengers • Deadpool & Wolverine • X-Men • Spider-Verse
-                </p>
-              </div>
-            </div>
-          </button>
+        {/* Universe Spotlight Cards: Dynamically loaded and managed by Admin */}
+        <div className={`grid grid-cols-1 ${universeBars.length > 2 ? 'md:grid-cols-3' : 'md:grid-cols-2'} gap-4 sm:gap-6 mb-10`}>
+          {universeBars.map((bar) => {
+            const isSelected = selectedUniverse.toLowerCase() === bar.filterKey.toLowerCase();
+            const count = allMovies.filter((m) =>
+              (m.universe && m.universe.toLowerCase() === bar.filterKey.toLowerCase()) ||
+              (m.studio && m.studio.toLowerCase().includes(bar.filterKey.toLowerCase()))
+            ).length;
 
-          {/* 2. DC Studios Card */}
-          <button
-            onClick={() => handleUniverseCardClick('DC Studios')}
-            className={`group relative overflow-hidden rounded-2xl border p-5 sm:p-6 text-left transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(59,130,246,0.25)] cursor-pointer ${
-              selectedUniverse === 'DC Studios'
-                ? 'border-[#3B82F6] bg-[#0c162c] ring-2 ring-[#3B82F6]/60'
-                : 'border-white/[0.08] hover:border-[#3B82F6]/40 bg-[#11141C]'
-            }`}
-          >
-            <div className="absolute inset-0 bg-gradient-to-br from-[#172554]/90 via-[#0c142b]/70 to-[#090B10] opacity-70 group-hover:opacity-90 transition-opacity" />
-            <div className="relative z-10 flex flex-col justify-between h-full min-h-[140px]">
-              <div className="flex items-center justify-between">
-                <span className="px-3 py-1 rounded-md bg-[#0078F0] text-white font-black text-xs tracking-wider shadow-md uppercase">
-                  DC STUDIOS
-                </span>
-                <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/10 text-white/90">
-                  {dcList.length} Films
-                </span>
-              </div>
-              <div className="mt-4">
-                <h3 className="font-manrope text-xl sm:text-2xl font-black text-white group-hover:text-[#3B82F6] transition-colors flex items-center gap-2">
-                  <span>DC Universe & Legends</span>
-                  <Shield className="w-4 h-4 text-[#3B82F6]" />
-                </h3>
-                <p className="text-xs sm:text-sm text-[#A1A8B7] mt-1 font-sans">
-                  The Dark Knight Saga • Joker • Gotham Legends & DC Gods
-                </p>
-              </div>
-            </div>
-          </button>
+            return (
+              <button
+                key={bar._id || bar.name}
+                onClick={() => handleUniverseCardClick(bar.filterKey)}
+                className={`group relative overflow-hidden rounded-2xl border p-5 sm:p-6 text-left transition-all duration-300 transform hover:-translate-y-1 cursor-pointer min-h-[170px] flex flex-col justify-between ${
+                  isSelected
+                    ? 'ring-2 shadow-2xl'
+                    : 'border-white/[0.08] hover:border-white/20 bg-[#11141C]'
+                }`}
+                style={{
+                  borderColor: isSelected ? bar.brandColor : undefined,
+                  boxShadow: isSelected ? `0 0 25px ${bar.brandColor}55` : undefined
+                }}
+              >
+                {/* Background Backdrop Image with Atmospheric Gradient */}
+                {bar.backdropUrl && (
+                  <img
+                    src={bar.backdropUrl}
+                    alt={bar.title}
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-30 group-hover:opacity-45"
+                  />
+                )}
+                <div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background: `linear-gradient(135deg, ${bar.brandColor}bb 0%, #090B10ea 65%, #090B10 100%)`
+                  }}
+                />
+
+                {/* Top Header: Badge, Logo, and Film Count */}
+                <div className="relative z-10 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="px-3 py-1 rounded-md text-white font-black text-xs tracking-wider shadow-md uppercase"
+                      style={{ backgroundColor: bar.brandColor }}
+                    >
+                      {bar.badge || 'STUDIOS'}
+                    </span>
+                    {isAdmin && (
+                      <span
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setIsUniverseModalOpen(true);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 px-2 py-0.5 rounded-md bg-black/60 hover:bg-black/90 text-white/90 hover:text-white transition-opacity text-[10px] font-bold border border-white/20"
+                        title="Edit this bar"
+                      >
+                        Edit Bar
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    {/* Authentic Brand Logo Image */}
+                    {bar.logoUrl && (
+                      <img
+                        src={bar.logoUrl}
+                        alt={`${bar.name} Logo`}
+                        className="h-7 sm:h-8 max-w-[130px] sm:max-w-[160px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] filter"
+                      />
+                    )}
+                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-white/90 shadow">
+                      {count} {count === 1 ? 'Film' : 'Films'}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Bottom Details: Title and Subtitle */}
+                <div className="relative z-10 mt-6">
+                  <h3
+                    className="font-manrope text-xl sm:text-2xl font-black text-white transition-colors flex items-center gap-2"
+                    style={{ color: isSelected ? bar.brandColor : '#FFFFFF' }}
+                  >
+                    <span>{bar.title}</span>
+                    <Zap className="w-4 h-4 fill-current opacity-80" style={{ color: bar.brandColor }} />
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#A1A8B7] mt-1 font-sans line-clamp-2">
+                    {bar.subtitle}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {/* Universe Shelves: Filtered vs Default */}
@@ -1047,9 +1272,11 @@ const MoviesPage = () => {
               <div>
                 <div className="flex items-end justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <span className="px-2.5 py-1 rounded bg-[#E62429] text-white font-black text-xs tracking-wider shadow">
-                      MARVEL
-                    </span>
+                    <img
+                      src="/logos/marvel-studios.svg"
+                      alt="Marvel Studios"
+                      className="h-7 max-w-[130px] object-contain drop-shadow"
+                    />
                     <div>
                       <h3 className="font-manrope text-lg sm:text-xl font-bold text-white flex items-center gap-1.5">
                         <span>Marvel Studios Universe</span>
@@ -1106,9 +1333,11 @@ const MoviesPage = () => {
               <div>
                 <div className="flex items-end justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <span className="px-2.5 py-1 rounded bg-[#0078F0] text-white font-black text-xs tracking-wider shadow">
-                      DC
-                    </span>
+                    <img
+                      src="/logos/dc-studios.svg"
+                      alt="DC Studios"
+                      className="h-7 max-w-[130px] object-contain drop-shadow"
+                    />
                     <div>
                       <h3 className="font-manrope text-lg sm:text-xl font-bold text-white flex items-center gap-1.5">
                         <span>DC Studios Universe</span>
@@ -1159,6 +1388,196 @@ const MoviesPage = () => {
                 </div>
               </div>
             )}
+          </div>
+        )}
+      </section>
+
+      {/* ─────────────────────────────────────────────────────────────
+          7B. LEGENDARY FILM SERIES & SAGAS (Franchise Collections)
+      ───────────────────────────────────────────────────────────── */}
+      <section id="film-series" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D9A441] uppercase tracking-wider mb-1">
+              <Layers className="w-3.5 h-3.5" />
+              <span>Franchise Sagas</span>
+            </div>
+            <h2 className="font-manrope text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Legendary Film Series & Sagas
+            </h2>
+            <p className="text-xs sm:text-sm text-[#707889] mt-0.5">
+              Explore multipart cinematic franchises and sequential story arcs across Marvel, DC & timeless epics
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {selectedSeries !== 'All' && (
+              <button
+                onClick={() => setSelectedSeries('All')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-[#D9A441] border border-[#D9A441]/30 text-xs font-semibold transition-all shadow-sm cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Show All Series</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Series Sagas Hub Quick Cards */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4 mb-8">
+          {SERIES_COLLECTIONS.map((ser) => {
+            const isSelected = selectedSeries === ser.id;
+            const count = allMovies.filter((m) => m.series && m.series.toLowerCase() === ser.id.toLowerCase()).length;
+            return (
+              <button
+                key={ser.id}
+                onClick={() => setSelectedSeries(selectedSeries === ser.id ? 'All' : ser.id)}
+                className={`group relative h-40 sm:h-44 rounded-2xl overflow-hidden border text-left transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl cursor-pointer ${
+                  isSelected
+                    ? 'border-[#D9A441] ring-2 ring-[#D9A441]/50 shadow-[0_0_20px_rgba(217,164,65,0.4)]'
+                    : 'border-white/[0.08] hover:border-white/25'
+                }`}
+              >
+                <img
+                  src={ser.image}
+                  alt={ser.title}
+                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-[#090B10]/75 to-transparent" />
+                <div className="absolute inset-0 p-3.5 flex flex-col justify-end z-10">
+                  <div className="flex items-center justify-between mb-1">
+                    <span
+                      className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider text-white shadow"
+                      style={{ backgroundColor: ser.color }}
+                    >
+                      {ser.badge}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#A1A8B7]">
+                      {count} {count === 1 ? 'Title' : 'Titles'}
+                    </span>
+                  </div>
+                  <h3 className="font-manrope font-bold text-sm sm:text-base text-white group-hover:text-[#D9A441] transition-colors line-clamp-1">
+                    {ser.shortName}
+                  </h3>
+                  <p className="text-[11px] text-[#A1A8B7] line-clamp-1 mt-0.5 font-normal">
+                    {ser.subtitle}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Selected Series Slate in Sequential Chronological Order */}
+        {selectedSeries !== 'All' ? (
+          <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#171B25] to-[#11141C] border border-[#D9A441]/30 shadow-2xl mb-8">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <span className="text-xs font-semibold text-[#D9A441] uppercase tracking-wider flex items-center gap-1.5 mb-1">
+                  <Layers className="w-3.5 h-3.5" /> Sequential Franchise Order
+                </span>
+                <h3 className="font-manrope text-xl sm:text-2xl font-bold text-white">
+                  {selectedSeries}
+                </h3>
+                <p className="text-xs text-[#707889] mt-0.5">
+                  Showing {activeSeriesMovies.length} cinematic titles in story order
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => scrollShelf(seriesSlateScrollRef, 'left')}
+                  className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => scrollShelf(seriesSlateScrollRef, 'right')}
+                  className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={seriesSlateScrollRef}
+              className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+            >
+              {activeSeriesMovies.map((movie, idx) => (
+                <div key={movie._id} className="relative flex-shrink-0">
+                  <div className="absolute top-2 left-2 z-30 px-2.5 py-0.5 rounded-md bg-[#090B10]/90 backdrop-blur-md text-[10px] font-black text-[#D9A441] border border-white/[0.12] shadow">
+                    Part {movie.seriesOrder || idx + 1}
+                  </div>
+                  <MovieCard
+                    movie={movie}
+                    onPlay={openTrailerModal}
+                    className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Dedicated Cinematic TV Series Shelf (Loki, The Penguin, WandaVision, Peacemaker, etc.) */}
+        {tvSeriesList.length > 0 && (
+          <div className="mt-8 mb-4">
+            <div className="flex items-end justify-between mb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-8 h-8 rounded-xl bg-[#8B5CF6]/15 border border-[#8B5CF6]/30 flex items-center justify-center text-[#8B5CF6]">
+                  <Tv className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-manrope text-lg sm:text-xl font-bold text-white flex items-center gap-2">
+                    <span>Cinematic TV Series & Shows</span>
+                    <span className="px-2 py-0.5 rounded bg-[#8B5CF6] text-white text-[10px] font-black tracking-wider">
+                      SERIES
+                    </span>
+                  </h3>
+                  <p className="text-xs text-[#707889]">
+                    Marvel & DC original series — Loki, The Penguin, WandaVision, Peacemaker & Moon Knight ({tvSeriesList.length} shows)
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setSelectedContentType(selectedContentType === 'series' ? 'all' : 'series')}
+                  className="text-xs font-semibold text-[#8B5CF6] hover:underline mr-2 cursor-pointer"
+                >
+                  View All Series &rarr;
+                </button>
+                <button
+                  onClick={() => scrollShelf(tvSeriesScrollRef, 'left')}
+                  className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                  aria-label="Scroll TV Series left"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => scrollShelf(tvSeriesScrollRef, 'right')}
+                  className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                  aria-label="Scroll TV Series right"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={tvSeriesScrollRef}
+              className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+            >
+              {tvSeriesList.map((show) => (
+                <MovieCard
+                  key={show._id}
+                  movie={show}
+                  onPlay={openTrailerModal}
+                  className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                />
+              ))}
+            </div>
           </div>
         )}
       </section>
@@ -1720,7 +2139,9 @@ const MoviesPage = () => {
               <span>Full Filmography</span>
             </div>
             <h2 className="font-manrope text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              {selectedUniverse !== 'All'
+              {selectedSeries !== 'All'
+                ? `${selectedSeries} Collection`
+                : selectedUniverse !== 'All'
                 ? `${selectedUniverse} Collection`
                 : selectedStudio !== 'All'
                 ? `${selectedStudio} Collection`
@@ -1747,7 +2168,7 @@ const MoviesPage = () => {
         </div>
 
         {/* Studio & Universe Quick-Filter Bar */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-4 no-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto pb-3 mb-3 no-scrollbar">
           <span className="text-xs text-[#707889] font-medium mr-1 flex items-center gap-1.5 flex-shrink-0">
             <Building2 className="w-3.5 h-3.5 text-[#D9A441]" /> Hubs & Studios:
           </span>
@@ -1771,13 +2192,13 @@ const MoviesPage = () => {
               setSelectedStudio('All');
               setSelectedUniverse(selectedUniverse === 'Marvel Studios' ? 'All' : 'Marvel Studios');
             }}
-            className={`px-3 py-1 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex-shrink-0 flex items-center gap-1 ${
+            className={`px-3 py-1 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex-shrink-0 flex items-center gap-1.5 ${
               selectedUniverse === 'Marvel Studios'
                 ? 'bg-[#E62429] text-white shadow-[0_0_12px_rgba(230,36,41,0.5)]'
                 : 'bg-[#171B25] text-[#EF4444] hover:bg-[#EF4444]/15 border border-[#EF4444]/30'
             }`}
           >
-            <Zap className="w-3 h-3 fill-current" />
+            <img src="/logos/marvel-studios.svg" alt="Marvel" className="h-3.5 max-w-[50px] object-contain" />
             <span>Marvel Studios</span>
           </button>
           <button
@@ -1785,13 +2206,13 @@ const MoviesPage = () => {
               setSelectedStudio('All');
               setSelectedUniverse(selectedUniverse === 'DC Studios' ? 'All' : 'DC Studios');
             }}
-            className={`px-3 py-1 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex-shrink-0 flex items-center gap-1 ${
+            className={`px-3 py-1 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex-shrink-0 flex items-center gap-1.5 ${
               selectedUniverse === 'DC Studios'
                 ? 'bg-[#0078F0] text-white shadow-[0_0_12px_rgba(0,120,240,0.5)]'
                 : 'bg-[#171B25] text-[#3B82F6] hover:bg-[#3B82F6]/15 border border-[#3B82F6]/30'
             }`}
           >
-            <Shield className="w-3 h-3" />
+            <img src="/logos/dc-studios.svg" alt="DC" className="h-3.5 max-w-[28px] object-contain" />
             <span>DC Studios</span>
           </button>
 
@@ -1812,6 +2233,63 @@ const MoviesPage = () => {
               {st.shortName}
             </button>
           ))}
+        </div>
+
+        {/* Content Type Toggle & Series Sagas Bar */}
+        <div className="flex flex-wrap items-center gap-2 pb-4 mb-4 border-b border-white/[0.06]">
+          <div className="inline-flex items-center p-1 rounded-xl bg-[#171B25] border border-white/[0.08] mr-2">
+            <button
+              onClick={() => setSelectedContentType('all')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                selectedContentType === 'all'
+                  ? 'bg-[#D9A441] text-[#090B10] shadow'
+                  : 'text-[#A1A8B7] hover:text-white'
+              }`}
+            >
+              All Titles
+            </button>
+            <button
+              onClick={() => setSelectedContentType('movie')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                selectedContentType === 'movie'
+                  ? 'bg-[#D9A441] text-[#090B10] shadow'
+                  : 'text-[#A1A8B7] hover:text-white'
+              }`}
+            >
+              Movies Only
+            </button>
+            <button
+              onClick={() => setSelectedContentType('series')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                selectedContentType === 'series'
+                  ? 'bg-[#8B5CF6] text-white shadow'
+                  : 'text-[#8B5CF6] hover:text-white'
+              }`}
+            >
+              <Tv className="w-3.5 h-3.5" />
+              <span>Series & TV ({tvSeriesList.length})</span>
+            </button>
+          </div>
+
+          {/* Series Sagas Quick Chips */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <span className="text-[11px] text-[#707889] font-medium mr-1 flex items-center gap-1 flex-shrink-0">
+              <Layers className="w-3 h-3 text-[#D9A441]" /> Sagas:
+            </span>
+            {SERIES_COLLECTIONS.map((ser) => (
+              <button
+                key={ser.id}
+                onClick={() => setSelectedSeries(selectedSeries === ser.id ? 'All' : ser.id)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap cursor-pointer flex-shrink-0 ${
+                  selectedSeries === ser.id
+                    ? 'bg-[#D9A441] text-[#090B10] font-bold'
+                    : 'bg-[#171B25] text-[#A1A8B7] hover:text-white border border-white/[0.06]'
+                }`}
+              >
+                {ser.shortName}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Responsive Poster Grid (Full Screen Expansion) */}
@@ -1877,6 +2355,15 @@ const MoviesPage = () => {
           itemId={activePlayer._id}
         />
       )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          11. ADMIN CINEMATIC UNIVERSE & FRANCHISE BARS MANAGER MODAL
+      ───────────────────────────────────────────────────────────── */}
+      <AdminUniverseModal
+        isOpen={isUniverseModalOpen}
+        onClose={() => setIsUniverseModalOpen(false)}
+        onUpdated={fetchUniverseBars}
+      />
     </div>
   );
 };

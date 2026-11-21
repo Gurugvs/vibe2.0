@@ -37,6 +37,32 @@ const movieSchema = new mongoose.Schema({
     default: null,
     index: true
   },
+  series: {
+    type: String,
+    default: null,
+    index: true
+  },
+  seriesOrder: {
+    type: Number,
+    default: 1
+  },
+  contentType: {
+    type: String,
+    enum: ['movie', 'series'],
+    default: 'movie',
+    index: true
+  },
+  seasons: [{
+    seasonNumber: { type: Number, default: 1 },
+    title: { type: String, default: 'Season 1' },
+    episodes: [{
+      episodeNumber: { type: Number, default: 1 },
+      title: { type: String, default: '' },
+      duration: { type: String, default: '' },
+      videoUrl: { type: String, default: '' },
+      thumbnail: { type: String, default: '' }
+    }]
+  }],
   director: {
     type: String,
     default: 'Unknown'

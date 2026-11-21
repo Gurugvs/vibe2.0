@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Film, Plus, Edit, Trash2, Search, Eye, EyeOff, Star, CheckCircle, Download, ExternalLink, Sparkles, Wand2, Camera, Image as ImageIcon, X } from 'lucide-react';
+import { Film, Plus, Edit, Trash2, Search, Eye, EyeOff, Star, CheckCircle, Download, ExternalLink, Sparkles, Wand2, Camera, Image as ImageIcon, X, Zap } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
+import AdminUniverseModal from '../../components/admin/AdminUniverseModal';
 
 const AdminMovies = () => {
   const [movies, setMovies] = useState([]);
@@ -18,6 +19,7 @@ const AdminMovies = () => {
 
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isUniverseModalOpen, setIsUniverseModalOpen] = useState(false);
   const [editingMovie, setEditingMovie] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [autofillLoading, setAutofillLoading] = useState(false);
@@ -393,6 +395,15 @@ const AdminMovies = () => {
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            onClick={() => setIsUniverseModalOpen(true)}
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-[#EF4444] border border-[#EF4444]/30 text-xs font-bold transition-all hover:border-[#EF4444]/60 cursor-pointer shadow-sm"
+            title="Manage Cinematic Universe and Franchise Bars (Marvel, DC, etc.)"
+          >
+            <Zap className="w-4 h-4 fill-current" />
+            <span>Universe Bars</span>
+          </button>
+
           <button
             onClick={handleOpenAdd}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#6366F1] text-white text-xs font-bold shadow-[0_0_20px_rgba(99,102,241,0.3)] hover:bg-[#5255e2] transition-all active:scale-95"
@@ -1261,6 +1272,13 @@ const AdminMovies = () => {
           </div>
         </form>
       </GlassModal>
+
+      {/* Cinematic Universe Bars Manager Modal */}
+      <AdminUniverseModal
+        isOpen={isUniverseModalOpen}
+        onClose={() => setIsUniverseModalOpen(false)}
+        onUpdated={fetchMovies}
+      />
     </div>
   );
 };

@@ -42,6 +42,18 @@ const MovieCard = ({ movie, className = '', showInfo = false, onPlay = null }) =
         <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-[#090B10]/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 z-10">
           {/* Quick Details in Overlay */}
           <div className="transform translate-y-1 group-hover:translate-y-0 transition-transform duration-300">
+            <div className="flex items-center gap-1.5 mb-1">
+              {movie.contentType === 'series' && (
+                <span className="px-1.5 py-0.5 rounded bg-[#8B5CF6] text-[10px] font-black text-white uppercase tracking-wider shadow-sm">
+                  SERIES
+                </span>
+              )}
+              {movie.series && (
+                <span className="text-[11px] font-semibold text-[#D9A441] truncate max-w-[160px]" title={movie.series}>
+                  {movie.series}
+                </span>
+              )}
+            </div>
             <h4 className="font-manrope font-bold text-white text-sm sm:text-base line-clamp-1 leading-snug drop-shadow-sm">
               {movie.title}
             </h4>

@@ -10,9 +10,13 @@ import {
   resolveStream,
   getMovieGenres
 } from '../controllers/movieController.js';
+import { getMovieUniverses } from '../controllers/movieUniverseController.js';
 import { protect, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
+
+// Public route to get active universe bars
+router.get('/universes', getMovieUniverses);
 
 // Public route to get active movie genres/categories
 router.get('/genres', getMovieGenres);
