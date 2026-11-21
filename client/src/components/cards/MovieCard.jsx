@@ -23,7 +23,7 @@ const MovieCard = ({ movie, className = '', showInfo = false, onPlay = null }) =
   };
 
   const hasCustomWidth = className.includes('w-');
-  const widthClasses = hasCustomWidth ? '' : 'w-44 sm:w-52 flex-shrink-0';
+  const widthClasses = hasCustomWidth ? '' : 'w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0';
 
   return (
     <div
@@ -39,16 +39,16 @@ const MovieCard = ({ movie, className = '', showInfo = false, onPlay = null }) =
         />
 
         {/* Cinematic Gradient Vignette Overlay on Hover */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-[#090B10]/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3.5 z-10">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-[#090B10]/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-4 z-10">
           {/* Quick Details in Overlay */}
           <div className="transform translate-y-1 group-hover:translate-y-0 transition-transform duration-300">
-            <h4 className="font-manrope font-semibold text-white text-xs sm:text-sm line-clamp-1 leading-snug drop-shadow-sm">
+            <h4 className="font-manrope font-bold text-white text-sm sm:text-base line-clamp-1 leading-snug drop-shadow-sm">
               {movie.title}
             </h4>
-            <div className="flex items-center gap-1.5 text-[11px] text-[#A1A8B7] mt-1 font-sans">
+            <div className="flex items-center gap-2 text-xs text-[#A1A8B7] mt-1 font-sans">
               <span>{movie.releaseYear}</span>
               <span>•</span>
-              <span className="truncate max-w-[90px]">{movie.genres?.[0] || 'Movie'}</span>
+              <span className="truncate max-w-[120px]">{movie.genres?.[0] || 'Movie'}</span>
               {movie.duration && (
                 <>
                   <span>•</span>
@@ -60,28 +60,28 @@ const MovieCard = ({ movie, className = '', showInfo = false, onPlay = null }) =
         </div>
 
         {/* Top Badges (Floating Star Rating & Bookmark) */}
-        <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between pointer-events-none z-20">
-          <div className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#090B10]/80 backdrop-blur-md text-[11px] font-bold text-[#D9A441] border border-white/[0.08] shadow-sm">
-            <Star className="w-3 h-3 fill-[#D9A441]" />
+        <div className="absolute top-3 inset-x-3 flex items-center justify-between pointer-events-none z-20">
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#090B10]/85 backdrop-blur-md text-xs font-bold text-[#D9A441] border border-white/[0.08] shadow-sm">
+            <Star className="w-3.5 h-3.5 fill-[#D9A441]" />
             <span>{movie.rating ? Number(movie.rating).toFixed(1) : '8.5'}</span>
           </div>
 
           <button
             onClick={handleWatchlistClick}
-            className={`p-1.5 rounded-lg backdrop-blur-md transition-all duration-200 pointer-events-auto border border-white/[0.08] ${
+            className={`p-2 rounded-xl backdrop-blur-md transition-all duration-200 pointer-events-auto border border-white/[0.08] ${
               saved
                 ? 'bg-[#D9A441] text-[#090B10] shadow-[0_0_12px_rgba(217,164,65,0.4)]'
-                : 'bg-[#090B10]/80 text-[#A1A8B7] hover:text-white hover:bg-[#1C2230]'
+                : 'bg-[#090B10]/85 text-[#A1A8B7] hover:text-white hover:bg-[#1C2230]'
             }`}
             title={saved ? 'Remove from Watchlist' : 'Add to Watchlist'}
           >
-            <Bookmark className={`w-3.5 h-3.5 ${saved ? 'fill-current' : ''}`} />
+            <Bookmark className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
           </button>
         </div>
 
         {/* Bottom Duration Badge (Visible when not hovered) */}
         {movie.duration && (
-          <span className="absolute bottom-2.5 right-2.5 z-10 text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-[#090B10]/80 backdrop-blur-md text-[#A1A8B7] border border-white/[0.06] group-hover:opacity-0 transition-opacity duration-200">
+          <span className="absolute bottom-3 right-3 z-10 text-xs font-medium px-2 py-0.5 rounded-lg bg-[#090B10]/85 backdrop-blur-md text-[#A1A8B7] border border-white/[0.06] group-hover:opacity-0 transition-opacity duration-200">
             {movie.duration}
           </span>
         )}

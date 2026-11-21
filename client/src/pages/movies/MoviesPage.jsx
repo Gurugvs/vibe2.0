@@ -462,7 +462,7 @@ const MoviesPage = () => {
 
   const scrollShelf = (ref, direction) => {
     if (ref.current) {
-      const scrollAmount = direction === 'left' ? -480 : 480;
+      const scrollAmount = direction === 'left' ? -680 : 680;
       ref.current.scrollBy({ left: scrollAmount, behavior: 'smooth' });
     }
   };
@@ -799,18 +799,22 @@ const MoviesPage = () => {
         {/* Carousel Items */}
         <div
           ref={trendingScrollRef}
-          className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+          className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
         >
           {loading
             ? Array(6)
                 .fill(0)
-                .map((_, i) => <CardSkeleton key={i} />)
+                .map((_, i) => (
+                  <div key={i} className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0">
+                    <CardSkeleton />
+                  </div>
+                ))
             : trendingList.map((movie) => (
                 <MovieCard
                   key={movie._id}
                   movie={movie}
                   onPlay={openTrailerModal}
-                  className="w-44 sm:w-52"
+                  className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
                 />
               ))}
         </div>
@@ -847,15 +851,15 @@ const MoviesPage = () => {
           )}
         </div>
 
-        {/* Dynamic Genre Visual Cards Grid (Full Screen Fluid) */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 xl:grid-cols-10 gap-3.5 sm:gap-4">
+        {/* Dynamic Genre Visual Cards Grid (Cinematic 2-Row Balanced Grid) */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
           {genres.map((genre) => {
             const isSelected = selectedGenre === genre.id;
             return (
               <button
                 key={genre.id}
                 onClick={() => handleGenreCardClick(genre.id)}
-                className={`group relative h-36 sm:h-44 rounded-2xl overflow-hidden border text-left transition-all duration-300 transform hover:-translate-y-1.5 hover:shadow-[0_12px_30px_rgba(0,0,0,0.6)] ${
+                className={`group relative h-44 sm:h-52 md:h-56 rounded-2xl overflow-hidden border text-left transition-all duration-300 transform hover:-translate-y-1.5 hover:shadow-[0_16px_36px_rgba(0,0,0,0.6)] ${
                   isSelected
                     ? 'border-[#D9A441] ring-2 ring-[#D9A441]/50'
                     : 'border-white/[0.08] hover:border-white/20'
@@ -877,14 +881,14 @@ const MoviesPage = () => {
                 <div className="absolute inset-0 bg-[#090B10]/30 group-hover:bg-transparent transition-colors" />
 
                 {/* Content */}
-                <div className="absolute inset-0 p-3.5 flex flex-col justify-end z-10">
+                <div className="absolute inset-0 p-4 sm:p-5 flex flex-col justify-end z-10">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-manrope font-bold text-sm sm:text-base text-white group-hover:text-[#D9A441] transition-colors">
+                    <h3 className="font-manrope font-bold text-base sm:text-lg text-white group-hover:text-[#D9A441] transition-colors">
                       {genre.label}
                     </h3>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#A1A8B7] group-hover:text-white transform group-hover:translate-x-1 transition-all" />
+                    <ArrowRight className="w-4 h-4 text-[#A1A8B7] group-hover:text-white transform group-hover:translate-x-1 transition-all" />
                   </div>
-                  <p className="text-[11px] text-[#A1A8B7] line-clamp-1 mt-0.5 font-normal">
+                  <p className="text-xs sm:text-sm text-[#A1A8B7] line-clamp-1 mt-1 font-normal">
                     {genre.tagline}
                   </p>
                 </div>
@@ -1024,14 +1028,14 @@ const MoviesPage = () => {
 
             <div
               ref={universeSlateScrollRef}
-              className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+              className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
             >
               {activeUniverseMovies.map((movie) => (
                 <MovieCard
                   key={movie._id}
                   movie={movie}
                   onPlay={openTrailerModal}
-                  className="w-44 sm:w-52 flex-shrink-0"
+                  className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
                 />
               ))}
             </div>
@@ -1083,14 +1087,14 @@ const MoviesPage = () => {
 
                 <div
                   ref={marvelScrollRef}
-                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                  className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
                 >
                   {marvelList.map((movie) => (
                     <MovieCard
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-44 sm:w-52 flex-shrink-0"
+                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1142,14 +1146,14 @@ const MoviesPage = () => {
 
                 <div
                   ref={dcScrollRef}
-                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                  className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
                 >
                   {dcList.map((movie) => (
                     <MovieCard
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-44 sm:w-52 flex-shrink-0"
+                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1280,7 +1284,7 @@ const MoviesPage = () => {
 
             <div
               ref={studioSlateScrollRef}
-              className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+              className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
             >
               {activeStudioMovies.length > 0 ? (
                 activeStudioMovies.map((movie) => (
@@ -1288,7 +1292,7 @@ const MoviesPage = () => {
                     key={movie._id}
                     movie={movie}
                     onPlay={openTrailerModal}
-                    className="w-44 sm:w-52 flex-shrink-0"
+                    className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
                   />
                 ))
               ) : (
@@ -1345,14 +1349,14 @@ const MoviesPage = () => {
 
                 <div
                   ref={disneyScrollRef}
-                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                  className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
                 >
                   {disneyList.map((movie) => (
                     <MovieCard
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-44 sm:w-52 flex-shrink-0"
+                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1403,14 +1407,14 @@ const MoviesPage = () => {
 
                 <div
                   ref={wbScrollRef}
-                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                  className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
                 >
                   {wbList.map((movie) => (
                     <MovieCard
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-44 sm:w-52 flex-shrink-0"
+                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1461,14 +1465,14 @@ const MoviesPage = () => {
 
                 <div
                   ref={universalScrollRef}
-                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                  className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
                 >
                   {universalList.map((movie) => (
                     <MovieCard
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-44 sm:w-52 flex-shrink-0"
+                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1519,14 +1523,14 @@ const MoviesPage = () => {
 
                 <div
                   ref={sonyScrollRef}
-                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                  className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
                 >
                   {sonyList.map((movie) => (
                     <MovieCard
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-44 sm:w-52 flex-shrink-0"
+                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1577,14 +1581,14 @@ const MoviesPage = () => {
 
                 <div
                   ref={paramountScrollRef}
-                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                  className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
                 >
                   {paramountList.map((movie) => (
                     <MovieCard
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-44 sm:w-52 flex-shrink-0"
+                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1633,14 +1637,14 @@ const MoviesPage = () => {
 
           <div
             ref={topRatedScrollRef}
-            className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+            className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
           >
             {topRatedList.map((movie) => (
               <MovieCard
                 key={movie._id}
                 movie={movie}
                 onPlay={openTrailerModal}
-                className="w-44 sm:w-52"
+                className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
               />
             ))}
           </div>
@@ -1686,14 +1690,14 @@ const MoviesPage = () => {
 
           <div
             ref={recentScrollRef}
-            className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+            className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
           >
             {recentlyAddedList.map((movie) => (
               <MovieCard
                 key={movie._id}
                 movie={movie}
                 onPlay={openTrailerModal}
-                className="w-44 sm:w-52"
+                className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
               />
             ))}
           </div>
@@ -1812,15 +1816,15 @@ const MoviesPage = () => {
 
         {/* Responsive Poster Grid (Full Screen Expansion) */}
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4 sm:gap-5 lg:gap-6">
-            {Array(14)
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-5 sm:gap-6 lg:gap-7">
+            {Array(12)
               .fill(0)
               .map((_, i) => (
                 <CardSkeleton key={i} />
               ))}
           </div>
         ) : filteredMovies.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4 sm:gap-5 lg:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-5 sm:gap-6 lg:gap-7">
             {filteredMovies.map((movie) => (
               <MovieCard
                 key={movie._id}
