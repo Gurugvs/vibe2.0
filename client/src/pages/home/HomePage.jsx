@@ -4,6 +4,7 @@ import { Play, Info, Sparkles, ChevronRight, Bookmark, Sliders, ExternalLink } f
 import API from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { useLibrary } from '../../context/LibraryContext';
+import { useMusicPlayer } from '../../context/MusicPlayerContext';
 import ContentCarousel from '../../components/common/ContentCarousel';
 import MovieCard from '../../components/cards/MovieCard';
 import AnimeCard from '../../components/cards/AnimeCard';
@@ -18,6 +19,7 @@ import SafeImage from '../../components/common/SafeImage';
 const HomePage = () => {
   const { user, isAdmin } = useAuth();
   const { continueWatching } = useLibrary();
+  const { playTrack } = useMusicPlayer();
   const navigate = useNavigate();
 
   const [homeData, setHomeData] = useState(null);
@@ -182,55 +184,65 @@ const HomePage = () => {
       {/* MAIN CONTAINER FOR CAROUSELS & SECTIONS (Full Browser Width) */}
       <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 space-y-12 mt-4 relative z-20">
 
-        {/* SECTION 6: CONTINUE WATCHING (Logged-in users) */}
-        {user && continueWatching && continueWatching.length > 0 && (
+        {/* SECTION 6: CONTINUE WATCHING (Logged-in users: Movies, Anime & Music ONLY) */}
+        {user && continueWatching && continueWatching.filter(item => item && (item.itemType === 'movie' || item.itemType === 'anime' || item.itemType === 'song') && item.content).length > 0 && (
           <ContentCarousel
             title="Continue Watching"
             subtitle="Pick up right where you left off"
           >
-            {continueWatching.map((item) => {
-              const progressPct = item.durationSeconds > 0 ? (item.progressSeconds / item.durationSeconds) * 100 : 35;
-              const content = item.content;
-              if (!content) return null;
+            {continueWatching
+              .filter(item => item && (item.itemType === 'movie' || item.itemType === 'anime' || item.itemType === 'song') && item.content)
+              .map((item) => {
+                const progressPct = item.durationSeconds > 0 ? (item.progressSeconds / item.durationSeconds) * 100 : 35;
+                const content = item.content;
+                if (!content) return null;
 
-              return (
-                <div
-                  key={item._id}
-                  onClick={() => {
-                    setActiveMedia({
-                      title: content.title,
-                      subtitle: item.itemType === 'anime' ? `Season ${item.seasonNumber} Ep ${item.episodeNumber}` : '',
-                      videoUrl: content.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-                      itemType: item.itemType,
-                      itemId: content._id
-                    });
-                  }}
-                  className="group relative flex-shrink-0 w-60 rounded-2xl liquid-glass overflow-hidden cursor-pointer hover:-translate-y-1 transition-all border border-white/15"
-                >
-                  <div className="relative aspect-video w-full overflow-hidden bg-black/40">
-                    <SafeImage
-                      src={content.backdropUrl || content.posterUrl || content.thumbnail}
-                      alt={content.title}
-                      type={item.itemType || 'default'}
-                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <div className="w-10 h-10 rounded-full bg-[#FFC900] text-black flex items-center justify-center shadow-lg">
-                        <Play className="w-5 h-5 ml-0.5 fill-black" />
+                const isSong = item.itemType === 'song';
+
+                return (
+                  <div
+                    key={item._id}
+                    onClick={() => {
+                      if (isSong) {
+                        playTrack(content);
+                      } else {
+                        setActiveMedia({
+                          title: content.title,
+                          subtitle: item.itemType === 'anime' ? `Season ${item.seasonNumber} Ep ${item.episodeNumber}` : '',
+                          videoUrl: content.videoUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
+                          itemType: item.itemType,
+                          itemId: content._id
+                        });
+                      }
+                    }}
+                    className="group relative flex-shrink-0 w-60 rounded-2xl liquid-glass overflow-hidden cursor-pointer hover:-translate-y-1 transition-all border border-white/15"
+                  >
+                    <div className="relative aspect-video w-full overflow-hidden bg-black/40">
+                      <SafeImage
+                        src={content.backdropUrl || content.posterUrl || content.coverUrl || content.thumbnail}
+                        alt={content.title}
+                        type={item.itemType || 'default'}
+                        className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className="w-10 h-10 rounded-full bg-[#FFC900] text-black flex items-center justify-center shadow-lg">
+                          <Play className="w-5 h-5 ml-0.5 fill-black" />
+                        </div>
                       </div>
                     </div>
+                    {/* Progress bar */}
+                    <div className="w-full h-1 bg-white/15">
+                      <div className="h-full bg-[#FFC900]" style={{ width: `${Math.min(100, Math.max(10, progressPct))}%` }} />
+                    </div>
+                    <div className="p-3">
+                      <h4 className="text-xs sm:text-sm font-bold text-white truncate">{content.title}</h4>
+                      <p className="text-[11px] text-white/50 capitalize">
+                        {isSong ? `Music • ${content.artist || 'Track'}` : `${item.itemType} • Resume`}
+                      </p>
+                    </div>
                   </div>
-                  {/* Progress bar */}
-                  <div className="w-full h-1 bg-white/15">
-                    <div className="h-full bg-[#FFC900]" style={{ width: `${Math.min(100, Math.max(10, progressPct))}%` }} />
-                  </div>
-                  <div className="p-3">
-                    <h4 className="text-xs sm:text-sm font-bold text-white truncate">{content.title}</h4>
-                    <p className="text-[11px] text-white/50 capitalize">{item.itemType} • Resume</p>
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
           </ContentCarousel>
         )}
 

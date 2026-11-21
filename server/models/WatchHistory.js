@@ -9,7 +9,7 @@ const watchHistorySchema = new mongoose.Schema({
   },
   itemType: {
     type: String,
-    enum: ['movie', 'anime', 'game'],
+    enum: ['movie', 'anime', 'song'],
     required: true
   },
   itemId: {
@@ -20,7 +20,7 @@ const watchHistorySchema = new mongoose.Schema({
   itemRefModel: {
     type: String,
     required: true,
-    enum: ['Movie', 'Anime', 'Game']
+    enum: ['Movie', 'Anime', 'Song']
   },
   progressSeconds: {
     type: Number,

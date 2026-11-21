@@ -2,6 +2,7 @@ import Song from '../models/Song.js';
 import Album from '../models/Album.js';
 import Artist from '../models/Artist.js';
 import PlaybackHistory from '../models/PlaybackHistory.js';
+import WatchHistory from '../models/WatchHistory.js';
 import { logAdminActivity } from '../utils/logger.js';
 import { parseYouTubePlaylist } from '../utils/playlistParser.js';
 
@@ -66,6 +67,19 @@ export const getSongById = async (req, res, next) => {
         user: req.user._id,
         song: song._id
       });
+
+      // Also record in watch/listen history so music appears in Continue Watching/Listening
+      await WatchHistory.findOneAndUpdate(
+        { user: req.user._id, itemType: 'song', itemId: song._id },
+        {
+          progressSeconds: 0,
+          durationSeconds: song.durationSeconds || 210,
+          completed: false,
+          lastWatchedAt: Date.now(),
+          itemRefModel: 'Song'
+        },
+        { upsert: true, new: true }
+      );
     }
 
     res.json({ success: true, data: song });

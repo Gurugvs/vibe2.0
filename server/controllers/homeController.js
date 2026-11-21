@@ -25,16 +25,20 @@ export const getHomepageData = async (req, res, next) => {
     let recentlyPlayed = [];
 
     if (req.user) {
-      const history = await WatchHistory.find({ user: req.user._id, completed: false })
+      const history = await WatchHistory.find({
+        user: req.user._id,
+        itemType: { $in: ['movie', 'anime', 'song'] },
+        completed: false
+      })
         .sort({ lastWatchedAt: -1 })
-        .limit(6);
+        .limit(8);
 
       continueWatching = await Promise.all(
         history.map(async (item) => {
           let content = null;
           if (item.itemType === 'movie') content = await Movie.findById(item.itemId);
           if (item.itemType === 'anime') content = await Anime.findById(item.itemId);
-          if (item.itemType === 'game') content = await Game.findById(item.itemId);
+          if (item.itemType === 'song') content = await Song.findById(item.itemId);
           return { ...item.toObject(), content };
         })
       );

@@ -192,7 +192,11 @@ export const deletePlaylist = async (req, res, next) => {
 // @route   GET /api/library/continue-watching
 export const getContinueWatching = async (req, res, next) => {
   try {
-    const history = await WatchHistory.find({ user: req.user._id })
+    const history = await WatchHistory.find({
+      user: req.user._id,
+      itemType: { $in: ['movie', 'anime', 'song'] },
+      completed: false
+    })
       .sort({ lastWatchedAt: -1 })
       .limit(10);
 
@@ -203,8 +207,8 @@ export const getContinueWatching = async (req, res, next) => {
           content = await Movie.findById(item.itemId);
         } else if (item.itemType === 'anime') {
           content = await Anime.findById(item.itemId);
-        } else if (item.itemType === 'game') {
-          content = await Game.findById(item.itemId);
+        } else if (item.itemType === 'song') {
+          content = await Song.findById(item.itemId);
         }
         return {
           ...item.toObject(),
@@ -225,10 +229,15 @@ export const updateProgress = async (req, res, next) => {
   try {
     const { itemType, itemId, progressSeconds, durationSeconds, seasonNumber, episodeNumber } = req.body;
 
+    // Disallow games in watch progress - only movies, anime, and music
+    if (!['movie', 'anime', 'song'].includes(itemType)) {
+      return res.status(400).json({ success: false, message: 'Only movies, anime, and music can be tracked in continue watching' });
+    }
+
     const modelMap = {
       movie: 'Movie',
       anime: 'Anime',
-      game: 'Game'
+      song: 'Song'
     };
 
     const itemRefModel = modelMap[itemType] || 'Movie';

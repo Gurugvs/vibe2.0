@@ -1,5 +1,4 @@
 import Game from '../models/Game.js';
-import WatchHistory from '../models/WatchHistory.js';
 import { logAdminActivity } from '../utils/logger.js';
 import { fetchGameMetadata } from '../utils/gameMetadata.js';
 
@@ -86,15 +85,6 @@ export const getGameById = async (req, res, next) => {
 
     game.plays = (game.plays || 0) + 1;
     await game.save();
-
-    // If user is authenticated, record in watch/play history
-    if (req.user) {
-      await WatchHistory.findOneAndUpdate(
-        { user: req.user._id, itemType: 'game', itemId: game._id },
-        { lastWatchedAt: Date.now(), itemRefModel: 'Game' },
-        { upsert: true, new: true }
-      );
-    }
 
     // Find similar & recommended games
     const genreTokens = (game.genre || '')
