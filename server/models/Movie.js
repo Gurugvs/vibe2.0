@@ -32,6 +32,11 @@ const movieSchema = new mongoose.Schema({
     default: 'Warner Bros. Pictures',
     index: true
   },
+  universe: {
+    type: String,
+    default: null,
+    index: true
+  },
   director: {
     type: String,
     default: 'Unknown'

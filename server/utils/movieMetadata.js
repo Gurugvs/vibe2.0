@@ -104,6 +104,20 @@ export function normalizeStudio(productionStr, title = '') {
   return 'Warner Bros. Pictures';
 }
 
+export function detectUniverse(title = '', studio = '', plot = '') {
+  const text = `${title || ''} ${studio || ''} ${plot || ''}`.toLowerCase();
+  if (/marvel|avengers|deadpool|wolverine|x-men|x men|spider-man|spiderman|iron man|thor|captain america|guardians of the galaxy|doctor strange|black panther|ant-man|hulk|thanos|loki|mcu/i.test(text)) {
+    return 'Marvel Studios';
+  }
+  if (/dc comics|dc studios|batman|dark knight|superman|wonder woman|joker|aquaman|flash|justice league|suicide squad|harley quinn|gotham|dceu/i.test(text)) {
+    return 'DC Studios';
+  }
+  if (/star wars|jedi|sith|skywalker|mandalorian/i.test(text)) {
+    return 'Star Wars';
+  }
+  return null;
+}
+
 /**
  * Resolves a person's photo and details via IMDb suggestion API and Wikipedia
  */
@@ -352,6 +366,7 @@ export async function fetchMovieMetadata(queryInput) {
       rating: parseFloat(omdbData.imdbRating) || 8.0,
       ratingSource: 'IMDb',
       studio: normalizeStudio(omdbData.Production, omdbData.Title || cleanQuery),
+      universe: detectUniverse(omdbData.Title || movieTitle, omdbData.Production || '', omdbData.Plot || ''),
       imdbId: omdbData.imdbID || imdbId,
       imdbVotes: omdbData.imdbVotes || null,
       posterUrl: poster || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
@@ -396,6 +411,7 @@ export async function fetchMovieMetadata(queryInput) {
       rating: 8.0,
       ratingSource: 'IMDb',
       studio: normalizeStudio('', imdbSuggestItem.l || cleanQuery),
+      universe: detectUniverse(imdbSuggestItem.l || cleanQuery, '', ''),
       imdbId: imdbSuggestItem.id || imdbId,
       posterUrl: poster || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=600&q=80',
       backdropUrl: backdrop,

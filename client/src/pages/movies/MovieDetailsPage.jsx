@@ -143,6 +143,7 @@ const MovieDetailsPage = () => {
   const [loading, setLoading] = useState(true);
   const [activeMedia, setActiveMedia] = useState(null);
   const directVideoRef = useRef(null);
+  const trailerIframeRef = useRef(null);
 
   // Default trailer audio to autoplay unmuted unless user preference has explicitly muted it
   const [isMuted, setIsMuted] = useState(() => {
@@ -158,16 +159,38 @@ const MovieDetailsPage = () => {
   const [isTrailerPlaying, setIsTrailerPlaying] = useState(true);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
-  // Helper to dispatch commands to YouTube iframe
+  // Helper to dispatch commands specifically to the trailer iframe
   const sendYouTubeCommand = (func, args = []) => {
     try {
-      const iframes = document.querySelectorAll('iframe');
-      iframes.forEach((f) => {
-        f.contentWindow?.postMessage(
+      if (trailerIframeRef.current?.contentWindow) {
+        trailerIframeRef.current.contentWindow.postMessage(
           JSON.stringify({ event: 'command', func, args }),
           '*'
         );
-      });
+      } else {
+        const iframes = document.querySelectorAll('iframe');
+        iframes.forEach((f) => {
+          f.contentWindow?.postMessage(
+            JSON.stringify({ event: 'command', func, args }),
+            '*'
+          );
+        });
+      }
+    } catch (e) {}
+  };
+
+  // Complete trailer stop helper (pauses, mutes, and halts audio/video)
+  const stopTrailer = () => {
+    try {
+      sendYouTubeCommand('pauseVideo', []);
+      sendYouTubeCommand('mute', []);
+      sendYouTubeCommand('stopVideo', []);
+      if (directVideoRef.current) {
+        directVideoRef.current.pause();
+        directVideoRef.current.muted = true;
+      }
+      setIsTrailerPlaying(false);
+      setIsMuted(true);
     } catch (e) {}
   };
 
@@ -188,6 +211,7 @@ const MovieDetailsPage = () => {
   };
 
   const handleUnmute = () => {
+    if (activeMedia) return;
     setIsMuted(false);
     sendYouTubeCommand('unMute', []);
     sendYouTubeCommand('setVolume', [100]);
@@ -215,6 +239,17 @@ const MovieDetailsPage = () => {
     }
   };
 
+  // Pause and mute trailer completely whenever movie playback modal is opened
+  useEffect(() => {
+    if (activeMedia) {
+      stopTrailer();
+      // Also pause global background music player if active
+      if (isPlaying && typeof togglePlay === 'function') {
+        togglePlay();
+      }
+    }
+  }, [activeMedia]);
+
   // Synchronize settings live if changed in settings tab or another window
   useEffect(() => {
     const handleSettingsSync = () => {
@@ -233,10 +268,11 @@ const MovieDetailsPage = () => {
     };
   }, []);
 
-  // Ensure trailer audio autoplays and is active (with automatic gesture unlock for strict browsers)
+  // Ensure trailer audio autoplays unmuted unless muted or movie is actively playing
   useEffect(() => {
-    if (!isMuted) {
+    if (!isMuted && !activeMedia) {
       const triggerAudio = () => {
+        if (activeMedia) return;
         sendYouTubeCommand('unMute', []);
         sendYouTubeCommand('setVolume', [100]);
         sendYouTubeCommand('playVideo', []);
@@ -252,7 +288,11 @@ const MovieDetailsPage = () => {
       const t3 = setTimeout(triggerAudio, 2500);
 
       // In case the browser requires user gesture to activate cross-origin audio:
-      const handleUserGesture = () => {
+      const handleUserGesture = (e) => {
+        // Do NOT trigger trailer sound if user is clicking to play the movie or open media
+        if (activeMedia || e?.target?.closest('button') || e?.target?.closest('a')) {
+          return;
+        }
         triggerAudio();
       };
       window.addEventListener('click', handleUserGesture, { once: true });
@@ -270,7 +310,7 @@ const MovieDetailsPage = () => {
         window.removeEventListener('scroll', handleUserGesture);
       };
     }
-  }, [isMuted, movie]);
+  }, [isMuted, movie, activeMedia]);
 
   useEffect(() => {
     const fetchMovie = async () => {
@@ -385,9 +425,10 @@ const MovieDetailsPage = () => {
       <section className="relative w-full min-h-[76vh] flex items-end overflow-hidden">
         {/* Background Layer: Live Video Trailer (Plays once on page open, no loop) / High-Res Backdrop */}
         <div className="absolute inset-0 pointer-events-none select-none overflow-hidden bg-black">
-          {autoplayVideo && ytTrailerId ? (
+          {autoplayVideo && ytTrailerId && !activeMedia ? (
             <div className="absolute inset-0 w-full h-full overflow-hidden">
               <iframe
+                ref={trailerIframeRef}
                 src={`https://www.youtube.com/embed/${ytTrailerId}?autoplay=1&mute=${isMuted ? 1 : 0}&controls=0&playsinline=1&rel=0&showinfo=0&modestbranding=1&enablejsapi=1&origin=${typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : ''}&iv_load_policy=3&disablekb=1`}
                 title={`${movie.title} Hero Trailer Background`}
                 className="w-[140%] h-[140%] -translate-x-[15%] -translate-y-[15%] object-cover opacity-95 transition-opacity duration-700"
@@ -395,7 +436,7 @@ const MovieDetailsPage = () => {
                 tabIndex="-1"
               />
             </div>
-          ) : autoplayVideo && isDirectVideo ? (
+          ) : autoplayVideo && isDirectVideo && !activeMedia ? (
             <video
               ref={directVideoRef}
               src={movie.trailerUrl}
@@ -513,14 +554,15 @@ const MovieDetailsPage = () => {
               <div className="flex flex-wrap items-center gap-3 pt-3">
                 {Boolean((movie.videoUrl && movie.videoUrl.trim()) || (movie.downloadUrl && movie.downloadUrl.trim())) && (
                   <button
-                    onClick={() =>
+                    onClick={() => {
+                      stopTrailer();
                       setActiveMedia({
                         title: movie.title,
                         subtitle: `${movie.releaseYear} • ${movie.duration} • 1080p Full HD`,
                         videoUrl: movie.videoUrl || movie.downloadUrl,
                         downloadUrl: movie.downloadUrl || ''
-                      })
-                    }
+                      });
+                    }}
                     className="px-7 py-3.5 rounded-2xl bg-[#6366F1] hover:bg-[#7577F5] text-white font-extrabold text-sm sm:text-base flex items-center gap-2.5 shadow-[0_0_25px_rgba(99,102,241,0.4)] transition-all active:scale-95 cursor-pointer"
                   >
                     <Play className="w-5 h-5 fill-white" />
@@ -530,14 +572,15 @@ const MovieDetailsPage = () => {
 
                 {movie.trailerUrl && (
                   <button
-                    onClick={() =>
+                    onClick={() => {
+                      stopTrailer();
                       setActiveMedia({
                         title: `${movie.title} — Official Trailer`,
                         subtitle: `${movie.releaseYear} • Official Trailer`,
                         videoUrl: movie.trailerUrl,
                         downloadUrl: ''
-                      })
-                    }
+                      });
+                    }}
                     className="px-6 py-3.5 rounded-2xl liquid-glass font-bold text-sm sm:text-base flex items-center gap-2 border border-amber-400/40 text-amber-300 hover:bg-amber-400/10 transition-all active:scale-95 cursor-pointer"
                   >
                     <Film className="w-4 h-4" />

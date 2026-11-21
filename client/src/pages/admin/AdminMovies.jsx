@@ -11,6 +11,7 @@ const AdminMovies = () => {
   const [search, setSearch] = useState('');
   const [genreFilter, setGenreFilter] = useState('All');
   const [studioFilter, setStudioFilter] = useState('All');
+  const [universeFilter, setUniverseFilter] = useState('All');
   const [searchParams, setSearchParams] = useSearchParams();
   const [statusFilter, setStatusFilter] = useState(() => searchParams.get('featured') === 'true' ? 'featured' : 'all');
   const [loading, setLoading] = useState(true);
@@ -36,6 +37,7 @@ const AdminMovies = () => {
     duration: '120 min',
     genres: 'Action, Sci-Fi',
     studio: 'Warner Bros. Pictures',
+    universe: 'None',
     director: '',
     directorImage: '',
     directorRole: 'Director & Writer',

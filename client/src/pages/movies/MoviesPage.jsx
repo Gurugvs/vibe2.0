@@ -28,7 +28,8 @@ import {
   Settings,
   Shield,
   Globe,
-  Building2
+  Building2,
+  Zap
 } from 'lucide-react';
 import API from '../../services/api';
 import MovieCard from '../../components/cards/MovieCard';
@@ -188,6 +189,7 @@ const MoviesPage = () => {
   // Search & Filter States
   const [selectedGenre, setSelectedGenre] = useState('All');
   const [selectedStudio, setSelectedStudio] = useState('All');
+  const [selectedUniverse, setSelectedUniverse] = useState('All'); // 'All', 'Marvel Studios', 'DC Studios'
   const [sortBy, setSortBy] = useState('trending'); // 'trending', 'rating', 'newest', 'title'
 
   // Navigation & UI Refs
@@ -196,6 +198,9 @@ const MoviesPage = () => {
   const topRatedScrollRef = useRef(null);
   const continueScrollRef = useRef(null);
   const catalogSectionRef = useRef(null);
+  const marvelScrollRef = useRef(null);
+  const dcScrollRef = useRef(null);
+  const universeSlateScrollRef = useRef(null);
   const disneyScrollRef = useRef(null);
   const wbScrollRef = useRef(null);
   const universalScrollRef = useRef(null);
@@ -286,6 +291,24 @@ const MoviesPage = () => {
     return allMovies.filter((m) => m.studio && m.studio.toLowerCase().includes(q));
   };
 
+  // Helper for cinematic universe extraction (Marvel Studios, DC Studios)
+  const getMoviesByUniverse = (universeId) => {
+    if (!universeId || universeId === 'All') return [];
+    if (universeId === 'Marvel Studios') {
+      return allMovies.filter((m) =>
+        m.universe === 'Marvel Studios' ||
+        /marvel|avengers|deadpool|wolverine|x-men|x men|spider-man/i.test(`${m.title} ${m.studio || ''}`)
+      );
+    }
+    if (universeId === 'DC Studios') {
+      return allMovies.filter((m) =>
+        m.universe === 'DC Studios' ||
+        /dc comics|dc studios|batman|dark knight|joker|superman/i.test(`${m.title} ${m.studio || ''}`)
+      );
+    }
+    return allMovies.filter((m) => m.universe && m.universe.toLowerCase().includes(universeId.toLowerCase()));
+  };
+
   // Filtered & Sorted Movie Collection
   const filteredMovies = useMemo(() => {
     let result = [...allMovies];
@@ -298,6 +321,12 @@ const MoviesPage = () => {
     // Studio Filter
     if (selectedStudio !== 'All') {
       result = result.filter((m) => m.studio && m.studio.toLowerCase().includes(selectedStudio.toLowerCase()));
+    }
+
+    // Cinematic Universe Filter (Marvel / DC)
+    if (selectedUniverse !== 'All') {
+      const uMatchIds = getMoviesByUniverse(selectedUniverse).map((m) => m._id);
+      result = result.filter((m) => uMatchIds.includes(m._id));
     }
 
     // Sorting
@@ -313,7 +342,15 @@ const MoviesPage = () => {
     }
 
     return result;
-  }, [allMovies, selectedGenre, selectedStudio, sortBy]);
+  }, [allMovies, selectedGenre, selectedStudio, selectedUniverse, sortBy]);
+
+  // Dedicated Cinematic Universe Lists (Marvel Studios & DC Studios)
+  const marvelList = useMemo(() => getMoviesByUniverse('Marvel Studios'), [allMovies]);
+  const dcList = useMemo(() => getMoviesByUniverse('DC Studios'), [allMovies]);
+  const activeUniverseMovies = useMemo(() => {
+    if (selectedUniverse === 'All') return [];
+    return getMoviesByUniverse(selectedUniverse);
+  }, [allMovies, selectedUniverse]);
 
   // Dedicated Separated Studio Lists
   const disneyList = useMemo(() => getMoviesByStudio('Walt Disney'), [allMovies]);
@@ -371,12 +408,14 @@ const MoviesPage = () => {
     let count = 0;
     if (selectedGenre !== 'All') count += 1;
     if (selectedStudio !== 'All') count += 1;
+    if (selectedUniverse !== 'All') count += 1;
     return count;
-  }, [selectedGenre, selectedStudio]);
+  }, [selectedGenre, selectedStudio, selectedUniverse]);
 
   const resetAllFilters = () => {
     setSelectedGenre('All');
     setSelectedStudio('All');
+    setSelectedUniverse('All');
     setSortBy('trending');
   };
 
@@ -388,10 +427,20 @@ const MoviesPage = () => {
   };
 
   const handleStudioCardClick = (studioId) => {
+    setSelectedUniverse('All');
     if (selectedStudio === studioId) {
       setSelectedStudio('All');
     } else {
       setSelectedStudio(studioId);
+    }
+  };
+
+  const handleUniverseCardClick = (universeId) => {
+    setSelectedStudio('All');
+    if (selectedUniverse === universeId) {
+      setSelectedUniverse('All');
+    } else {
+      setSelectedUniverse(universeId);
     }
   };
 
@@ -846,7 +895,272 @@ const MoviesPage = () => {
       </section>
 
       {/* ─────────────────────────────────────────────────────────────
-          7. MAJOR PRODUCTION STUDIOS & BRAND HUBS
+          7. CINEMATIC UNIVERSES (Marvel Studios & DC Studios)
+      ───────────────────────────────────────────────────────────── */}
+      <section id="cinematic-universes" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#EF4444] uppercase tracking-wider mb-1">
+              <Zap className="w-3.5 h-3.5 fill-[#EF4444]" />
+              <span>Franchise Multiverse</span>
+            </div>
+            <h2 className="font-manrope text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Cinematic Universes • Marvel & DC Studios
+            </h2>
+            <p className="text-xs sm:text-sm text-[#707889] mt-0.5">
+              Explore interconnected superhero sagas, comic-book legends, and epic multiverses
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {selectedUniverse !== 'All' && (
+              <button
+                onClick={() => setSelectedUniverse('All')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-[#D9A441] border border-[#D9A441]/30 text-xs font-semibold transition-all shadow-sm cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Show Both Universes</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Universe Spotlight Cards: Marvel Studios & DC Studios */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-10">
+          {/* 1. Marvel Studios Card */}
+          <button
+            onClick={() => handleUniverseCardClick('Marvel Studios')}
+            className={`group relative overflow-hidden rounded-2xl border p-5 sm:p-6 text-left transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(239,68,68,0.25)] cursor-pointer ${
+              selectedUniverse === 'Marvel Studios'
+                ? 'border-[#EF4444] bg-[#1a0808] ring-2 ring-[#EF4444]/60'
+                : 'border-white/[0.08] hover:border-[#EF4444]/40 bg-[#11141C]'
+            }`}
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-[#450a0a]/90 via-[#220707]/70 to-[#090B10] opacity-70 group-hover:opacity-90 transition-opacity" />
+            <div className="relative z-10 flex flex-col justify-between h-full min-h-[140px]">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-md bg-[#E62429] text-white font-black text-xs tracking-wider shadow-md uppercase">
+                  MARVEL STUDIOS
+                </span>
+                <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/10 text-white/90">
+                  {marvelList.length} Films
+                </span>
+              </div>
+              <div className="mt-4">
+                <h3 className="font-manrope text-xl sm:text-2xl font-black text-white group-hover:text-[#EF4444] transition-colors flex items-center gap-2">
+                  <span>Marvel Cinematic Universe</span>
+                  <Zap className="w-4 h-4 text-[#EF4444] fill-current" />
+                </h3>
+                <p className="text-xs sm:text-sm text-[#A1A8B7] mt-1 font-sans">
+                  Avengers • Deadpool & Wolverine • X-Men • Spider-Verse
+                </p>
+              </div>
+            </div>
+          </button>
+
+          {/* 2. DC Studios Card */}
+          <button
+            onClick={() => handleUniverseCardClick('DC Studios')}
+            className={`group relative overflow-hidden rounded-2xl border p-5 sm:p-6 text-left transition-all duration-300 transform hover:-translate-y-1 hover:shadow-[0_16px_36px_rgba(59,130,246,0.25)] cursor-pointer ${
+              selectedUniverse === 'DC Studios'
+                ? 'border-[#3B82F6] bg-[#0c162c] ring-2 ring-[#3B82F6]/60'
+                : 'border-white/[0.08] hover:border-[#3B82F6]/40 bg-[#11141C]'
+            }`}
+          >
+            <div className="absolute inset-0 bg-gradient-to-br from-[#172554]/90 via-[#0c142b]/70 to-[#090B10] opacity-70 group-hover:opacity-90 transition-opacity" />
+            <div className="relative z-10 flex flex-col justify-between h-full min-h-[140px]">
+              <div className="flex items-center justify-between">
+                <span className="px-3 py-1 rounded-md bg-[#0078F0] text-white font-black text-xs tracking-wider shadow-md uppercase">
+                  DC STUDIOS
+                </span>
+                <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/10 text-white/90">
+                  {dcList.length} Films
+                </span>
+              </div>
+              <div className="mt-4">
+                <h3 className="font-manrope text-xl sm:text-2xl font-black text-white group-hover:text-[#3B82F6] transition-colors flex items-center gap-2">
+                  <span>DC Universe & Legends</span>
+                  <Shield className="w-4 h-4 text-[#3B82F6]" />
+                </h3>
+                <p className="text-xs sm:text-sm text-[#A1A8B7] mt-1 font-sans">
+                  The Dark Knight Saga • Joker • Gotham Legends & DC Gods
+                </p>
+              </div>
+            </div>
+          </button>
+        </div>
+
+        {/* Universe Shelves: Filtered vs Default */}
+        {selectedUniverse !== 'All' ? (
+          <div className="rounded-2xl bg-[#11141C]/60 border border-white/[0.08] p-5 sm:p-6 mb-8">
+            <div className="flex items-center justify-between mb-5">
+              <div className="flex items-center gap-2.5">
+                <span
+                  className={`px-2.5 py-0.5 rounded text-xs font-black uppercase text-white ${
+                    selectedUniverse === 'Marvel Studios' ? 'bg-[#E62429]' : 'bg-[#0078F0]'
+                  }`}
+                >
+                  {selectedUniverse === 'Marvel Studios' ? 'MARVEL' : 'DC'}
+                </span>
+                <h3 className="font-manrope text-xl sm:text-2xl font-bold text-white">
+                  {selectedUniverse} Collection
+                </h3>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => scrollShelf(universeSlateScrollRef, 'left')}
+                  className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => scrollShelf(universeSlateScrollRef, 'right')}
+                  className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={universeSlateScrollRef}
+              className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+            >
+              {activeUniverseMovies.map((movie) => (
+                <MovieCard
+                  key={movie._id}
+                  movie={movie}
+                  onPlay={openTrailerModal}
+                  className="w-44 sm:w-52 flex-shrink-0"
+                />
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-12 mb-8">
+            {/* Marvel Studios Dedicated Shelf */}
+            {marvelList.length > 0 && (
+              <div>
+                <div className="flex items-end justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <span className="px-2.5 py-1 rounded bg-[#E62429] text-white font-black text-xs tracking-wider shadow">
+                      MARVEL
+                    </span>
+                    <div>
+                      <h3 className="font-manrope text-lg sm:text-xl font-bold text-white flex items-center gap-1.5">
+                        <span>Marvel Studios Universe</span>
+                        <Zap className="w-3.5 h-3.5 text-[#EF4444] fill-current" />
+                      </h3>
+                      <p className="text-xs text-[#707889]">
+                        Avengers, Deadpool & Wolverine, X-Men, and Multiverse sagas ({marvelList.length} titles)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setSelectedUniverse('Marvel Studios')}
+                      className="text-xs font-semibold text-[#EF4444] hover:underline mr-2 cursor-pointer"
+                    >
+                      Explore Marvel &rarr;
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(marvelScrollRef, 'left')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll Marvel left"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(marvelScrollRef, 'right')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll Marvel right"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={marvelScrollRef}
+                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                >
+                  {marvelList.map((movie) => (
+                    <MovieCard
+                      key={movie._id}
+                      movie={movie}
+                      onPlay={openTrailerModal}
+                      className="w-44 sm:w-52 flex-shrink-0"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* DC Studios Dedicated Shelf */}
+            {dcList.length > 0 && (
+              <div>
+                <div className="flex items-end justify-between mb-4">
+                  <div className="flex items-center gap-3">
+                    <span className="px-2.5 py-1 rounded bg-[#0078F0] text-white font-black text-xs tracking-wider shadow">
+                      DC
+                    </span>
+                    <div>
+                      <h3 className="font-manrope text-lg sm:text-xl font-bold text-white flex items-center gap-1.5">
+                        <span>DC Studios Universe</span>
+                        <Shield className="w-3.5 h-3.5 text-[#3B82F6]" />
+                      </h3>
+                      <p className="text-xs text-[#707889]">
+                        The Dark Knight, Joker, and legendary DC Comics cinema ({dcList.length} titles)
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setSelectedUniverse('DC Studios')}
+                      className="text-xs font-semibold text-[#3B82F6] hover:underline mr-2 cursor-pointer"
+                    >
+                      Explore DC &rarr;
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(dcScrollRef, 'left')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll DC left"
+                    >
+                      <ChevronLeft className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => scrollShelf(dcScrollRef, 'right')}
+                      className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
+                      aria-label="Scroll DC right"
+                    >
+                      <ChevronRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div
+                  ref={dcScrollRef}
+                  className="flex gap-4 sm:gap-5 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
+                >
+                  {dcList.map((movie) => (
+                    <MovieCard
+                      key={movie._id}
+                      movie={movie}
+                      onPlay={openTrailerModal}
+                      className="w-44 sm:w-52 flex-shrink-0"
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* ─────────────────────────────────────────────────────────────
+          8. MAJOR PRODUCTION STUDIOS & BRAND HUBS
           (Walt Disney, Warner Bros, Universal, Sony Pictures, Paramount)
       ───────────────────────────────────────────────────────────── */}
       <section id="studio-hubs" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
@@ -1402,7 +1716,9 @@ const MoviesPage = () => {
               <span>Full Filmography</span>
             </div>
             <h2 className="font-manrope text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              {selectedStudio !== 'All'
+              {selectedUniverse !== 'All'
+                ? `${selectedUniverse} Collection`
+                : selectedStudio !== 'All'
                 ? `${selectedStudio} Collection`
                 : selectedGenre === 'All'
                 ? 'Popular & Complete Collection'
@@ -1426,27 +1742,65 @@ const MoviesPage = () => {
           </div>
         </div>
 
-        {/* Studio Quick-Filter Bar */}
+        {/* Studio & Universe Quick-Filter Bar */}
         <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-4 no-scrollbar">
           <span className="text-xs text-[#707889] font-medium mr-1 flex items-center gap-1.5 flex-shrink-0">
-            <Building2 className="w-3.5 h-3.5 text-[#D9A441]" /> Studio:
+            <Building2 className="w-3.5 h-3.5 text-[#D9A441]" /> Hubs & Studios:
           </span>
           <button
-            onClick={() => setSelectedStudio('All')}
+            onClick={() => {
+              setSelectedStudio('All');
+              setSelectedUniverse('All');
+            }}
             className={`px-3 py-1 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex-shrink-0 ${
-              selectedStudio === 'All'
+              selectedStudio === 'All' && selectedUniverse === 'All'
                 ? 'bg-[#D9A441] text-[#090B10]'
                 : 'bg-[#171B25] text-[#A1A8B7] hover:text-white border border-white/[0.08]'
             }`}
           >
-            All Studios
+            All
           </button>
+
+          {/* Franchise Universes */}
+          <button
+            onClick={() => {
+              setSelectedStudio('All');
+              setSelectedUniverse(selectedUniverse === 'Marvel Studios' ? 'All' : 'Marvel Studios');
+            }}
+            className={`px-3 py-1 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex-shrink-0 flex items-center gap-1 ${
+              selectedUniverse === 'Marvel Studios'
+                ? 'bg-[#E62429] text-white shadow-[0_0_12px_rgba(230,36,41,0.5)]'
+                : 'bg-[#171B25] text-[#EF4444] hover:bg-[#EF4444]/15 border border-[#EF4444]/30'
+            }`}
+          >
+            <Zap className="w-3 h-3 fill-current" />
+            <span>Marvel Studios</span>
+          </button>
+          <button
+            onClick={() => {
+              setSelectedStudio('All');
+              setSelectedUniverse(selectedUniverse === 'DC Studios' ? 'All' : 'DC Studios');
+            }}
+            className={`px-3 py-1 rounded-full text-xs font-bold transition-all whitespace-nowrap cursor-pointer flex-shrink-0 flex items-center gap-1 ${
+              selectedUniverse === 'DC Studios'
+                ? 'bg-[#0078F0] text-white shadow-[0_0_12px_rgba(0,120,240,0.5)]'
+                : 'bg-[#171B25] text-[#3B82F6] hover:bg-[#3B82F6]/15 border border-[#3B82F6]/30'
+            }`}
+          >
+            <Shield className="w-3 h-3" />
+            <span>DC Studios</span>
+          </button>
+
+          {/* Production Studios */}
           {STUDIO_COLLECTIONS.map((st) => (
             <button
               key={st.id}
-              onClick={() => setSelectedStudio(st.id)}
+              onClick={() => {
+                setSelectedUniverse('All');
+                setSelectedStudio(selectedStudio === st.id ? 'All' : st.id);
+              }}
               className={`px-3 py-1 rounded-full text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex-shrink-0 ${
-                selectedStudio === st.id
+                selectedStudio === st.id && selectedUniverse === 'All'
                   ? 'bg-[#D9A441] text-[#090B10]'
                   : 'bg-[#171B25] text-[#A1A8B7] hover:text-white border border-white/[0.08]'
               }`}
