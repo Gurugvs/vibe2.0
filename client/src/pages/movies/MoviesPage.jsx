@@ -29,7 +29,8 @@ import {
   Shield,
   Globe,
   Building2,
-  Zap
+  Zap,
+  Plus
 } from 'lucide-react';
 import API from '../../services/api';
 import MovieCard from '../../components/cards/MovieCard';
