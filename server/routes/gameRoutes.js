@@ -5,13 +5,16 @@ import {
   createGame,
   updateGame,
   deleteGame,
-  autofillGame
+  autofillGame,
+  toggleFeaturedGame
 } from '../controllers/gameController.js';
 import { protect, optionalAuth, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
 
 router.get('/autofill', protect, authorize('admin', 'super_admin', 'content_manager'), autofillGame);
+
+router.put('/:id/toggle-feature', protect, authorize('admin', 'super_admin', 'content_manager'), toggleFeaturedGame);
 
 router.route('/')
   .get(getGames)

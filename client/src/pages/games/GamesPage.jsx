@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Gamepad2, Play, Star, Sparkles, Search, ExternalLink } from 'lucide-react';
+import { Gamepad2, Play, Star, Sparkles, Search, ExternalLink, ShieldCheck, Check, X } from 'lucide-react';
 import API from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import GameCard from '../../components/cards/GameCard';
 import CategoryFilter from '../../components/common/CategoryFilter';
 import ContentCarousel from '../../components/common/ContentCarousel';
@@ -14,12 +15,17 @@ const GAME_CATEGORIES = [
 ];
 
 const GamesPage = () => {
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'admin';
+
   const [games, setGames] = useState([]);
   const [trendingGames, setTrendingGames] = useState([]);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [activePlayableGame, setActivePlayableGame] = useState(null);
+  const [isSpotlightPickerOpen, setIsSpotlightPickerOpen] = useState(false);
+  const [updatingSpotlight, setUpdatingSpotlight] = useState(false);
 
   useEffect(() => {
     fetchGames();
@@ -51,7 +57,30 @@ const GamesPage = () => {
     fetchGames();
   };
 
-  const featuredGame = trendingGames[0] || games[0];
+  // Prioritize manually spotlighted game from database
+  const featuredGame = games.find((g) => g.featured) || trendingGames.find((g) => g.featured) || trendingGames[0] || games[0];
+
+  const handleSelectSpotlight = async (targetGame) => {
+    try {
+      setUpdatingSpotlight(true);
+      const res = await API.put(`/games/${targetGame._id}/toggle-feature`);
+      if (res.data.success) {
+        // Update local list
+        setGames((prev) =>
+          prev.map((g) => ({
+            ...g,
+            featured: g._id === targetGame._id ? res.data.data.featured : false
+          }))
+        );
+        setIsSpotlightPickerOpen(false);
+      }
+    } catch (err) {
+      console.error('Failed to update spotlight', err);
+      alert('Could not update spotlight game: ' + (err.response?.data?.message || err.message));
+    } finally {
+      setUpdatingSpotlight(false);
+    }
+  };
 
   return (
     <div className="min-h-screen pb-32">
@@ -80,9 +109,24 @@ const GamesPage = () => {
 
           <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 flex flex-col justify-center pt-8 pb-4 z-10">
             <div className="max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#22D3EE]/40 text-[#22D3EE] text-xs font-bold tracking-wider uppercase shadow-xl">
-                <Gamepad2 className="w-3.5 h-3.5" />
-                <span>FEATURED GAME SPOTLIGHT</span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#22D3EE]/40 text-[#22D3EE] text-xs font-bold tracking-wider uppercase shadow-xl">
+                  <Gamepad2 className="w-3.5 h-3.5" />
+                  <span>FEATURED GAME SPOTLIGHT</span>
+                </div>
+
+                {/* Admin Quick Spotlight Switcher (User Request 2) */}
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setIsSpotlightPickerOpen(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 hover:bg-amber-400/30 text-amber-400 border border-amber-400/40 text-xs font-bold transition-all shadow-[0_0_15px_rgba(251,191,36,0.25)] cursor-pointer"
+                    title="Change Hero Banner Spotlight Game"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 fill-amber-400" />
+                    <span>Admin: Change Spotlight</span>
+                  </button>
+                )}
               </div>
 
               <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight drop-shadow-md">
@@ -105,6 +149,16 @@ const GamesPage = () => {
               <p className="text-xs sm:text-sm text-white/60 line-clamp-3 max-w-xl leading-relaxed">
                 {featuredGame.description}
               </p>
+
+              <div className="pt-2 flex items-center gap-3">
+                <Link
+                  to={`/games/${featuredGame._id}`}
+                  className="px-5 py-2.5 rounded-xl bg-[#22D3EE] hover:bg-[#38bdf8] text-[#080F0A] font-extrabold text-xs sm:text-sm shadow-[0_0_20px_rgba(34,211,238,0.4)] transition-all flex items-center gap-2"
+                >
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>Explore Game</span>
+                </Link>
+              </div>
             </div>
           </div>
         </section>
@@ -181,6 +235,99 @@ const GamesPage = () => {
           )}
         </div>
       </div>
+
+      {/* Admin Spotlight Quick Picker Modal */}
+      {isSpotlightPickerOpen && (
+        <div
+          onClick={() => setIsSpotlightPickerOpen(false)}
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl max-h-[85vh] rounded-3xl liquid-glass-elevated border border-amber-400/40 p-6 flex flex-col shadow-2xl bg-[#090d14]/95"
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-white/10">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-amber-400 fill-amber-400" />
+                <h3 className="text-lg font-black text-white">Hero Spotlight Manager</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSpotlightPickerOpen(false)}
+                className="p-1.5 rounded-full hover:bg-white/10 text-white/60 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <p className="text-xs text-white/60 my-3">
+              Select any game to instantly pin it to the top Hero Banner on the Games page:
+            </p>
+
+            <div className="flex-1 overflow-y-auto space-y-2 pr-1 scrollbar-thin scrollbar-thumb-white/20">
+              {games.map((g) => {
+                const isCurrent = g._id === featuredGame?._id;
+                return (
+                  <div
+                    key={g._id}
+                    className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
+                      isCurrent
+                        ? 'border-amber-400 bg-amber-400/10 shadow-[0_0_15px_rgba(251,191,36,0.15)]'
+                        : 'border-white/10 bg-white/[0.02] hover:bg-white/[0.05] hover:border-white/20'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={g.thumbnail}
+                        alt={g.title}
+                        className="w-14 h-9 object-cover rounded-lg bg-black/50 border border-white/10"
+                      />
+                      <div>
+                        <h4 className="font-bold text-white text-sm line-clamp-1">{g.title}</h4>
+                        <div className="flex items-center gap-2 text-[11px] text-white/50">
+                          <span className="text-[#22D3EE] font-semibold">{g.genre}</span>
+                          <span>•</span>
+                          <span className="text-amber-400 font-bold">★ {g.rating}</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={updatingSpotlight}
+                      onClick={() => handleSelectSpotlight(g)}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+                        isCurrent
+                          ? 'bg-amber-400 text-black shadow-lg cursor-default'
+                          : 'bg-white/10 text-white hover:bg-amber-400 hover:text-black border border-white/10'
+                      }`}
+                    >
+                      {isCurrent ? (
+                        <>
+                          <Check className="w-3.5 h-3.5" />
+                          <span>Active Spotlight</span>
+                        </>
+                      ) : (
+                        <span>Set as Spotlight</span>
+                      )}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="pt-4 border-t border-white/10 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setIsSpotlightPickerOpen(false)}
+                className="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold text-white hover:bg-white/20"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Playable Game Modal */}
       <PlayableGameModal

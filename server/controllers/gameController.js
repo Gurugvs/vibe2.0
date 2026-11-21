@@ -176,6 +176,32 @@ export const updateGame = async (req, res, next) => {
   }
 };
 
+// @desc    Toggle featured spotlight for game (Admin)
+// @route   PUT /api/games/:id/toggle-feature
+export const toggleFeaturedGame = async (req, res, next) => {
+  try {
+    const game = await Game.findById(req.params.id);
+    if (!game) {
+      return res.status(404).json({ success: false, message: 'Game not found' });
+    }
+    const newFeaturedState = !game.featured;
+    if (newFeaturedState) {
+      // Set this one as primary spotlight
+      await Game.updateMany({ _id: { $ne: game._id } }, { featured: false });
+    }
+    game.featured = newFeaturedState;
+    await game.save();
+
+    res.json({
+      success: true,
+      data: game,
+      message: newFeaturedState ? `"${game.title}" set as Featured Spotlight!` : `"${game.title}" un-featured.`
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Delete game (Admin)
 // @route   DELETE /api/games/:id
 export const deleteGame = async (req, res, next) => {

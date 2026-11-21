@@ -54,6 +54,13 @@ const gameSchema = new mongoose.Schema({
     graphics: { type: String, default: 'NVIDIA GeForce GTX 1060 6GB / WebGL 2.0' },
     storage: { type: String, default: '15 GB available space' }
   },
+  recommendedRequirements: {
+    os: { type: String, default: 'Windows 11 64-bit' },
+    processor: { type: String, default: 'Intel Core i7-10700K / AMD Ryzen 7 5800X' },
+    memory: { type: String, default: '16 GB RAM' },
+    graphics: { type: String, default: 'NVIDIA GeForce RTX 3060 (8GB/12GB) / AMD Radeon RX 6600 XT' },
+    storage: { type: String, default: 'SSD with 50 GB available space' }
+  },
   launchUrl: {
     type: String,
     default: ''

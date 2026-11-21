@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Gamepad2, Plus, Edit, Trash2, Search, ExternalLink, Play, Film, Download, Rocket, Sparkles, CheckCircle, Cpu, HardDrive, Monitor } from 'lucide-react';
+import { Gamepad2, Plus, Edit, Trash2, Search, ExternalLink, Play, Film, Download, Rocket, Sparkles, CheckCircle, Cpu, HardDrive, Monitor, Camera, Image as ImageIcon, X, Wand2 } from 'lucide-react';
 import API from '../../services/api';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
@@ -24,6 +24,8 @@ const AdminGames = () => {
   // Modal
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingGame, setEditingGame] = useState(null);
+  const [newScreenshotUrl, setNewScreenshotUrl] = useState('');
+  const [featuredFilter, setFeaturedFilter] = useState('all'); // 'all' | 'featured'
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -47,6 +49,13 @@ const AdminGames = () => {
       memory: '8 GB RAM',
       graphics: 'NVIDIA GeForce GTX 1060 6GB',
       storage: '50 GB available space'
+    },
+    recommendedRequirements: {
+      os: 'Windows 11 64-bit',
+      processor: 'Intel Core i7-10700K / AMD Ryzen 7 5800X',
+      memory: '16 GB RAM',
+      graphics: 'NVIDIA GeForce RTX 3060 (8GB/12GB) / AMD Radeon RX 6600 XT',
+      storage: 'SSD with 50 GB available space'
     },
     isEmbedded: true,
     gameType: 'playable_2048',
@@ -133,6 +142,7 @@ const AdminGames = () => {
   const handleOpenAdd = () => {
     setEditingGame(null);
     setAutofillStatus('');
+    setNewScreenshotUrl('');
     setFormData({
       title: '',
       description: '',
@@ -157,6 +167,13 @@ const AdminGames = () => {
         graphics: 'NVIDIA GeForce GTX 1060 6GB',
         storage: '50 GB available space'
       },
+      recommendedRequirements: {
+        os: 'Windows 11 64-bit',
+        processor: 'Intel Core i7-10700K / AMD Ryzen 7 5800X',
+        memory: '16 GB RAM',
+        graphics: 'NVIDIA GeForce RTX 3060 (8GB/12GB) / AMD Radeon RX 6600 XT',
+        storage: 'SSD with 50 GB available space'
+      },
       isEmbedded: true,
       gameType: 'playable_2048',
       isPublished: true,
@@ -168,12 +185,13 @@ const AdminGames = () => {
   const handleOpenEdit = (game) => {
     setEditingGame(game);
     setAutofillStatus('');
+    setNewScreenshotUrl('');
     setFormData({
       ...game,
       trailerUrl: game.trailerUrl || '',
       steamUrl: game.steamUrl || '',
       streamUrl: game.streamUrl || '',
-      screenshots: game.screenshots || [],
+      screenshots: Array.isArray(game.screenshots) ? game.screenshots : [],
       downloadUrl: game.downloadUrl || '',
       launchUrl: game.launchUrl || '',
       systemRequirements: game.systemRequirements || {
@@ -183,9 +201,67 @@ const AdminGames = () => {
         graphics: 'NVIDIA GeForce GTX 1060 6GB',
         storage: '50 GB available space'
       },
-      platform: Array.isArray(game.platform) ? game.platform.join(', ') : game.platform
+      recommendedRequirements: game.recommendedRequirements || {
+        os: 'Windows 11 64-bit',
+        processor: 'Intel Core i7-10700K / AMD Ryzen 7 5800X',
+        memory: '16 GB RAM',
+        graphics: 'NVIDIA GeForce RTX 3060 (8GB/12GB) / AMD Radeon RX 6600 XT',
+        storage: 'SSD with 50 GB available space'
+      },
+      platform: Array.isArray(game.platform) ? game.platform.join(', ') : game.platform,
+      featured: Boolean(game.featured)
     });
     setIsModalOpen(true);
+  };
+
+  const handleAddScreenshot = () => {
+    const raw = newScreenshotUrl.trim();
+    if (!raw) return;
+    const urls = raw.split(/[\n,]+/).map(u => u.trim()).filter(Boolean);
+    if (urls.length === 0) return;
+    setFormData(prev => ({
+      ...prev,
+      screenshots: [...(prev.screenshots || []), ...urls]
+    }));
+    setNewScreenshotUrl('');
+  };
+
+  const handleRemoveScreenshot = (indexToRemove) => {
+    setFormData(prev => ({
+      ...prev,
+      screenshots: (prev.screenshots || []).filter((_, idx) => idx !== indexToRemove)
+    }));
+  };
+
+  const handleExtractTrailerStills = () => {
+    const url = formData.trailerUrl || '';
+    let videoId = null;
+    const m = url.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+    if (m) videoId = m[1];
+
+    const extracted = [
+      formData.banner,
+      formData.thumbnail,
+      videoId ? `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg` : null,
+      videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null,
+      videoId ? `https://img.youtube.com/vi/${videoId}/sddefault.jpg` : null
+    ].filter(Boolean);
+
+    setFormData(prev => ({
+      ...prev,
+      screenshots: Array.from(new Set([...(prev.screenshots || []), ...extracted]))
+    }));
+  };
+
+  const handleToggleFeature = async (game) => {
+    try {
+      const res = await API.put(`/games/${game._id}/toggle-feature`);
+      if (res.data?.success) {
+        fetchGames();
+      }
+    } catch (err) {
+      alert(err.response?.data?.message || 'Could not toggle featured spotlight');
+    }
   };
 
   const handleTogglePublish = async (game) => {
@@ -257,30 +333,58 @@ const AdminGames = () => {
         </button>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <form onSubmit={handleSearchSubmit} className="relative sm:w-80">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-          <input
-            type="text"
-            placeholder="Search game title or developer..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
-          />
-        </form>
+      {/* Filter Tabs & Search Toolbar */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setFeaturedFilter('all')}
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              featuredFilter === 'all'
+                ? 'bg-[#22D3EE] text-black shadow-[0_0_15px_rgba(34,211,238,0.35)]'
+                : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            All Games ({total})
+          </button>
 
-        <select
-          value={genreFilter}
-          onChange={(e) => setGenreFilter(e.target.value)}
-          className="px-3.5 py-2 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#22D3EE]"
-        >
-          <option value="All">All Categories</option>
-          <option value="Puzzle">Puzzle</option>
-          <option value="Arcade">Arcade</option>
-          <option value="RPG">RPG</option>
-          <option value="Action">Action</option>
-          <option value="Racing">Racing</option>
-        </select>
+          <button
+            onClick={() => setFeaturedFilter('featured')}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              featuredFilter === 'featured'
+                ? 'bg-[#22D3EE] text-black shadow-[0_0_15px_rgba(34,211,238,0.35)]'
+                : 'bg-white/5 text-[#22D3EE] hover:bg-[#22D3EE]/15 border border-[#22D3EE]/30'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 fill-current" />
+            <span>Hero Banner Spotlight ({games.filter(g => g.featured).length})</span>
+          </button>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <form onSubmit={handleSearchSubmit} className="relative sm:w-80">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+            <input
+              type="text"
+              placeholder="Search game title or developer..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-10 pr-3.5 py-2 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#22D3EE] focus:bg-white/[0.07] transition-all"
+            />
+          </form>
+
+          <select
+            value={genreFilter}
+            onChange={(e) => setGenreFilter(e.target.value)}
+            className="px-3.5 py-2 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#22D3EE]"
+          >
+            <option value="All">All Categories</option>
+            <option value="Puzzle">Puzzle</option>
+            <option value="Arcade">Arcade</option>
+            <option value="RPG">RPG</option>
+            <option value="Action">Action</option>
+            <option value="Racing">Racing</option>
+          </select>
+        </div>
       </div>
 
       {/* Table */}
@@ -307,7 +411,7 @@ const AdminGames = () => {
                   </td>
                 </tr>
               ) : (
-                games.map((g) => (
+                (featuredFilter === 'featured' ? games.filter(g => g.featured) : games).map((g) => (
                   <tr key={g._id} className="hover:bg-white/5 transition-colors">
                     <td className="py-3 px-4 flex items-center gap-3">
                       <img
@@ -316,7 +420,15 @@ const AdminGames = () => {
                         className="w-12 h-8 object-cover rounded-md bg-white/5 flex-shrink-0"
                       />
                       <div>
-                        <p className="font-bold text-white max-w-[200px] truncate">{g.title}</p>
+                        <div className="flex items-center gap-1.5">
+                          <p className="font-bold text-white max-w-[180px] truncate">{g.title}</p>
+                          {g.featured && (
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-full text-[9px] font-black tracking-wider uppercase bg-amber-400/20 text-amber-400 border border-amber-400/40 shadow-[0_0_8px_rgba(251,191,36,0.25)]">
+                              <Sparkles className="w-2.5 h-2.5 fill-amber-400" />
+                              <span>HERO</span>
+                            </span>
+                          )}
+                        </div>
                         <p className="text-[11px] text-[#39FF88]">{g.genre}</p>
                       </div>
                     </td>
@@ -387,6 +499,17 @@ const AdminGames = () => {
                         <Rocket className="w-3.5 h-3.5" />
                       </a>
                     )}
+                    <button
+                      onClick={() => handleToggleFeature(g)}
+                      className={`p-1.5 rounded-lg transition-all ${
+                        g.featured
+                          ? 'bg-amber-400/20 text-amber-400 border border-amber-400/40 shadow-[0_0_12px_rgba(251,191,36,0.3)]'
+                          : 'bg-white/5 hover:bg-white/10 text-white/50 hover:text-amber-400'
+                      }`}
+                      title={g.featured ? 'Active Hero Spotlight (Click to unset)' : 'Set as Hero Banner Spotlight'}
+                    >
+                      <Sparkles className={`w-3.5 h-3.5 ${g.featured ? 'fill-amber-400' : ''}`} />
+                    </button>
                     <button
                       onClick={() => handleOpenEdit(g)}
                       className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white"
@@ -689,90 +812,256 @@ const AdminGames = () => {
             </div>
           </div>
 
-          {/* Steam System Requirements (Auto-filled from Steam Store) */}
-          <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/10 space-y-2.5">
-            <label className="text-xs font-bold text-white flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
+          {/* Screenshots & Media Gallery Manager (User Request 5) */}
+          <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/10 space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-white flex items-center gap-1.5">
+                <Camera className="w-3.5 h-3.5 text-[#22D3EE]" />
+                <span>Screenshots & Media Gallery</span>
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white/60 font-mono">
+                  {formData.screenshots?.length || 0} stills
+                </span>
+              </label>
+              {formData.trailerUrl && (
+                <button
+                  type="button"
+                  onClick={handleExtractTrailerStills}
+                  className="px-2.5 py-1 rounded-lg bg-amber-400/10 hover:bg-amber-400/20 text-amber-400 text-[10px] font-bold flex items-center gap-1 transition-colors border border-amber-400/30"
+                  title="Extract stills from YouTube trailer"
+                >
+                  <Wand2 className="w-3 h-3" />
+                  <span>Auto-extract Trailer Stills</span>
+                </button>
+              )}
+            </div>
+            <p className="text-[11px] text-white/50">
+              Official screenshots, in-game previews, and gameplay captures displayed on the game details page.
+            </p>
+
+            {/* Screenshots Thumbnails Strip */}
+            {formData.screenshots?.length > 0 ? (
+              <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-48 overflow-y-auto p-1 bg-black/40 rounded-xl border border-white/5">
+                {formData.screenshots.map((url, idx) => (
+                  <div key={idx} className="relative group/shot aspect-video rounded-lg overflow-hidden border border-white/10 bg-black">
+                    <img src={url} alt={`Screenshot ${idx + 1}`} className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveScreenshot(idx)}
+                      className="absolute top-1 right-1 p-1 rounded-full bg-red-600/90 text-white hover:bg-red-500 opacity-0 group-hover/shot:opacity-100 transition-opacity shadow-md"
+                      title="Remove screenshot"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                    <span className="absolute bottom-1 left-1 text-[9px] font-mono px-1 rounded bg-black/70 text-white/70">
+                      #{idx + 1}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-3 text-center rounded-xl bg-black/20 border border-dashed border-white/10 text-xs text-white/40">
+                No screenshots added yet. Paste image URLs below or auto-extract from trailer.
+              </div>
+            )}
+
+            {/* Add Screenshot Input */}
+            <div className="flex gap-2">
+              <input
+                type="url"
+                placeholder="Paste screenshot image URL (or comma separated URLs)..."
+                value={newScreenshotUrl}
+                onChange={(e) => setNewScreenshotUrl(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleAddScreenshot();
+                  }
+                }}
+                className="flex-1 px-3 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
+              />
+              <button
+                type="button"
+                onClick={handleAddScreenshot}
+                className="px-3 py-1.5 rounded-lg bg-[#22D3EE]/20 hover:bg-[#22D3EE]/30 text-[#22D3EE] text-xs font-bold transition-colors border border-[#22D3EE]/40 flex-shrink-0"
+              >
+                + Add Still
+              </button>
+            </div>
+          </div>
+
+          {/* System Requirements: Minimum & Recommended (User Request 6) */}
+          <div className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/10 space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-white flex items-center gap-1.5">
                 <Cpu className="w-3.5 h-3.5 text-[#22D3EE]" />
-                <span>System Requirements (Auto-filled from Steam)</span>
+                <span>System Requirements (Minimum & Recommended)</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  const min = formData.systemRequirements || {};
+                  setFormData({
+                    ...formData,
+                    recommendedRequirements: {
+                      os: min.os || 'Windows 11 (64-bit)',
+                      processor: min.processor ? `${min.processor} or AMD Ryzen 7 5800X / Intel Core i7-10700K` : 'Intel Core i7-10700K / AMD Ryzen 7 5800X',
+                      memory: '16 GB RAM',
+                      graphics: 'NVIDIA GeForce RTX 3070 (8 GB) / AMD Radeon RX 6800 XT',
+                      storage: min.storage ? `${min.storage} (SSD strongly recommended)` : '85 GB SSD space'
+                    }
+                  });
+                }}
+                className="text-[10px] text-[#22D3EE] hover:underline font-semibold"
+              >
+                + Fill Recommended Defaults
+              </button>
+            </div>
+
+            {/* MINIMUM REQUIREMENTS */}
+            <div className="space-y-2 p-3 rounded-xl bg-black/40 border border-white/5">
+              <span className="text-[10px] font-black uppercase tracking-wider text-amber-400 block">
+                1. Minimum Technical Specifications
               </span>
-              <span className="text-[10px] text-white/40 font-mono">Specs</span>
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
-                <label className="text-[10px] text-white/50 block mb-0.5 flex items-center gap-1">
-                  <Monitor className="w-3 h-3 text-[#22D3EE]" /> Operating System
-                </label>
-                <input
-                  type="text"
-                  value={formData.systemRequirements?.os || ''}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    systemRequirements: { ...formData.systemRequirements, os: e.target.value }
-                  })}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
-                  placeholder="Windows 10/11 64-bit"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-[10px] text-white/50 block mb-0.5">Operating System</label>
+                  <input
+                    type="text"
+                    value={formData.systemRequirements?.os || ''}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      systemRequirements: { ...formData.systemRequirements, os: e.target.value }
+                    })}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
+                    placeholder="Windows 10 64-bit"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-white/50 block mb-0.5">Processor (CPU)</label>
+                  <input
+                    type="text"
+                    value={formData.systemRequirements?.processor || ''}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      systemRequirements: { ...formData.systemRequirements, processor: e.target.value }
+                    })}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
+                    placeholder="Intel Core i5-6600K / AMD Ryzen 5 1600"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-white/50 block mb-0.5">Memory (RAM)</label>
+                  <input
+                    type="text"
+                    value={formData.systemRequirements?.memory || ''}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      systemRequirements: { ...formData.systemRequirements, memory: e.target.value }
+                    })}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
+                    placeholder="8 GB RAM"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-white/50 block mb-0.5">Graphics (GPU)</label>
+                  <input
+                    type="text"
+                    value={formData.systemRequirements?.graphics || ''}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      systemRequirements: { ...formData.systemRequirements, graphics: e.target.value }
+                    })}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
+                    placeholder="GTX 1060 (3GB) / RX 580 (4GB)"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-[10px] text-white/50 block mb-0.5">Storage Space</label>
+                  <input
+                    type="text"
+                    value={formData.systemRequirements?.storage || ''}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      systemRequirements: { ...formData.systemRequirements, storage: e.target.value }
+                    })}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
+                    placeholder="60 GB available space"
+                  />
+                </div>
               </div>
-              <div>
-                <label className="text-[10px] text-white/50 block mb-0.5 flex items-center gap-1">
-                  <Cpu className="w-3 h-3 text-[#22D3EE]" /> Processor (CPU)
-                </label>
-                <input
-                  type="text"
-                  value={formData.systemRequirements?.processor || ''}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    systemRequirements: { ...formData.systemRequirements, processor: e.target.value }
-                  })}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
-                  placeholder="Intel Core i5 / AMD Ryzen"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-white/50 block mb-0.5 flex items-center gap-1">
-                  <HardDrive className="w-3 h-3 text-[#22D3EE]" /> Memory (RAM)
-                </label>
-                <input
-                  type="text"
-                  value={formData.systemRequirements?.memory || ''}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    systemRequirements: { ...formData.systemRequirements, memory: e.target.value }
-                  })}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
-                  placeholder="8 GB RAM"
-                />
-              </div>
-              <div>
-                <label className="text-[10px] text-white/50 block mb-0.5 flex items-center gap-1">
-                  <Gamepad2 className="w-3 h-3 text-[#22D3EE]" /> Graphics (GPU)
-                </label>
-                <input
-                  type="text"
-                  value={formData.systemRequirements?.graphics || ''}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    systemRequirements: { ...formData.systemRequirements, graphics: e.target.value }
-                  })}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
-                  placeholder="GTX 1060 / RX 580"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="text-[10px] text-white/50 block mb-0.5 flex items-center gap-1">
-                  <HardDrive className="w-3 h-3 text-[#22D3EE]" /> Storage Space
-                </label>
-                <input
-                  type="text"
-                  value={formData.systemRequirements?.storage || ''}
-                  onChange={(e) => setFormData({
-                    ...formData,
-                    systemRequirements: { ...formData.systemRequirements, storage: e.target.value }
-                  })}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
-                  placeholder="50 GB available space"
-                />
+            </div>
+
+            {/* RECOMMENDED REQUIREMENTS */}
+            <div className="space-y-2 p-3 rounded-xl bg-black/40 border border-[#22D3EE]/20">
+              <span className="text-[10px] font-black uppercase tracking-wider text-[#22D3EE] block">
+                2. Recommended Technical Specifications (High Performance)
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-[10px] text-white/50 block mb-0.5">Recommended OS</label>
+                  <input
+                    type="text"
+                    value={formData.recommendedRequirements?.os || ''}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      recommendedRequirements: { ...formData.recommendedRequirements, os: e.target.value }
+                    })}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
+                    placeholder="Windows 11 64-bit"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-white/50 block mb-0.5">Recommended Processor (CPU)</label>
+                  <input
+                    type="text"
+                    value={formData.recommendedRequirements?.processor || ''}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      recommendedRequirements: { ...formData.recommendedRequirements, processor: e.target.value }
+                    })}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
+                    placeholder="Intel Core i7-10700K / AMD Ryzen 7 5800X"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-white/50 block mb-0.5">Recommended Memory (RAM)</label>
+                  <input
+                    type="text"
+                    value={formData.recommendedRequirements?.memory || ''}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      recommendedRequirements: { ...formData.recommendedRequirements, memory: e.target.value }
+                    })}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
+                    placeholder="16 GB RAM"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-white/50 block mb-0.5">Recommended Graphics (GPU)</label>
+                  <input
+                    type="text"
+                    value={formData.recommendedRequirements?.graphics || ''}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      recommendedRequirements: { ...formData.recommendedRequirements, graphics: e.target.value }
+                    })}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
+                    placeholder="NVIDIA GeForce RTX 3070 / AMD Radeon RX 6800 XT"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="text-[10px] text-white/50 block mb-0.5">Recommended Storage Space</label>
+                  <input
+                    type="text"
+                    value={formData.recommendedRequirements?.storage || ''}
+                    onChange={(e) => setFormData({
+                      ...formData,
+                      recommendedRequirements: { ...formData.recommendedRequirements, storage: e.target.value }
+                    })}
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE]"
+                    placeholder="85 GB SSD space required"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -787,7 +1076,7 @@ const AdminGames = () => {
             />
           </div>
 
-          <div className="flex items-center gap-6 pt-1">
+          <div className="flex flex-wrap items-center gap-6 pt-1">
             <label className="flex items-center gap-2 cursor-pointer text-xs text-white">
               <input
                 type="checkbox"
@@ -796,6 +1085,17 @@ const AdminGames = () => {
                 className="rounded border-white/20 bg-black text-[#39FF88]"
               />
               <span>Published Immediately</span>
+            </label>
+
+            <label className="flex items-center gap-2 cursor-pointer text-xs text-amber-400 font-bold bg-amber-400/10 px-3 py-1.5 rounded-xl border border-amber-400/30">
+              <input
+                type="checkbox"
+                checked={formData.featured}
+                onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
+                className="rounded border-amber-400/40 bg-black text-amber-400"
+              />
+              <Sparkles className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <span>Featured Game Spotlight (Hero Banner on Games Page)</span>
             </label>
           </div>
 
