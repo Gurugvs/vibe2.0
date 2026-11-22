@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import {
   Gamepad2,
@@ -48,6 +48,69 @@ const GameDetailsPage = () => {
   // Background trailer ambient controls (User Request 4)
   const [isBgTrailerEnabled, setIsBgTrailerEnabled] = useState(true);
   const [isBgMuted, setIsBgMuted] = useState(true);
+  const trailerIframeRef = useRef(null);
+  const directVideoRef = useRef(null);
+
+  // Helper to dispatch commands specifically to the trailer iframe
+  const sendYouTubeCommand = (func, args = []) => {
+    try {
+      if (trailerIframeRef.current?.contentWindow) {
+        trailerIframeRef.current.contentWindow.postMessage(
+          JSON.stringify({ event: 'command', func, args }),
+          '*'
+        );
+      }
+    } catch (e) {}
+  };
+
+  // Sync background trailer playback controls with YouTube postMessage
+  useEffect(() => {
+    if (!hasTrailer) return;
+    if (isBgTrailerEnabled) {
+      sendYouTubeCommand('playVideo', []);
+      if (directVideoRef.current) directVideoRef.current.play().catch(() => {});
+    } else {
+      sendYouTubeCommand('pauseVideo', []);
+      if (directVideoRef.current) directVideoRef.current.pause();
+    }
+  }, [isBgTrailerEnabled, hasTrailer]);
+
+  // Sync background trailer mute/unmute
+  useEffect(() => {
+    if (!hasTrailer) return;
+    if (isBgMuted) {
+      sendYouTubeCommand('mute', []);
+      if (directVideoRef.current) directVideoRef.current.muted = true;
+    } else {
+      sendYouTubeCommand('unMute', []);
+      sendYouTubeCommand('setVolume', [100]);
+      if (directVideoRef.current) {
+        directVideoRef.current.muted = false;
+        directVideoRef.current.volume = 1;
+      }
+    }
+  }, [isBgMuted, hasTrailer]);
+
+  // Actively command YouTube trailer to start playing once iframe is rendered
+  useEffect(() => {
+    if (hasTrailer && isBgTrailerEnabled) {
+      const timer1 = setTimeout(() => {
+        sendYouTubeCommand('playVideo', []);
+        if (isBgMuted) sendYouTubeCommand('mute', []);
+        else {
+          sendYouTubeCommand('unMute', []);
+          sendYouTubeCommand('setVolume', [100]);
+        }
+      }, 500);
+      const timer2 = setTimeout(() => {
+        sendYouTubeCommand('playVideo', []);
+      }, 1500);
+      return () => {
+        clearTimeout(timer1);
+        clearTimeout(timer2);
+      };
+    }
+  }, [hasTrailer, isBgTrailerEnabled, ytTrailerId]);
 
   // System Specs Tabs & Can I Run It Modal (User Request 6)
   const [specsTab, setSpecsTab] = useState('minimum'); // 'minimum' | 'recommended'
@@ -168,26 +231,29 @@ const GameDetailsPage = () => {
       {/* ========================================================
           BACKGROUND AMBIENT TRAILER / BACKDROP (User Request 4)
          ======================================================== */}
-      <div className="fixed inset-0 pointer-events-none select-none overflow-hidden z-0">
+      <div className="fixed inset-0 pointer-events-none select-none overflow-hidden z-0 bg-[#07090e]">
         {hasTrailer && isBgTrailerEnabled ? (
           ytTrailerId ? (
-            <div className="absolute inset-0 w-full h-full overflow-hidden opacity-35">
+            <div className="absolute inset-0 w-full h-full overflow-hidden">
               <iframe
-                src={`https://www.youtube-nocookie.com/embed/${ytTrailerId}?autoplay=1&mute=${isBgMuted ? 1 : 0}&loop=1&playlist=${ytTrailerId}&controls=0&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1`}
+                ref={trailerIframeRef}
+                src={`https://www.youtube.com/embed/${ytTrailerId}?autoplay=1&mute=${isBgMuted ? 1 : 0}&controls=0&playsinline=1&rel=0&showinfo=0&modestbranding=1&enablejsapi=1&loop=1&playlist=${ytTrailerId}&origin=${typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : ''}&iv_load_policy=3&disablekb=1`}
                 title={`${game.title} Background Trailer`}
-                className="w-[130vw] h-[130vh] -ml-[15vw] -mt-[15vh] object-cover pointer-events-none scale-125"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                className="w-[140%] h-[140%] -translate-x-[20%] -translate-y-[20%] object-cover opacity-85 pointer-events-none transition-opacity duration-700"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                tabIndex="-1"
               />
             </div>
           ) : isDirectVideo ? (
-            <div className="absolute inset-0 w-full h-full overflow-hidden opacity-35">
+            <div className="absolute inset-0 w-full h-full overflow-hidden">
               <video
+                ref={directVideoRef}
                 src={game.trailerUrl}
                 autoPlay
                 loop
                 muted={isBgMuted}
                 playsInline
-                className="w-full h-full object-cover scale-110"
+                className="w-full h-full object-cover opacity-85"
               />
             </div>
           ) : (
@@ -195,7 +261,7 @@ const GameDetailsPage = () => {
               src={game.banner || game.thumbnail}
               alt=""
               aria-hidden="true"
-              className="w-full h-full object-cover blur-3xl scale-110 opacity-20"
+              className="w-full h-full object-cover blur-2xl scale-110 opacity-50"
             />
           )
         ) : (
@@ -203,11 +269,13 @@ const GameDetailsPage = () => {
             src={game.banner || game.thumbnail}
             alt=""
             aria-hidden="true"
-            className="w-full h-full object-cover blur-3xl scale-110 opacity-20"
+            className="w-full h-full object-cover blur-2xl scale-110 opacity-50"
           />
         )}
-        {/* Dark Cinematic Vignette & Gradients to guarantee 100% foreground contrast */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#07090e] via-[#07090e]/85 to-[#07090e]/65" />
+
+        {/* Cinematic Ambient Overlays: Vivid and clear in background while cards and text remain 100% legible */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#07090e] via-[#07090e]/30 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#07090e]/80 via-[#07090e]/35 to-transparent" />
       </div>
 
       <div className="relative z-10 w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-6 sm:pt-8">
@@ -231,24 +299,39 @@ const GameDetailsPage = () => {
             <div className="flex items-center gap-2.5">
               {/* Background Trailer Ambient Controls (User Request 4) */}
               {hasTrailer && (
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full liquid-glass border border-white/15 text-xs text-white/80 shadow-lg">
-                  <Film className="w-3.5 h-3.5 text-[#22D3EE]" />
-                  <span className="text-[11px] font-bold text-white/70">BG Trailer</span>
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full liquid-glass border border-[#22D3EE]/30 text-xs text-white shadow-[0_0_15px_rgba(34,211,238,0.2)]">
+                  <div className="flex items-center gap-1.5 font-bold text-[#22D3EE]">
+                    <span className="relative flex h-2 w-2">
+                      {isBgTrailerEnabled && (
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#22D3EE] opacity-75" />
+                      )}
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#22D3EE]" />
+                    </span>
+                    <span>Trailer BG</span>
+                  </div>
+
+                  <div className="h-3 w-px bg-white/20" />
+
                   <button
                     type="button"
                     onClick={() => setIsBgTrailerEnabled(!isBgTrailerEnabled)}
-                    className="p-1 rounded hover:bg-white/10 hover:text-[#22D3EE] transition-colors cursor-pointer"
+                    className="p-1 rounded hover:bg-white/10 hover:text-[#22D3EE] transition-colors cursor-pointer flex items-center gap-1 text-[11px]"
                     title={isBgTrailerEnabled ? "Pause Background Trailer" : "Play Background Trailer"}
                   >
                     {isBgTrailerEnabled ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                    <span>{isBgTrailerEnabled ? 'Playing' : 'Paused'}</span>
                   </button>
+
                   <button
                     type="button"
                     onClick={() => setIsBgMuted(!isBgMuted)}
-                    className={`p-1 rounded hover:bg-white/10 transition-colors cursor-pointer ${!isBgMuted ? 'text-[#39FF88]' : 'text-white/50 hover:text-white'}`}
+                    className={`p-1 rounded hover:bg-white/10 transition-colors cursor-pointer flex items-center gap-1 text-[11px] ${
+                      !isBgMuted ? 'text-[#39FF88] font-bold' : 'text-white/60 hover:text-white'
+                    }`}
                     title={isBgMuted ? "Unmute Background Trailer Audio" : "Mute Background Trailer Audio"}
                   >
                     {isBgMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                    <span>{isBgMuted ? 'Muted' : 'Sound ON'}</span>
                   </button>
                 </div>
               )}
