@@ -25,7 +25,8 @@ import {
   Share2,
   Gauge,
   Sparkles,
-  Zap
+  Zap,
+  Layers
 } from 'lucide-react';
 import API from '../../services/api';
 import { useLibrary } from '../../context/LibraryContext';
@@ -43,10 +44,6 @@ const GameDetailsPage = () => {
   const [loading, setLoading] = useState(true);
   const [isGameModalOpen, setIsGameModalOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(null);
-  const [activeMediaIndex, setActiveMediaIndex] = useState(0); // 0 = trailer (if available), or screenshot 0
-  const [isAutoPlaying, setIsAutoPlaying] = useState(true);
-  const [isHovered, setIsHovered] = useState(false);
-  const [progressKey, setProgressKey] = useState(0);
 
   // Background trailer ambient controls (User Request 4)
   const [isBgTrailerEnabled, setIsBgTrailerEnabled] = useState(true);
@@ -64,7 +61,6 @@ const GameDetailsPage = () => {
         if (res.data.success) {
           setGame(res.data.data);
           setSimilar(res.data.similar || []);
-          setActiveMediaIndex(0);
         }
       } catch (err) {
         console.error('[Game Details Error]', err);
@@ -98,49 +94,17 @@ const GameDetailsPage = () => {
     return [game?.banner, game?.thumbnail].filter(Boolean);
   }, [game]);
 
-  // Combined media items: Trailer (if present) followed by screenshots
-  const mediaItems = useMemo(() => {
-    const items = [];
-    if (hasTrailer) {
-      items.push({
-        type: 'trailer',
-        title: 'Official Trailer',
-        thumbnail: game?.banner || game?.thumbnail,
-        ytId: ytTrailerId,
-        directUrl: isDirectVideo ? game?.trailerUrl : null
-      });
-    }
-    screenshots.forEach((shot, idx) => {
-      items.push({
-        type: 'image',
-        title: `Screenshot ${idx + 1}`,
-        url: shot,
-        screenshotIndex: idx
-      });
-    });
-    return items;
-  }, [hasTrailer, ytTrailerId, isDirectVideo, game, screenshots]);
-
-  const activeMedia = mediaItems[activeMediaIndex] || mediaItems[0];
-
-  // Auto-advance showcase screenshot every 5 seconds (5000ms)
+  // Keyboard navigation for screenshot lightbox
   useEffect(() => {
-    if (!isAutoPlaying || isHovered || lightboxIndex !== null || !mediaItems || mediaItems.length <= 1) {
-      return;
-    }
-
-    // If currently on video trailer, do not auto-switch away
-    if (activeMedia?.type === 'trailer') {
-      return;
-    }
-
-    const interval = setInterval(() => {
-      setActiveMediaIndex((prev) => (prev + 1) % mediaItems.length);
-      setProgressKey((k) => k + 1);
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [isAutoPlaying, isHovered, lightboxIndex, mediaItems, activeMedia?.type]);
+    const handleKeyDown = (e) => {
+      if (lightboxIndex === null) return;
+      if (e.key === 'Escape') setLightboxIndex(null);
+      if (e.key === 'ArrowLeft') setLightboxIndex((prev) => (prev > 0 ? prev - 1 : screenshots.length - 1));
+      if (e.key === 'ArrowRight') setLightboxIndex((prev) => (prev < screenshots.length - 1 ? prev + 1 : 0));
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [lightboxIndex, screenshots.length]);
 
   // Official Steam link resolver
   const steamUrl = useMemo(() => {
@@ -161,7 +125,7 @@ const GameDetailsPage = () => {
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-4 border-[#22D3EE] border-t-transparent rounded-full animate-spin" />
           <p className="text-xs text-white/50 tracking-wider uppercase font-semibold">
-            Loading Game Details...
+            Loading Game Experience...
           </p>
         </div>
       </div>
@@ -207,7 +171,7 @@ const GameDetailsPage = () => {
       <div className="fixed inset-0 pointer-events-none select-none overflow-hidden z-0">
         {hasTrailer && isBgTrailerEnabled ? (
           ytTrailerId ? (
-            <div className="absolute inset-0 w-full h-full overflow-hidden opacity-30">
+            <div className="absolute inset-0 w-full h-full overflow-hidden opacity-35">
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${ytTrailerId}?autoplay=1&mute=${isBgMuted ? 1 : 0}&loop=1&playlist=${ytTrailerId}&controls=0&showinfo=0&rel=0&iv_load_policy=3&modestbranding=1&playsinline=1`}
                 title={`${game.title} Background Trailer`}
@@ -273,7 +237,7 @@ const GameDetailsPage = () => {
                   <button
                     type="button"
                     onClick={() => setIsBgTrailerEnabled(!isBgTrailerEnabled)}
-                    className="p-1 rounded hover:bg-white/10 hover:text-[#22D3EE] transition-colors"
+                    className="p-1 rounded hover:bg-white/10 hover:text-[#22D3EE] transition-colors cursor-pointer"
                     title={isBgTrailerEnabled ? "Pause Background Trailer" : "Play Background Trailer"}
                   >
                     {isBgTrailerEnabled ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
@@ -281,7 +245,7 @@ const GameDetailsPage = () => {
                   <button
                     type="button"
                     onClick={() => setIsBgMuted(!isBgMuted)}
-                    className={`p-1 rounded hover:bg-white/10 transition-colors ${!isBgMuted ? 'text-[#39FF88]' : 'text-white/50 hover:text-white'}`}
+                    className={`p-1 rounded hover:bg-white/10 transition-colors cursor-pointer ${!isBgMuted ? 'text-[#39FF88]' : 'text-white/50 hover:text-white'}`}
                     title={isBgMuted ? "Unmute Background Trailer Audio" : "Mute Background Trailer Audio"}
                   >
                     {isBgMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
@@ -299,7 +263,7 @@ const GameDetailsPage = () => {
                     alert('Game link copied to clipboard!');
                   }
                 }}
-                className="p-2 rounded-lg liquid-glass hover:bg-white/15 text-white/70 hover:text-white transition-all"
+                className="p-2 rounded-lg liquid-glass hover:bg-white/15 text-white/70 hover:text-white transition-all cursor-pointer"
                 title="Share Game"
               >
                 <Share2 className="w-4 h-4" />
@@ -308,7 +272,7 @@ const GameDetailsPage = () => {
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <h1 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white tracking-tight">
+            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
               {game.title}
             </h1>
             <div className="flex items-center gap-2 self-start sm:self-auto">
@@ -324,142 +288,16 @@ const GameDetailsPage = () => {
         </div>
 
         {/* ========================================================
-            MAIN SHOWCASE STAGE (AnkerGames / Steam Style 2-Column Hub)
+            MAIN SHOWCASE STAGE (CLEAN 2-COLUMN HUB WITHOUT 16:9 VIDEO BOX)
            ======================================================== */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
-          {/* LEFT COLUMN: 16:9 Interactive Media Showcase Player & Thumbnails (col-span-8) */}
-          <div className="lg:col-span-8 space-y-3">
-            {/* Main Stage Viewport (16:9) */}
-            <div
-              className="relative w-full aspect-video rounded-2xl overflow-hidden liquid-glass-elevated border border-white/15 shadow-2xl bg-black/80 group"
-              onMouseEnter={() => setIsHovered(true)}
-              onMouseLeave={() => setIsHovered(false)}
-            >
-              {/* 5-Second Slideshow Progress Laser Bar */}
-              {isAutoPlaying && !isHovered && activeMedia?.type === 'image' && (
-                <div className="absolute top-0 inset-x-0 h-1 bg-white/10 z-20 pointer-events-none overflow-hidden">
-                  <div
-                    key={progressKey}
-                    className="h-full bg-gradient-to-r from-[#22D3EE] via-[#38bdf8] to-[#22D3EE] shadow-[0_0_10px_#22D3EE]"
-                    style={{
-                      animation: 'slideshowProgress 5s linear forwards'
-                    }}
-                  />
-                </div>
-              )}
-
-              {/* Left / Right Navigation Chevrons */}
-              {mediaItems.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveMediaIndex((prev) => (prev > 0 ? prev - 1 : mediaItems.length - 1));
-                      setProgressKey((k) => k + 1);
-                    }}
-                    className="absolute left-3.5 top-1/2 -translate-y-1/2 p-2.5 rounded-full liquid-glass text-white/80 hover:text-white hover:bg-white/25 transition-all opacity-0 group-hover:opacity-100 z-20 active:scale-90 border border-white/15 shadow-xl"
-                    title="Previous Slide"
-                  >
-                    <ChevronLeft className="w-5 h-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setActiveMediaIndex((prev) => (prev < mediaItems.length - 1 ? prev + 1 : 0));
-                      setProgressKey((k) => k + 1);
-                    }}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 p-2.5 rounded-full liquid-glass text-white/80 hover:text-white hover:bg-white/25 transition-all opacity-0 group-hover:opacity-100 z-20 active:scale-90 border border-white/15 shadow-xl"
-                    title="Next Slide"
-                  >
-                    <ChevronRight className="w-5 h-5" />
-                  </button>
-                </>
-              )}
-
-              {activeMedia?.type === 'trailer' ? (
-                activeMedia.ytId ? (
-                  <iframe
-                    src={`https://www.youtube-nocookie.com/embed/${activeMedia.ytId}?autoplay=1&mute=0&controls=1&rel=0&modestbranding=1`}
-                    title={`${game.title} Official Trailer`}
-                    className="w-full h-full object-cover"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                ) : activeMedia.directUrl ? (
-                  <video
-                    src={activeMedia.directUrl}
-                    controls
-                    autoPlay
-                    playsInline
-                    className="w-full h-full object-cover"
-                  />
-                ) : null
-              ) : (
-                <div
-                  className="w-full h-full relative cursor-pointer"
-                  onClick={() => setLightboxIndex(activeMedia.screenshotIndex ?? 0)}
-                  title="Click image to zoom full screen"
-                >
-                  <img
-                    key={activeMedia?.url}
-                    src={activeMedia?.url}
-                    alt={`${game.title} preview`}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Horizontal Thumbnail Strip */}
-            <div
-              className="flex items-center gap-2.5 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-white/20"
-              onMouseEnter={() => setIsHovered(true)}
-              onMouseLeave={() => setIsHovered(false)}
-            >
-              {mediaItems.map((item, idx) => {
-                const isActive = activeMediaIndex === idx;
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      setActiveMediaIndex(idx);
-                      setProgressKey((k) => k + 1);
-                    }}
-                    className={`relative flex-shrink-0 w-24 sm:w-28 aspect-video rounded-xl overflow-hidden border transition-all duration-200 ${
-                      isActive
-                        ? 'border-[#22D3EE] ring-2 ring-[#22D3EE]/50 shadow-[0_0_15px_rgba(34,211,238,0.4)] scale-[1.03]'
-                        : 'border-white/15 opacity-70 hover:opacity-100 hover:border-white/40'
-                    }`}
-                    title={item.title}
-                  >
-                    <img
-                      src={item.type === 'trailer' ? item.thumbnail : item.url}
-                      alt={item.title}
-                      className="w-full h-full object-cover"
-                    />
-                    {item.type === 'trailer' && (
-                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-                        <div className="w-6 h-6 rounded-full bg-[#22D3EE] text-black flex items-center justify-center shadow-lg">
-                          <Play className="w-3 h-3 fill-current ml-0.5" />
-                        </div>
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           {/* ========================================================
-              RIGHT COLUMN: SEPARATE COVER & SEPARATE BUTTONS (User Request 3)
+              LEFT COLUMN: SEPARATE COVER & SPECS (User Request 3)
              ======================================================== */}
-          <div className="lg:col-span-4 space-y-4">
+          <div className="lg:col-span-4 xl:col-span-3.5 space-y-5">
             {/* 1. SEPARATE DEDICATED COVER SHOWCASE CARD */}
-            <div className="liquid-glass-elevated rounded-2xl p-5 border border-white/15 shadow-2xl bg-[#0e121a]/80 backdrop-blur-xl space-y-3">
-              <div className="relative w-full max-w-[240px] sm:max-w-[260px] aspect-[2/3] mx-auto rounded-2xl overflow-hidden bg-black/80 border border-white/20 shadow-2xl group">
+            <div className="liquid-glass-elevated rounded-2xl p-5 border border-white/15 shadow-2xl bg-[#0e121a]/80 backdrop-blur-xl space-y-4">
+              <div className="relative w-full max-w-[260px] aspect-[2/3] mx-auto rounded-2xl overflow-hidden bg-black/80 border border-white/20 shadow-2xl group">
                 <img
                   src={game.thumbnail}
                   alt=""
@@ -475,7 +313,7 @@ const GameDetailsPage = () => {
                 />
               </div>
 
-              {/* Cover Header Badge Pill */}
+              {/* Cover Badges & Quick Stats */}
               <div className="flex items-center justify-between text-xs pt-1">
                 <span className="px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-[#22D3EE]/20 text-[#22D3EE] border border-[#22D3EE]/40">
                   {game.genre}
@@ -487,84 +325,16 @@ const GameDetailsPage = () => {
               </div>
             </div>
 
-            {/* 2. SEPARATE DEDICATED ACTION CENTER CARD (User Request 3) */}
-            <div className="liquid-glass-elevated rounded-2xl p-4 sm:p-5 border border-white/15 shadow-2xl bg-[#0e121a]/80 backdrop-blur-xl space-y-2.5">
-              <div className="flex items-center justify-between pb-2 border-b border-white/10 text-xs font-bold text-white/80">
-                <span className="flex items-center gap-1.5">
-                  <Gamepad2 className="w-4 h-4 text-[#22D3EE]" />
-                  <span>Action Center</span>
-                </span>
-                <span className="text-[10px] text-[#22D3EE] font-mono">Ready to Play</span>
-              </div>
-
-              {/* 1. STEAM STORE BUTTON */}
-              {steamUrl && (
-                <a
-                  href={steamUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#171a21] via-[#1b2838] to-[#2a475e] hover:from-[#1b2838] hover:to-[#223b52] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2.5 border border-[#66c0f4]/50 hover:border-[#66c0f4] shadow-[0_0_20px_rgba(102,192,244,0.25)] transition-all active:scale-[0.98] group"
-                  title={`Open ${game.title} on Steam`}
-                >
-                  <svg className="w-4 h-4 fill-current text-[#66C0F4] group-hover:scale-110 transition-transform flex-shrink-0" viewBox="0 0 24 24">
-                    <path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.008l2.861-4.142V8.93c0-2.485 2.023-4.508 4.508-4.508 2.485 0 4.508 2.023 4.508 4.508s-2.023 4.508-4.508 4.508c-.021 0-.041 0-.062-.001l-4.085 2.872c0 .048.005.096.005.144 0 1.867-1.518 3.385-3.385 3.385-1.535 0-2.83-1.025-3.238-2.433L.43 15.38C1.83 20.378 6.486 24 11.979 24c6.627 0 12-5.373 12-12S18.606 0 11.979 0zm-3.597 18.053c0 .24-.047.47-.132.68l-2.062-.853c.15-.558.55-1.01 1.077-1.229.412.394.673.942.673 1.55l.444-.148zm7.541-9.123c-1.464 0-2.652-1.188-2.652-2.652s1.188-2.652 2.652-2.652 2.652 1.188 2.652 2.652-1.188 2.652-2.652 2.652zm-1.856 0c0-1.023.833-1.856 1.856-1.856s1.856.833 1.856 1.856-.833 1.856-1.856 1.856-1.856-.833-1.856-1.856z"/>
-                  </svg>
-                  <span>View on Steam</span>
-                </a>
-              )}
-
-              {/* 2. LAUNCH / PLAY BUTTON (If playable) */}
-              {Boolean(game.launchUrl && !game.launchUrl.includes('steampowered.com') && !game.launchUrl.includes('steam://')) && (
-                <a
-                  href={game.launchUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#22D3EE] hover:bg-[#38bdf8] text-black font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all active:scale-[0.98]"
-                >
-                  <Rocket className="w-4 h-4" />
-                  <span>Launch Game</span>
-                </a>
-              )}
-
-              {/* 3. UTORRENT / DIRECT DOWNLOAD BUTTON */}
-              {Boolean(game.downloadUrl && !game.downloadUrl.includes('steampowered.com') && !game.downloadUrl.includes('steam://')) && (
-                <a
-                  href={game.downloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#39FF88]/15 hover:bg-[#39FF88]/25 text-[#39FF88] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 border border-[#39FF88]/40 shadow-[0_0_20px_rgba(57,255,136,0.15)] transition-all active:scale-[0.98]"
-                  title="Download Game via Torrent"
-                >
-                  <Download className="w-4 h-4 text-[#39FF88]" />
-                  <span>Download (uTorrent)</span>
-                </a>
-              )}
-
-              {/* 4. SAVE TO LIBRARY BUTTON */}
-              <button
-                type="button"
-                onClick={() => toggleSave('game', game)}
-                className={`w-full py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 border transition-all active:scale-[0.98] ${
-                  saved
-                    ? 'border-[#22D3EE] text-[#22D3EE] bg-[#22D3EE]/10 shadow-[0_0_15px_rgba(34,211,238,0.2)]'
-                    : 'border-white/20 text-white hover:bg-white/10'
-                }`}
-              >
-                <Bookmark className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
-                <span>{saved ? 'In My Library' : 'Save to Library'}</span>
-              </button>
-            </div>
-
-            {/* 3. SEPARATE GAME SPECS & METADATA CARD */}
-            <div className="liquid-glass-elevated rounded-2xl p-4 sm:p-5 border border-white/15 shadow-2xl bg-[#0e121a]/80 backdrop-blur-xl space-y-3">
+            {/* 2. SEPARATE GAME SPECS & METADATA CARD */}
+            <div className="liquid-glass-elevated rounded-2xl p-5 border border-white/15 shadow-2xl bg-[#0e121a]/80 backdrop-blur-xl space-y-3">
               <div className="flex items-center justify-between pb-2 border-b border-white/10 text-xs font-bold text-white/70">
-                <span>Game Details</span>
-                <span className="text-[10px] text-white/40 font-mono">Info</span>
+                <span>Technical Details</span>
+                <span className="text-[10px] text-white/40 font-mono">Specs</span>
               </div>
-              <div className="space-y-2 text-xs text-white/75">
+              <div className="space-y-2.5 text-xs text-white/75">
                 <div className="flex items-center justify-between">
                   <span className="text-white/50 flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5 text-[#22D3EE]" /> Release
+                    <Calendar className="w-3.5 h-3.5 text-[#22D3EE]" /> Release Date
                   </span>
                   <span className="font-semibold text-white">{game.releaseYear || '2024'}</span>
                 </div>
@@ -572,14 +342,14 @@ const GameDetailsPage = () => {
                   <span className="text-white/50 flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-[#22D3EE]" /> Developer
                   </span>
-                  <span className="font-semibold text-white truncate max-w-[150px]">{game.developer}</span>
+                  <span className="font-semibold text-white truncate max-w-[160px]">{game.developer || 'Official Studio'}</span>
                 </div>
                 {game.publisher && (
                   <div className="flex items-center justify-between">
                     <span className="text-white/50 flex items-center gap-1.5">
                       <Building2 className="w-3.5 h-3.5 text-[#22D3EE]" /> Publisher
                     </span>
-                    <span className="font-semibold text-white truncate max-w-[150px]">{game.publisher}</span>
+                    <span className="font-semibold text-white truncate max-w-[160px]">{game.publisher}</span>
                   </div>
                 )}
                 <div className="flex items-center justify-between">
@@ -591,15 +361,83 @@ const GameDetailsPage = () => {
               </div>
             </div>
           </div>
-        </div>
 
-        {/* ========================================================
-            LOWER CONTENT: About The Game & System Requirements
-           ======================================================== */}
-        <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* ABOUT THE GAME (col-span-7) */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="liquid-glass rounded-2xl p-6 sm:p-8 border border-white/10 space-y-4">
+          {/* ========================================================
+              RIGHT COLUMN: SEPARATE ACTION CENTER + ABOUT + SPECS + GALLERY
+             ======================================================== */}
+          <div className="lg:col-span-8 xl:col-span-8.5 space-y-6">
+            {/* 1. SEPARATE DEDICATED ACTION COMMAND CENTER CARD (User Request 3) */}
+            <div className="liquid-glass-elevated rounded-2xl p-5 border border-white/15 shadow-2xl bg-[#0e121a]/80 backdrop-blur-xl space-y-3.5">
+              <div className="flex items-center justify-between pb-2 border-b border-white/10 text-xs font-bold text-white/80">
+                <span className="flex items-center gap-1.5">
+                  <Gamepad2 className="w-4 h-4 text-[#22D3EE]" />
+                  <span>Action Command Center</span>
+                </span>
+                <span className="text-[10px] text-[#22D3EE] font-mono">Instant Launch & Download</span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                {/* 1. STEAM STORE BUTTON */}
+                {steamUrl && (
+                  <a
+                    href={steamUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-3 px-4 rounded-xl bg-gradient-to-r from-[#171a21] via-[#1b2838] to-[#2a475e] hover:from-[#1b2838] hover:to-[#223b52] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 border border-[#66c0f4]/50 hover:border-[#66c0f4] shadow-[0_0_20px_rgba(102,192,244,0.25)] transition-all active:scale-[0.98] group"
+                    title={`Open ${game.title} on Steam`}
+                  >
+                    <svg className="w-4 h-4 fill-current text-[#66C0F4] group-hover:scale-110 transition-transform flex-shrink-0" viewBox="0 0 24 24">
+                      <path d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.008l2.861-4.142V8.93c0-2.485 2.023-4.508 4.508-4.508 2.485 0 4.508 2.023 4.508 4.508s-2.023 4.508-4.508 4.508c-.021 0-.041 0-.062-.001l-4.085 2.872c0 .048.005.096.005.144 0 1.867-1.518 3.385-3.385 3.385-1.535 0-2.83-1.025-3.238-2.433L.43 15.38C1.83 20.378 6.486 24 11.979 24c6.627 0 12-5.373 12-12S18.606 0 11.979 0zm-3.597 18.053c0 .24-.047.47-.132.68l-2.062-.853c.15-.558.55-1.01 1.077-1.229.412.394.673.942.673 1.55l.444-.148zm7.541-9.123c-1.464 0-2.652-1.188-2.652-2.652s1.188-2.652 2.652-2.652 2.652 1.188 2.652 2.652-1.188 2.652-2.652 2.652zm-1.856 0c0-1.023.833-1.856 1.856-1.856s1.856.833 1.856 1.856-.833 1.856-1.856 1.856-1.856-.833-1.856-1.856z"/>
+                    </svg>
+                    <span>Steam Store</span>
+                  </a>
+                )}
+
+                {/* 2. LAUNCH / PLAY BUTTON (If playable) */}
+                {Boolean(game.launchUrl && !game.launchUrl.includes('steampowered.com') && !game.launchUrl.includes('steam://')) && (
+                  <a
+                    href={game.launchUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-3 px-4 rounded-xl bg-[#22D3EE] hover:bg-[#38bdf8] text-black font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all active:scale-[0.98]"
+                  >
+                    <Rocket className="w-4 h-4" />
+                    <span>Launch Game</span>
+                  </a>
+                )}
+
+                {/* 3. UTORRENT / DIRECT DOWNLOAD BUTTON */}
+                {Boolean(game.downloadUrl && !game.downloadUrl.includes('steampowered.com') && !game.downloadUrl.includes('steam://')) && (
+                  <a
+                    href={game.downloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="py-3 px-4 rounded-xl bg-[#39FF88]/15 hover:bg-[#39FF88]/25 text-[#39FF88] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 border border-[#39FF88]/40 shadow-[0_0_20px_rgba(57,255,136,0.15)] transition-all active:scale-[0.98]"
+                    title="Download Game via Torrent"
+                  >
+                    <Download className="w-4 h-4 text-[#39FF88]" />
+                    <span>uTorrent File</span>
+                  </a>
+                )}
+
+                {/* 4. SAVE TO LIBRARY BUTTON */}
+                <button
+                  type="button"
+                  onClick={() => toggleSave('game', game)}
+                  className={`py-3 px-4 rounded-xl font-bold text-xs sm:text-sm flex items-center justify-center gap-2 border transition-all active:scale-[0.98] cursor-pointer ${
+                    saved
+                      ? 'border-[#22D3EE] text-[#22D3EE] bg-[#22D3EE]/10 shadow-[0_0_15px_rgba(34,211,238,0.2)]'
+                      : 'border-white/20 text-white hover:bg-white/10'
+                  }`}
+                >
+                  <Bookmark className={`w-4 h-4 ${saved ? 'fill-current' : ''}`} />
+                  <span>{saved ? 'In My Library' : 'Save to Library'}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* 2. ABOUT THE GAME */}
+            <div className="liquid-glass rounded-2xl p-6 sm:p-7 border border-white/10 space-y-4 bg-[#0e121a]/60">
               <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5">
                 <span>About The Game</span>
               </h2>
@@ -628,41 +466,7 @@ const GameDetailsPage = () => {
               </div>
             </div>
 
-            {/* FULL SCREENSHOTS GALLERY */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-black text-white flex items-center gap-2">
-                  <span>Screenshots & Media Gallery</span>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-white/60 font-mono">
-                    {screenshots.length} photos
-                  </span>
-                </h3>
-                <span className="text-xs text-white/40">Click any image to view fullscreen</span>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                {screenshots.map((shot, i) => (
-                  <div
-                    key={i}
-                    onClick={() => setLightboxIndex(i)}
-                    className="group relative rounded-xl overflow-hidden liquid-glass border border-white/10 shadow-lg aspect-video cursor-pointer hover:border-[#22D3EE]/50 transition-all"
-                  >
-                    <img
-                      src={shot}
-                      alt={`${game.title} screenshot ${i + 1}`}
-                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                      loading="lazy"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* ========================================================
-              SYSTEM REQUIREMENTS & CAN I RUN IT? BENCHMARK (User Request 6)
-             ======================================================== */}
-          <div className="lg:col-span-5 space-y-6">
+            {/* 3. SYSTEM REQUIREMENTS & CAN I RUN IT? BENCHMARK (User Request 6) */}
             <div className="liquid-glass rounded-2xl p-6 sm:p-7 border border-white/10 space-y-5 bg-[#0e121a]/60">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-white/10 pb-4">
                 <div>
@@ -692,7 +496,7 @@ const GameDetailsPage = () => {
                 <button
                   type="button"
                   onClick={() => setSpecsTab('minimum')}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     specsTab === 'minimum'
                       ? 'bg-white/15 text-white shadow-md'
                       : 'text-white/50 hover:text-white'
@@ -703,7 +507,7 @@ const GameDetailsPage = () => {
                 <button
                   type="button"
                   onClick={() => setSpecsTab('recommended')}
-                  className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                  className={`flex-1 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                     specsTab === 'recommended'
                       ? 'bg-[#22D3EE] text-black shadow-[0_0_15px_rgba(34,211,238,0.35)]'
                       : 'text-white/50 hover:text-[#22D3EE]'
@@ -716,7 +520,7 @@ const GameDetailsPage = () => {
               {/* SPECIFICATIONS BREAKDOWN */}
               <div className="space-y-3.5 text-xs sm:text-sm text-white/80">
                 {specsTab === 'minimum' ? (
-                  <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/5 space-y-1">
                       <div className="flex items-center gap-1.5 text-white/50 font-bold text-xs">
                         <Monitor className="w-3.5 h-3.5 text-[#22D3EE]" />
@@ -756,9 +560,9 @@ const GameDetailsPage = () => {
                         {game.systemRequirements?.graphics || 'NVIDIA GeForce GTX 1060 (3GB) / AMD Radeon RX 580 (4GB)'}
                       </div>
                     </div>
-                  </>
+                  </div>
                 ) : (
-                  <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="p-3.5 rounded-xl bg-[#22D3EE]/5 border border-[#22D3EE]/20 space-y-1">
                       <div className="flex items-center gap-1.5 text-[#22D3EE] font-bold text-xs">
                         <Monitor className="w-3.5 h-3.5" />
@@ -798,8 +602,39 @@ const GameDetailsPage = () => {
                         {effectiveRecommended.graphics || 'NVIDIA GeForce RTX 3070 (8 GB) / AMD Radeon RX 6800 XT'}
                       </div>
                     </div>
-                  </>
+                  </div>
                 )}
+              </div>
+            </div>
+
+            {/* 4. FULL SCREENSHOTS & MEDIA GALLERY */}
+            <div className="liquid-glass rounded-2xl p-6 sm:p-7 border border-white/10 space-y-4 bg-[#0e121a]/60">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xl font-black text-white flex items-center gap-2">
+                  <Film className="w-5 h-5 text-[#22D3EE]" />
+                  <span>Screenshots & Media Gallery</span>
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-white/10 text-white/60 font-mono">
+                    {screenshots.length} photos
+                  </span>
+                </h3>
+                <span className="text-xs text-white/40">Click any image to view fullscreen</span>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                {screenshots.map((shot, i) => (
+                  <div
+                    key={i}
+                    onClick={() => setLightboxIndex(i)}
+                    className="group relative rounded-xl overflow-hidden liquid-glass border border-white/10 shadow-lg aspect-video cursor-pointer hover:border-[#22D3EE]/60 transition-all hover:scale-[1.02]"
+                  >
+                    <img
+                      src={shot}
+                      alt={`${game.title} screenshot ${i + 1}`}
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                      loading="lazy"
+                    />
+                  </div>
+                ))}
               </div>
             </div>
           </div>
@@ -855,11 +690,38 @@ const GameDetailsPage = () => {
           <button
             type="button"
             onClick={() => setLightboxIndex(null)}
-            className="absolute top-6 right-6 p-3 rounded-full liquid-glass hover:bg-white/20 text-white transition-all z-10"
+            className="absolute top-6 right-6 p-3 rounded-full liquid-glass hover:bg-white/20 text-white transition-all z-10 cursor-pointer"
             title="Close Lightbox (Esc)"
           >
             <X className="w-6 h-6" />
           </button>
+
+          {screenshots.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIndex((prev) => (prev > 0 ? prev - 1 : screenshots.length - 1));
+                }}
+                className="absolute left-6 top-1/2 -translate-y-1/2 p-3 rounded-full liquid-glass hover:bg-white/20 text-white transition-all z-10 cursor-pointer"
+                title="Previous Screenshot"
+              >
+                <ChevronLeft className="w-6 h-6" />
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxIndex((prev) => (prev < screenshots.length - 1 ? prev + 1 : 0));
+                }}
+                className="absolute right-6 top-1/2 -translate-y-1/2 p-3 rounded-full liquid-glass hover:bg-white/20 text-white transition-all z-10 cursor-pointer"
+                title="Next Screenshot"
+              >
+                <ChevronRight className="w-6 h-6" />
+              </button>
+            </>
+          )}
 
           <img
             src={screenshots[lightboxIndex]}
