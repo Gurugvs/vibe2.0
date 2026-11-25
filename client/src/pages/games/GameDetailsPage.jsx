@@ -45,6 +45,20 @@ const GameDetailsPage = () => {
   const [isGameModalOpen, setIsGameModalOpen] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState(null);
 
+  // Extract YouTube ID
+  const getTrailerVideoId = (url) => {
+    if (!url) return null;
+    const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
+    return match ? match[1] : null;
+  };
+
+  const ytTrailerId = useMemo(() => (game ? getTrailerVideoId(game.trailerUrl) : null), [game]);
+  const isDirectVideo = useMemo(
+    () => game?.trailerUrl && /\.(mp4|webm|ogg|m3u8)(\?|$)/i.test(game.trailerUrl),
+    [game]
+  );
+  const hasTrailer = Boolean(ytTrailerId || isDirectVideo);
+
   // Background trailer ambient controls (User Request 4)
   const [isBgTrailerEnabled, setIsBgTrailerEnabled] = useState(true);
   const [isBgMuted, setIsBgMuted] = useState(true);
@@ -134,20 +148,6 @@ const GameDetailsPage = () => {
     fetchGame();
     window.scrollTo(0, 0);
   }, [id]);
-
-  // Extract YouTube ID
-  const getTrailerVideoId = (url) => {
-    if (!url) return null;
-    const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([\w-]{11})/);
-    return match ? match[1] : null;
-  };
-
-  const ytTrailerId = useMemo(() => (game ? getTrailerVideoId(game.trailerUrl) : null), [game]);
-  const isDirectVideo = useMemo(
-    () => game?.trailerUrl && /\.(mp4|webm|ogg|m3u8)(\?|$)/i.test(game.trailerUrl),
-    [game]
-  );
-  const hasTrailer = Boolean(ytTrailerId || isDirectVideo);
 
   // Screenshots collection with fallback
   const screenshots = useMemo(() => {
