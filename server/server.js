@@ -30,13 +30,11 @@ if (!process.env.JWT_SECRET) {
 
 const app = express();
 
-// Connect to MongoDB
-connectDB();
-
 // Security Middleware
 app.use(helmet({
   crossOriginResourcePolicy: false,
-  contentSecurityPolicy: false // Allows embedding trailers and audio
+  contentSecurityPolicy: false, // Allows embedding trailers and audio
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' } // Required for YouTube embeds (avoids Error 153)
 }));
 
 // CORS Configuration
@@ -109,7 +107,9 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-  console.log(`[VIBE Server] Running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
-  console.log(`[VIBE Tagline] "One platform. Every vibe."`);
+connectDB().then(() => {
+  app.listen(PORT, () => {
+    console.log(`[VIBE Server] Running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+    console.log(`[VIBE Tagline] "One platform. Every vibe."`);
+  });
 });

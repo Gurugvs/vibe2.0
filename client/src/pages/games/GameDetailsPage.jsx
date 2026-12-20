@@ -261,6 +261,7 @@ const GameDetailsPage = () => {
                 title={`${game.title} Background Trailer`}
                 className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[100vw] h-[56.25vw] min-h-[100vh] min-w-[177.77vh] opacity-80 pointer-events-none transition-opacity duration-1000"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
                 tabIndex="-1"
               />
             </div>

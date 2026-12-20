@@ -119,6 +119,7 @@ const MusicPage = () => {
                 src={`https://www.youtube-nocookie.com/embed/${heroYtId}?autoplay=1&mute=1&loop=1&playlist=${heroYtId}&controls=0&showinfo=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`}
                 title={`${heroSong.title} background stream`}
                 allow="autoplay; encrypted-media"
+                referrerPolicy="strict-origin-when-cross-origin"
                 className="w-[140vw] h-[140vh] -ml-[20vw] -mt-[20vh] sm:w-[115vw] sm:h-[115vh] sm:-ml-[7.5vw] sm:-mt-[7.5vh] object-cover opacity-55"
               />
             </div>

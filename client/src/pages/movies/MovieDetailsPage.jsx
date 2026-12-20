@@ -470,6 +470,7 @@ const MovieDetailsPage = () => {
                 title={`${movie.title} Hero Trailer Background`}
                 className="w-[140%] h-[140%] -translate-x-[15%] -translate-y-[15%] object-cover opacity-95 transition-opacity duration-700"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
                 tabIndex="-1"
               />
             </div>
