@@ -1,6 +1,14 @@
 import Game from '../models/Game.js';
 import { logAdminActivity } from '../utils/logger.js';
 import { fetchGameMetadata } from '../utils/gameMetadata.js';
+import { escapeRegex, pickFields, isAdminUser, parsePagination } from '../utils/security.js';
+
+const GAME_ALLOWED_FIELDS = [
+  'title', 'description', 'genre', 'platform', 'rating', 'thumbnail', 'banner',
+  'screenshots', 'developer', 'publisher', 'releaseYear', 'systemRequirements',
+  'recommendedRequirements', 'launchUrl', 'downloadUrl', 'isEmbedded', 'gameType',
+  'embedCode', 'trailerUrl', 'steamUrl', 'streamUrl', 'canIRunItUrl', 'featured', 'trending', 'isPublished'
+];
 
 // @desc    Auto-fill game details by title
 // @route   GET /api/games/autofill
@@ -33,11 +41,11 @@ export const getGames = async (req, res, next) => {
     const query = { isPublished: true };
 
     if (genre && genre !== 'All') {
-      query.genre = { $regex: new RegExp(`^${genre}$`, 'i') };
+      query.genre = { $regex: new RegExp(`^${escapeRegex(String(genre))}$`, 'i') };
     }
 
     if (platform && platform !== 'All') {
-      query.platform = { $in: [new RegExp(platform, 'i')] };
+      query.platform = { $in: [new RegExp(escapeRegex(String(platform)), 'i')] };
     }
 
     if (featured === 'true') {
@@ -45,10 +53,11 @@ export const getGames = async (req, res, next) => {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(String(search));
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { developer: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } }
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { developer: { $regex: safeSearch, $options: 'i' } },
+        { description: { $regex: safeSearch, $options: 'i' } }
       ];
     }
 
@@ -57,16 +66,16 @@ export const getGames = async (req, res, next) => {
     if (sort === 'plays' || sort === 'trending') sortOption = { plays: -1, rating: -1 };
     if (sort === 'title') sortOption = { title: 1 };
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const { page: safePage, limit: safeLimit, skip } = parsePagination(page, limit, 12, 100);
     const total = await Game.countDocuments(query);
-    const games = await Game.find(query).sort(sortOption).skip(skip).limit(parseInt(limit));
+    const games = await Game.find(query).sort(sortOption).skip(skip).limit(safeLimit);
 
     res.json({
       success: true,
       count: games.length,
       total,
-      page: parseInt(page),
-      pages: Math.ceil(total / parseInt(limit)),
+      page: safePage,
+      pages: Math.ceil(total / safeLimit),
       data: games
     });
   } catch (error) {
@@ -78,13 +87,16 @@ export const getGames = async (req, res, next) => {
 // @route   GET /api/games/:id
 export const getGameById = async (req, res, next) => {
   try {
-    const game = await Game.findById(req.params.id);
-    if (!game) {
+    const existing = await Game.findById(req.params.id);
+    if (!existing || (!existing.isPublished && !isAdminUser(req.user))) {
       return res.status(404).json({ success: false, message: 'Game not found' });
     }
 
-    game.plays = (game.plays || 0) + 1;
-    await game.save();
+    const game = await Game.findByIdAndUpdate(
+      existing._id,
+      { $inc: { plays: 1 } },
+      { new: true }
+    );
 
     // Find similar & recommended games
     const genreTokens = (game.genre || '')
@@ -94,7 +106,7 @@ export const getGameById = async (req, res, next) => {
 
     const orClauses = [];
     if (genreTokens.length > 0) {
-      orClauses.push({ genre: { $regex: new RegExp(genreTokens.join('|'), 'i') } });
+      orClauses.push({ genre: { $regex: new RegExp(genreTokens.map(escapeRegex).join('|'), 'i') } });
     }
     if (Array.isArray(game.platform) && game.platform.length > 0) {
       orClauses.push({ platform: { $in: game.platform } });
@@ -131,7 +143,7 @@ export const getGameById = async (req, res, next) => {
 // @route   POST /api/games
 export const createGame = async (req, res, next) => {
   try {
-    const game = await Game.create(req.body);
+    const game = await Game.create(pickFields(req.body, GAME_ALLOWED_FIELDS));
 
     await logAdminActivity({
       adminId: req.user._id,
@@ -152,10 +164,14 @@ export const createGame = async (req, res, next) => {
 // @route   PUT /api/games/:id
 export const updateGame = async (req, res, next) => {
   try {
-    const game = await Game.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true
-    });
+    const game = await Game.findByIdAndUpdate(
+      req.params.id,
+      pickFields(req.body, GAME_ALLOWED_FIELDS),
+      {
+        new: true,
+        runValidators: true
+      }
+    );
 
     if (!game) {
       return res.status(404).json({ success: false, message: 'Game not found' });
@@ -181,7 +197,7 @@ export const updateGame = async (req, res, next) => {
 export const toggleFeaturedGame = async (req, res, next) => {
   try {
     const game = await Game.findById(req.params.id);
-    if (!game) {
+    if (!game || (!game.isPublished && !isAdminUser(req.user))) {
       return res.status(404).json({ success: false, message: 'Game not found' });
     }
     const newFeaturedState = !game.featured;
@@ -207,7 +223,7 @@ export const toggleFeaturedGame = async (req, res, next) => {
 export const deleteGame = async (req, res, next) => {
   try {
     const game = await Game.findById(req.params.id);
-    if (!game) {
+    if (!game || (!game.isPublished && !isAdminUser(req.user))) {
       return res.status(404).json({ success: false, message: 'Game not found' });
     }
 

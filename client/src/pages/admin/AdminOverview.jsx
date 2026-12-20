@@ -32,14 +32,23 @@ import {
   Edit
 } from 'lucide-react';
 import API from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
 const AdminOverview = () => {
+  const { user } = useAuth();
+  const canManageSettings = user?.role === 'admin' || user?.role === 'super_admin';
   const [dashboardData, setDashboardData] = useState(null);
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updatingSetting, setUpdatingSetting] = useState(false);
+  const [toastMsg, setToastMsg] = useState(null);
   const navigate = useNavigate();
+
+  const showToast = (text, type = 'error') => {
+    setToastMsg({ text, type });
+    setTimeout(() => setToastMsg(null), 3500);
+  };
 
   const fetchOverview = async (isManual = false) => {
     try {
@@ -71,14 +80,20 @@ const AdminOverview = () => {
 
   // Quick live site controls
   const handleToggleMaintenance = async () => {
+    if (!canManageSettings) {
+      showToast('Only Admin or Super Admin can change Maintenance Mode.');
+      return;
+    }
     if (updatingSetting) return;
     try {
       setUpdatingSetting(true);
       const nextVal = !settings?.maintenanceMode;
       setSettings((prev) => ({ ...prev, maintenanceMode: nextVal }));
       await API.put('/admin/settings', { maintenanceMode: nextVal });
+      showToast(`Maintenance Mode ${nextVal ? 'enabled' : 'disabled'}.`, 'success');
     } catch (err) {
       console.error('[Maintenance Mode Toggle Failed]', err);
+      showToast(err.response?.data?.message || 'Failed to update Maintenance Mode.');
       fetchOverview();
     } finally {
       setUpdatingSetting(false);
@@ -86,14 +101,20 @@ const AdminOverview = () => {
   };
 
   const handleToggleRegistration = async () => {
+    if (!canManageSettings) {
+      showToast('Only Admin or Super Admin can change Registration status.');
+      return;
+    }
     if (updatingSetting) return;
     try {
       setUpdatingSetting(true);
       const nextVal = !settings?.allowRegistration;
       setSettings((prev) => ({ ...prev, allowRegistration: nextVal }));
       await API.put('/admin/settings', { allowRegistration: nextVal });
+      showToast(`User Registration ${nextVal ? 'opened' : 'locked'}.`, 'success');
     } catch (err) {
       console.error('[Registration Toggle Failed]', err);
+      showToast(err.response?.data?.message || 'Failed to update Registration status.');
       fetchOverview();
     } finally {
       setUpdatingSetting(false);
@@ -160,6 +181,17 @@ const AdminOverview = () => {
 
   return (
     <div className="space-y-7">
+      {toastMsg && (
+        <div
+          className={`fixed top-5 right-5 z-50 px-4 py-2.5 rounded-xl text-xs font-bold shadow-2xl border backdrop-blur-xl ${
+            toastMsg.type === 'error'
+              ? 'bg-red-950/90 border-red-500/40 text-red-200'
+              : 'bg-black/90 border-[#39FF88]/40 text-[#39FF88]'
+          }`}
+        >
+          {toastMsg.text}
+        </div>
+      )}
       {/* 0. PLATFORM MISSION CONTROL HERO & LIVE SITE QUICK CONTROL SWITCHES */}
       <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-500/15 via-[#090C13] to-indigo-500/15 border border-emerald-500/25 relative overflow-hidden shadow-2xl">
         <div className="absolute top-0 right-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -192,20 +224,21 @@ const AdminOverview = () => {
             {/* Maintenance Mode Instant Toggle */}
             <button
               onClick={handleToggleMaintenance}
-              disabled={updatingSetting}
+              disabled={updatingSetting || !canManageSettings}
               className={`
                 flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all
+                ${!canManageSettings ? 'opacity-50 cursor-not-allowed' : ''}
                 ${
                   settings?.maintenanceMode
                     ? 'bg-amber-500/20 text-amber-300 border-amber-500/40 shadow-[0_0_15px_rgba(245,158,11,0.2)]'
                     : 'bg-white/[0.04] text-white/70 hover:text-white border-white/[0.08]'
                 }
               `}
-              title="Toggle Live Site Maintenance Mode"
+              title={canManageSettings ? 'Toggle Live Site Maintenance Mode' : 'Requires Admin or Super Admin role'}
             >
               <Power className={`w-3.5 h-3.5 ${settings?.maintenanceMode ? 'text-amber-400 animate-pulse' : 'text-emerald-400'}`} />
               <div className="text-left">
-                <span className="block text-[10px] text-white/40 font-mono leading-none">MAINTENANCE</span>
+                <span className="block text-[10px] text-white/60 font-mono leading-none">MAINTENANCE</span>
                 <span className="text-xs font-bold leading-tight">
                   {settings?.maintenanceMode ? 'GATE ON' : 'LIVE (OFF)'}
                 </span>
@@ -215,16 +248,17 @@ const AdminOverview = () => {
             {/* Allow Registration Toggle */}
             <button
               onClick={handleToggleRegistration}
-              disabled={updatingSetting}
+              disabled={updatingSetting || !canManageSettings}
               className={`
                 flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition-all
+                ${!canManageSettings ? 'opacity-50 cursor-not-allowed' : ''}
                 ${
                   settings?.allowRegistration !== false
                     ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                     : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
                 }
               `}
-              title="Toggle New User Registrations"
+              title={canManageSettings ? 'Toggle New User Registrations' : 'Requires Admin or Super Admin role'}
             >
               {settings?.allowRegistration !== false ? (
                 <UserCheck className="w-3.5 h-3.5 text-emerald-400" />
@@ -232,7 +266,7 @@ const AdminOverview = () => {
                 <UserX className="w-3.5 h-3.5 text-rose-400" />
               )}
               <div className="text-left">
-                <span className="block text-[10px] text-white/40 font-mono leading-none">REGISTRATION</span>
+                <span className="block text-[10px] text-white/60 font-mono leading-none">REGISTRATION</span>
                 <span className="text-xs font-bold leading-tight">
                   {settings?.allowRegistration !== false ? 'OPEN' : 'LOCKED'}
                 </span>
@@ -410,16 +444,16 @@ const AdminOverview = () => {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono">
             <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-              <span className="text-white/40 block text-[10px] uppercase mb-1">Database Cluster</span>
+              <span className="text-white/60 block text-[10px] uppercase mb-1">Database Cluster</span>
               <span className="text-emerald-400 font-bold text-xs flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 {systemHealth.database || 'MongoDB Online'}
               </span>
-              <span className="text-[10px] text-white/40 mt-1 block">Atlas Primary</span>
+              <span className="text-[10px] text-white/60 mt-1 block">Atlas Primary</span>
             </div>
 
             <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-              <span className="text-white/40 block text-[10px] uppercase mb-1">System Uptime</span>
+              <span className="text-white/60 block text-[10px] uppercase mb-1">System Uptime</span>
               <span className="text-white font-bold text-xs">
                 {formatUptime(systemHealth.uptimeSeconds)}
               </span>
@@ -427,13 +461,13 @@ const AdminOverview = () => {
             </div>
 
             <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-              <span className="text-white/40 block text-[10px] uppercase mb-1">Engine Runtime</span>
+              <span className="text-white/60 block text-[10px] uppercase mb-1">Engine Runtime</span>
               <span className="text-white font-bold text-xs">Node.js {systemHealth.nodeVersion}</span>
-              <span className="text-[10px] text-white/40 mt-1 block">Production V8</span>
+              <span className="text-[10px] text-white/60 mt-1 block">Production V8</span>
             </div>
 
             <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/[0.05]">
-              <div className="flex items-center justify-between text-[10px] uppercase text-white/40 mb-1">
+              <div className="flex items-center justify-between text-[10px] uppercase text-white/60 mb-1">
                 <span>RSS Memory</span>
                 <span className="text-emerald-400 font-bold">{systemHealth.memoryUsageMb || 0} MB</span>
               </div>
@@ -445,7 +479,7 @@ const AdminOverview = () => {
                   }}
                 />
               </div>
-              <span className="text-[10px] text-white/40 mt-1 block">Optimal Footprint</span>
+              <span className="text-[10px] text-white/60 mt-1 block">Optimal Footprint</span>
             </div>
           </div>
         </div>
@@ -502,7 +536,7 @@ const AdminOverview = () => {
           <span className="text-[11px] font-bold text-white/50 uppercase tracking-wider font-mono">
             Quick Operations
           </span>
-          <span className="text-[10px] text-white/40 font-mono">Direct Shortcuts</span>
+          <span className="text-[10px] text-white/60 font-mono">Direct Shortcuts</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
@@ -603,19 +637,19 @@ const AdminOverview = () => {
                             {log.admin?.name || 'Administrator'}
                           </span>
                         </div>
-                        <p className="text-[11px] text-white/40 font-mono mt-1 truncate">
+                        <p className="text-[11px] text-white/60 font-mono mt-1 truncate">
                           {log.details?.title || log.details?.action || log.targetType || 'System configuration change'}
                         </p>
                       </div>
 
-                      <span className="text-[10px] text-white/40 font-mono whitespace-nowrap">
+                      <span className="text-[10px] text-white/60 font-mono whitespace-nowrap">
                         {formatTimeAgo(log.createdAt)}
                       </span>
                     </div>
                   );
                 })
               ) : (
-                <p className="text-xs text-white/40 py-8 text-center font-mono">
+                <p className="text-xs text-white/60 py-8 text-center font-mono">
                   No administrative logs recorded yet.
                 </p>
               )}
@@ -655,7 +689,7 @@ const AdminOverview = () => {
                             ? 'text-slate-300'
                             : idx === 2
                             ? 'text-amber-600'
-                            : 'text-white/40'
+                            : 'text-white/60'
                         }`}
                       >
                         #{idx + 1}
@@ -683,12 +717,12 @@ const AdminOverview = () => {
                         <span className="font-mono font-bold text-white text-xs block">
                           {(m.views || 0).toLocaleString()}
                         </span>
-                        <span className="text-[10px] text-white/40 font-mono">views</span>
+                        <span className="text-[10px] text-white/60 font-mono">views</span>
                       </div>
 
                       <Link
                         to={`/admin/movies?edit=${m._id}`}
-                        className="p-1.5 rounded-lg bg-white/5 hover:bg-[#6366F1]/20 text-white/40 hover:text-[#6366F1] transition-colors"
+                        className="p-1.5 rounded-lg bg-white/5 hover:bg-[#6366F1]/20 text-white/60 hover:text-[#6366F1] transition-colors"
                         title="Edit Movie"
                       >
                         <Edit className="w-3.5 h-3.5" />
@@ -697,7 +731,7 @@ const AdminOverview = () => {
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-white/40 py-8 text-center font-mono">
+                <p className="text-xs text-white/60 py-8 text-center font-mono">
                   No movie view statistics available.
                 </p>
               )}
@@ -737,7 +771,7 @@ const AdminOverview = () => {
                             ? 'text-slate-300'
                             : idx === 2
                             ? 'text-amber-600'
-                            : 'text-white/40'
+                            : 'text-white/60'
                         }`}
                       >
                         #{idx + 1}
@@ -766,12 +800,12 @@ const AdminOverview = () => {
                         <span className="font-mono font-bold text-white text-xs block">
                           {(g.plays || 0).toLocaleString()}
                         </span>
-                        <span className="text-[10px] text-white/40 font-mono">sessions</span>
+                        <span className="text-[10px] text-white/60 font-mono">sessions</span>
                       </div>
 
                       <Link
                         to={`/admin/games?edit=${g._id}`}
-                        className="p-1.5 rounded-lg bg-white/5 hover:bg-[#22D3EE]/20 text-white/40 hover:text-[#22D3EE] transition-colors"
+                        className="p-1.5 rounded-lg bg-white/5 hover:bg-[#22D3EE]/20 text-white/60 hover:text-[#22D3EE] transition-colors"
                         title="Edit Game"
                       >
                         <Edit className="w-3.5 h-3.5" />
@@ -780,7 +814,7 @@ const AdminOverview = () => {
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-white/40 py-8 text-center font-mono">
+                <p className="text-xs text-white/60 py-8 text-center font-mono">
                   No game play statistics available yet.
                 </p>
               )}
@@ -819,7 +853,7 @@ const AdminOverview = () => {
                       />
                       <div className="min-w-0">
                         <p className="font-bold text-white truncate max-w-[180px]">{u.name}</p>
-                        <p className="text-[11px] text-white/40 truncate">{u.email}</p>
+                        <p className="text-[11px] text-white/60 truncate">{u.email}</p>
                       </div>
                     </div>
 
@@ -835,14 +869,14 @@ const AdminOverview = () => {
                       >
                         {u.role}
                       </span>
-                      <span className="text-[10px] text-white/40 font-mono block mt-0.5">
+                      <span className="text-[10px] text-white/60 font-mono block mt-0.5">
                         {formatTimeAgo(u.createdAt)}
                       </span>
                     </div>
                   </div>
                 ))
               ) : (
-                <p className="text-xs text-white/40 py-8 text-center font-mono">
+                <p className="text-xs text-white/60 py-8 text-center font-mono">
                   No recent user registrations.
                 </p>
               )}

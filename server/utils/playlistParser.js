@@ -73,10 +73,25 @@ export async function parseYouTubePlaylist(playlistUrl, defaultGenre = 'Pop') {
     }
   };
 
+  const MAX_HTML_BYTES = 5 * 1024 * 1024; // 5 MB cap
+
   return new Promise((resolve, reject) => {
-    https.get(options, (res) => {
+    const req = https.get({ ...options, timeout: 8000 }, (res) => {
+      if (res.statusCode < 200 || res.statusCode >= 300) {
+        res.resume();
+        return reject(new Error(`YouTube returned HTTP ${res.statusCode}`));
+      }
+
       let html = '';
-      res.on('data', chunk => { html += chunk; });
+      let byteLength = 0;
+      res.on('data', (chunk) => {
+        byteLength += chunk.length;
+        if (byteLength > MAX_HTML_BYTES) {
+          req.destroy();
+          return reject(new Error('YouTube playlist response exceeded size limit.'));
+        }
+        html += chunk;
+      });
       res.on('end', () => {
         try {
           const idx = html.indexOf('ytInitialData = ');
@@ -172,7 +187,14 @@ export async function parseYouTubePlaylist(playlistUrl, defaultGenre = 'Pop') {
           reject(new Error(`Failed to parse playlist structure: ${err.message}`));
         }
       });
-    }).on('error', (err) => {
+    });
+
+    req.on('timeout', () => {
+      req.destroy();
+      reject(new Error('YouTube playlist request timed out.'));
+    });
+
+    req.on('error', (err) => {
       reject(new Error(`Network error while fetching playlist: ${err.message}`));
     });
   });

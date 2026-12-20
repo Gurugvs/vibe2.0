@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Users, Search, Shield, Ban, CheckCircle, Edit, UserCheck } from 'lucide-react';
 import API from '../../services/api';
+import AdminConfirmModal, { AdminToast } from '../../components/admin/AdminConfirmModal';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
 
@@ -10,19 +11,31 @@ const AdminUsers = () => {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // Role Edit Modal
   const [selectedUser, setSelectedUser] = useState(null);
   const [newRole, setNewRole] = useState('user');
   const [actionLoading, setActionLoading] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [confirmUser, setConfirmUser] = useState(null);
+
+  const showToast = (text, type = 'success') => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 3200);
+  };
 
   useEffect(() => {
-    fetchUsers();
-  }, [roleFilter]);
+    const timer = setTimeout(() => {
+      fetchUsers();
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [roleFilter, search]);
 
   const fetchUsers = async () => {
     try {
       setLoading(true);
+      setError(null);
       const params = new URLSearchParams();
       if (roleFilter !== 'all') params.append('role', roleFilter);
       if (search) params.append('search', search);
@@ -31,9 +44,12 @@ const AdminUsers = () => {
       if (res.data.success) {
         setUsers(res.data.data);
         setTotal(res.data.total);
+      } else {
+        setError('Failed to load users.');
       }
     } catch (err) {
       console.error('[Admin Users Fetch Error]', err);
+      setError(err.response?.data?.message || 'Failed to load user accounts.');
     } finally {
       setLoading(false);
     }
@@ -51,40 +67,56 @@ const AdminUsers = () => {
     try {
       await API.put(`/admin/users/${selectedUser._id}/role`, { role: newRole });
       setSelectedUser(null);
+      showToast(`Updated role for ${selectedUser.name}`);
       fetchUsers();
     } catch (err) {
-      alert(err.response?.data?.message || 'Could not update role');
+      showToast(err.response?.data?.message || 'Could not update role', 'error');
     } finally {
       setActionLoading(false);
     }
   };
 
-  const handleToggleSuspend = async (user) => {
-    if (!window.confirm(`Are you sure you want to ${user.isSuspended ? 'reactivate' : 'suspend'} ${user.name}?`)) {
-      return;
-    }
+  const handleToggleSuspend = (user) => {
+    setConfirmUser(user);
+  };
+
+  const confirmToggleSuspend = async () => {
+    if (!confirmUser) return;
     try {
-      await API.put(`/admin/users/${user._id}/suspend`);
+      await API.put(`/admin/users/${confirmUser._id}/suspend`);
+      showToast(`${confirmUser.name} ${confirmUser.isSuspended ? 'reactivated' : 'suspended'}`);
+      setConfirmUser(null);
       fetchUsers();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to toggle account status');
+      showToast(err.response?.data?.message || 'Failed to toggle account status', 'error');
+      setConfirmUser(null);
     }
   };
 
   return (
     <div className="space-y-6">
+      <AdminToast toast={toast} />
+      <AdminConfirmModal
+        isOpen={!!confirmUser}
+        title={confirmUser?.isSuspended ? 'Reactivate User' : 'Suspend User'}
+        message={`Are you sure you want to ${confirmUser?.isSuspended ? 'reactivate' : 'suspend'} ${confirmUser?.name}?`}
+        confirmText={confirmUser?.isSuspended ? 'Reactivate' : 'Suspend'}
+        danger={!confirmUser?.isSuspended}
+        onConfirm={confirmToggleSuspend}
+        onCancel={() => setConfirmUser(null)}
+      />
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-4 border-b border-[#6D8F63]/25">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Users className="w-5 h-5 text-[#39FF88]" />
             <span>User Management ({total})</span>
           </h2>
-          <p className="text-xs text-[#6D8F63]">Review, assign roles, and manage account statuses</p>
+          <p className="text-xs text-[#94B88A]">Review, assign roles, and manage account statuses</p>
         </div>
 
         <div className="flex items-center gap-3">
           <form onSubmit={handleSearchSubmit} className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
             <input
               type="text"
               placeholder="Search by name or email..."
@@ -108,6 +140,19 @@ const AdminUsers = () => {
           </select>
         </div>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3">
+          <span className="text-xs text-red-200 font-semibold">{error}</span>
+          <button
+            type="button"
+            onClick={fetchUsers}
+            className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-xs font-bold text-red-200 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Users Table */}
       <div className="rounded-2xl border border-[#6D8F63]/30 overflow-hidden bg-black shadow-xl">

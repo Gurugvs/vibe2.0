@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { safeExternalUrl, toGoogleDriveDownloadUrl } from '../../utils/url';
 import {
   Play,
   Pause,
@@ -126,7 +127,41 @@ const DEFAULT_PEOPLE_FALLBACK = {
     image: 'https://m.media-amazon.com/images/M/MV5BMTU2NTg1OTQzMF5BMl5BanBnXkFtZTcwNjIyMjkyMg@@._V1_FMjpg_UX600_.jpg',
     role: 'Lead Actor',
     character: 'Steve Rogers / Captain America',
-    department: 'Starring Artist'
+    department: 'Starring Artist',
+    bio: 'American actor widely known for portraying Steve Rogers / Captain America in the Marvel Cinematic Universe.'
+  },
+  'jon favreau': {
+    name: 'Jon Favreau',
+    image: 'https://m.media-amazon.com/images/M/MV5BNjM2NjIzMDk4N15BMl5BanBnXkFtZTgwODk0NjI1MjE@._V1_FMjpg_UX600_.jpg',
+    role: 'Director & Actor',
+    character: 'Happy Hogan',
+    details: 'Direction & Executive Production',
+    department: 'Directing',
+    bio: 'American filmmaker and actor who launched the Marvel Cinematic Universe by directing Iron Man and Iron Man 2.'
+  },
+  'gwyneth paltrow': {
+    name: 'Gwyneth Paltrow',
+    image: 'https://m.media-amazon.com/images/M/MV5BNzIxOTQ3NTYtM2E1NS00ODZhLTgyYzAtOWZlOTc2YzQ0YzA4XkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actress',
+    character: 'Pepper Potts',
+    department: 'Starring Artist',
+    bio: 'Academy Award-winning actress known for her role as Pepper Potts across the Iron Man and Avengers films.'
+  },
+  'jeff bridges': {
+    name: 'Jeff Bridges',
+    image: 'https://m.media-amazon.com/images/M/MV5BNTU1NjM4MDYzMl5BMl5BanBnXkFtZTcwMjIwMjMyMw@@._V1_FMjpg_UX600_.jpg',
+    role: 'Supporting Lead',
+    character: 'Obadiah Stane / Iron Monger',
+    department: 'Starring Artist',
+    bio: 'Academy Award-winning actor known for Iron Man, The Big Lebowski, and Crazy Heart.'
+  },
+  'terrence howard': {
+    name: 'Terrence Howard',
+    image: 'https://m.media-amazon.com/images/M/MV5BMTk3NTY4NDQ3N15BMl5BanBnXkFtZTcwOTk5MTk0Mw@@._V1_FMjpg_UX600_.jpg',
+    role: 'Supporting Lead',
+    character: 'Col. James "Rhodey" Rhodes',
+    department: 'Starring Artist',
+    bio: 'Academy Award-nominated actor known for Iron Man, Hustle & Flow, and Crash.'
   }
 };
 
@@ -158,6 +193,8 @@ const MovieDetailsPage = () => {
   });
   const [isTrailerPlaying, setIsTrailerPlaying] = useState(true);
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const [castCrewFilter, setCastCrewFilter] = useState('all');
+  const [selectedPerson, setSelectedPerson] = useState(null);
 
   // Helper to dispatch commands specifically to the trailer iframe
   const sendYouTubeCommand = (func, args = []) => {
@@ -461,7 +498,7 @@ const MovieDetailsPage = () => {
         {/* Back Link */}
         <Link
           to="/movies"
-          className="absolute top-6 left-6 z-20 flex items-center gap-1.5 px-4 py-2 rounded-xl liquid-glass text-xs font-semibold text-white/80 hover:text-white transition-all active:scale-95 border border-white/10"
+          className="absolute top-20 sm:top-24 left-4 sm:left-6 z-30 flex items-center gap-1.5 px-4 py-2 rounded-xl liquid-glass text-xs font-semibold text-white/90 hover:text-white transition-all active:scale-95 border border-white/15"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>All Movies</span>
@@ -478,9 +515,6 @@ const MovieDetailsPage = () => {
                 type="movie"
                 className="w-full aspect-[2/3] object-cover group-hover:scale-105 transition-transform duration-500"
               />
-              <div className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-[10px] font-mono font-bold text-[#FFC900] border border-white/10">
-                1080P HD
-              </div>
             </div>
 
             {/* Info Column */}
@@ -513,7 +547,7 @@ const MovieDetailsPage = () => {
                 <div className="flex items-center gap-1 text-[#FFC900] font-bold">
                   <Star className="w-4 h-4 fill-[#FFC900]" />
                   <span>{movie.rating}</span>
-                  <span className="text-white/40 font-normal">({movie.ratingSource || 'IMDb'})</span>
+                  <span className="text-white/60 font-normal">({movie.ratingSource || 'IMDb'})</span>
                 </div>
                 <span>•</span>
                 <div className="flex items-center gap-1">
@@ -526,7 +560,7 @@ const MovieDetailsPage = () => {
                   <span>{movie.releaseYear}</span>
                 </div>
                 <span>•</span>
-                <span className="text-white/60">Mythri Movie Makers</span>
+                <span className="text-white/60">{movie.studio || 'Independent Studio'}</span>
               </div>
 
               {/* Description */}
@@ -540,13 +574,13 @@ const MovieDetailsPage = () => {
                   <span className="font-bold text-white block mb-0.5 uppercase tracking-wider text-[11px] font-mono">
                     Director
                   </span>
-                  <span className="text-white/90 font-medium">{movie.director || 'Keerthiswaran'}</span>
+                  <span className="text-white/90 font-medium">{movie.director || 'TBA'}</span>
                 </div>
                 <div>
                   <span className="font-bold text-white block mb-0.5 uppercase tracking-wider text-[11px] font-mono">
                     Starring Cast
                   </span>
-                  <span className="text-white/90 font-medium">{movie.cast?.join(', ') || 'Pradeep Ranganathan, Mamitha Baiju, Neha Shetty'}</span>
+                  <span className="text-white/90 font-medium">{movie.cast?.join(', ') || 'TBA'}</span>
                 </div>
               </div>
 
@@ -613,9 +647,9 @@ const MovieDetailsPage = () => {
                   </button>
                 )}
 
-                {(movie.downloadUrl || movie.videoUrl) && (
+                {safeExternalUrl(toGoogleDriveDownloadUrl(movie.downloadUrl || movie.videoUrl)) && (
                   <a
-                    href={movie.downloadUrl || movie.videoUrl}
+                    href={safeExternalUrl(toGoogleDriveDownloadUrl(movie.downloadUrl || movie.videoUrl))}
                     target="_blank"
                     rel="noopener noreferrer"
                     download
@@ -646,135 +680,205 @@ const MovieDetailsPage = () => {
 
       {/* 2. CAST & CREW SHOWCASE */}
       <section className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 mt-14">
-        <div className="flex items-center justify-between mb-6">
-          <div className="space-y-1">
-            <h3 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
-              <Users className="w-6 h-6 text-[#6366F1]" />
-              <span>Cast & Crew</span>
-            </h3>
-            <p className="text-xs sm:text-sm text-white/50">
-              The creative talent, director, and leading actors behind {movie.title}
-            </p>
-          </div>
-        </div>
-
         {(() => {
-          const directorName = movie.director || 'Keerthiswaran';
+          const rawDirector = (movie.director || '').trim();
+          const hasValidDirector = rawDirector && rawDirector.toLowerCase() !== 'unknown';
+          const directorName = hasValidDirector ? rawDirector : (movie.directorImage ? 'Film Director' : 'Director');
           const directorFallback = DEFAULT_PEOPLE_FALLBACK[directorName.toLowerCase().trim()] || {};
           const directorImage = movie.directorImage || directorFallback.image || '';
           const directorRole = movie.directorRole || directorFallback.role || 'Director & Writer';
           const directorDetails = movie.directorDetails || directorFallback.details || 'Screenplay & Direction';
+          const directorBio = movie.directorBio || directorFallback.bio || '';
+
+          const directorCard = (hasValidDirector || directorImage) ? [{
+            name: directorName,
+            image: directorImage,
+            role: directorRole,
+            details: directorDetails,
+            department: 'Directing',
+            bio: directorBio,
+            type: 'crew'
+          }] : [];
+
+          const extraCrewList = (Array.isArray(movie.crewMembers) ? movie.crewMembers : []).map((c) => {
+            const name = typeof c === 'string' ? c : c.name;
+            const fallback = DEFAULT_PEOPLE_FALLBACK[(name || '').toLowerCase().trim()] || {};
+            return {
+              name,
+              image: c.image || fallback.image || '',
+              role: c.role || fallback.role || 'Crew',
+              details: c.details || fallback.details || 'Production & Creative',
+              department: c.department || fallback.department || 'Production',
+              bio: c.bio || fallback.bio || '',
+              type: 'crew'
+            };
+          }).filter(c => c.name);
 
           const rawCastList = (movie.castMembers && movie.castMembers.length > 0)
             ? movie.castMembers
-            : (movie.cast && movie.cast.length > 0 ? movie.cast : ['Pradeep Ranganathan', 'Mamitha Baiju', 'Neha Shetty']);
+            : (movie.cast && movie.cast.length > 0 ? movie.cast : []);
 
           const castList = rawCastList.map((item, idx) => {
             const name = typeof item === 'string' ? item : item.name;
-            const fallback = DEFAULT_PEOPLE_FALLBACK[name.toLowerCase().trim()] || {};
+            const fallback = DEFAULT_PEOPLE_FALLBACK[(name || '').toLowerCase().trim()] || {};
             const defaultRoles = ['Lead Actor', 'Lead Actress', 'Supporting Lead', 'Featured Cast'];
             return {
               name,
               image: (typeof item === 'object' && item.image) ? item.image : (fallback.image || ''),
               role: (typeof item === 'object' && item.role) ? item.role : (fallback.role || defaultRoles[idx] || 'Starring Artist'),
               character: (typeof item === 'object' && item.character) ? item.character : (fallback.character || ''),
-              department: (typeof item === 'object' && item.department) ? item.department : (fallback.department || 'Starring Artist')
+              department: (typeof item === 'object' && item.department) ? item.department : (fallback.department || 'Starring Artist'),
+              bio: (typeof item === 'object' && item.bio) ? item.bio : (fallback.bio || ''),
+              type: 'cast'
             };
-          });
+          }).filter(c => c.name);
+
+          const crewCombined = [...directorCard, ...extraCrewList];
+          const allCombined = [...crewCombined, ...castList];
+          const displayedPeople = castCrewFilter === 'cast'
+            ? castList
+            : castCrewFilter === 'crew'
+              ? crewCombined
+              : allCombined;
 
           return (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-              {/* Director Card */}
-              <div className="p-4 sm:p-5 rounded-2xl liquid-glass border border-white/10 flex flex-col items-center text-center space-y-3.5 group hover:border-[#6366F1]/50 hover:bg-white/[0.04] transition-all duration-300 relative overflow-hidden shadow-lg hover:shadow-[0_8px_30px_rgba(99,102,241,0.25)]">
-                <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-gradient-to-tr from-[#6366F1] via-[#A855F7] to-[#39FF88] shadow-[0_0_20px_rgba(99,102,241,0.35)] group-hover:scale-105 transition-transform duration-300">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-black/60 flex items-center justify-center">
-                    {directorImage ? (
-                      <img
-                        src={directorImage}
-                        alt={directorName}
-                        className="w-full h-full object-cover object-top"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                          if (e.currentTarget.nextElementSibling) {
-                            e.currentTarget.nextElementSibling.style.display = 'flex';
-                          }
-                        }}
-                      />
-                    ) : null}
-                    <div className={`w-full h-full rounded-full bg-[#6366F1]/20 items-center justify-center text-white font-black text-xl ${directorImage ? 'hidden' : 'flex'}`}>
-                      <Clapperboard className="w-8 h-8 text-[#6366F1]" />
-                    </div>
-                  </div>
-                  <div className="absolute -bottom-1 -right-1 p-1.5 rounded-full bg-[#6366F1] text-white shadow-md border-2 border-black/60">
-                    <Clapperboard className="w-3.5 h-3.5" />
-                  </div>
+            <>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <div className="space-y-1">
+                  <h3 className="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                    <Users className="w-6 h-6 text-[#6366F1]" />
+                    <span>Cast & Crew</span>
+                    <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full bg-white/10 text-white/70">
+                      {allCombined.length}
+                    </span>
+                  </h3>
+                  <p className="text-xs sm:text-sm text-white/50">
+                    The creative talent, directors, writers, and leading actors behind {movie.title}. Click any card for full details.
+                  </p>
                 </div>
 
-                <div className="space-y-1 w-full">
-                  <h4 className="text-sm sm:text-base font-bold text-white group-hover:text-[#6366F1] transition-colors truncate px-1">
-                    {directorName}
-                  </h4>
-                  <div>
-                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#39FF88]/10 text-[#39FF88] border border-[#39FF88]/25 font-mono text-[10px] font-bold uppercase tracking-wider">
-                      {directorRole}
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-white/50 truncate">{directorDetails}</p>
+                {/* Filter Tabs */}
+                <div className="flex items-center gap-1.5 p-1 rounded-xl bg-white/[0.04] border border-white/10 self-start sm:self-auto">
+                  {[
+                    { key: 'all', label: `All (${allCombined.length})` },
+                    { key: 'cast', label: `Cast (${castList.length})` },
+                    { key: 'crew', label: `Crew (${crewCombined.length})` }
+                  ].map((tab) => (
+                    <button
+                      key={tab.key}
+                      type="button"
+                      onClick={() => setCastCrewFilter(tab.key)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                        castCrewFilter === tab.key
+                          ? 'bg-[#6366F1] text-white shadow-[0_0_15px_rgba(99,102,241,0.4)]'
+                          : 'text-white/60 hover:text-white hover:bg-white/5'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Cast Members Cards */}
-              {castList.map((actor, idx) => {
-                const initials = actor.name
-                  .split(' ')
-                  .map((n) => n[0])
-                  .join('')
-                  .slice(0, 2);
+              {displayedPeople.length === 0 ? (
+                <div className="p-8 rounded-2xl liquid-glass border border-white/10 text-center text-sm text-white/50">
+                  No {castCrewFilter} details added for this title yet.
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                  {displayedPeople.map((person, idx) => {
+                    const isCrew = person.type === 'crew';
+                    const initials = person.name
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')
+                      .slice(0, 2);
 
-                return (
-                  <div
-                    key={`${actor.name}-${idx}`}
-                    className="p-4 sm:p-5 rounded-2xl liquid-glass border border-white/10 flex flex-col items-center text-center space-y-3.5 group hover:border-cyan-400/50 hover:bg-white/[0.04] transition-all duration-300 relative overflow-hidden shadow-lg hover:shadow-[0_8px_30px_rgba(34,211,238,0.25)]"
-                  >
-                    <div className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 bg-gradient-to-tr from-cyan-500/40 via-white/20 to-purple-500/40 shadow-md group-hover:shadow-[0_0_20px_rgba(34,211,238,0.4)] group-hover:from-cyan-400 group-hover:to-[#6366F1] transition-all duration-300">
-                      <div className="w-full h-full rounded-full overflow-hidden bg-black/60 flex items-center justify-center">
-                        {actor.image ? (
-                          <img
-                            src={actor.image}
-                            alt={actor.name}
-                            className="w-full h-full object-cover object-top"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                              if (e.currentTarget.nextElementSibling) {
-                                e.currentTarget.nextElementSibling.style.display = 'flex';
-                              }
-                            }}
-                          />
-                        ) : null}
-                        <div className={`w-full h-full rounded-full bg-white/5 items-center justify-center text-white font-black text-lg ${actor.image ? 'hidden' : 'flex'}`}>
-                          <span>{initials}</span>
+                    return (
+                      <button
+                        type="button"
+                        key={`${person.type}-${person.name}-${idx}`}
+                        onClick={() => setSelectedPerson(person)}
+                        className={`p-4 sm:p-5 rounded-2xl liquid-glass border border-white/10 flex flex-col items-center text-center space-y-3 group transition-all duration-300 relative overflow-hidden shadow-lg cursor-pointer hover:bg-white/[0.04] ${
+                          isCrew
+                            ? 'hover:border-[#6366F1]/50 hover:shadow-[0_8px_30px_rgba(99,102,241,0.25)]'
+                            : 'hover:border-cyan-400/50 hover:shadow-[0_8px_30px_rgba(34,211,238,0.25)]'
+                        }`}
+                      >
+                        <div className={`relative w-20 h-20 sm:w-24 sm:h-24 rounded-full p-1 transition-all duration-300 group-hover:scale-105 ${
+                          isCrew
+                            ? 'bg-gradient-to-tr from-[#6366F1] via-[#A855F7] to-[#39FF88] shadow-[0_0_20px_rgba(99,102,241,0.35)]'
+                            : 'bg-gradient-to-tr from-cyan-500/40 via-white/20 to-purple-500/40 shadow-md group-hover:shadow-[0_0_20px_rgba(34,211,238,0.4)] group-hover:from-cyan-400 group-hover:to-[#6366F1]'
+                        }`}>
+                          <div className="w-full h-full rounded-full overflow-hidden bg-black/60 flex items-center justify-center">
+                            {person.image ? (
+                              <img
+                                src={person.image}
+                                alt={person.name}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover object-top"
+                                onError={(e) => {
+                                  e.currentTarget.style.display = 'none';
+                                  if (e.currentTarget.nextElementSibling) {
+                                    e.currentTarget.nextElementSibling.style.display = 'flex';
+                                  }
+                                }}
+                              />
+                            ) : null}
+                            <div className={`w-full h-full rounded-full items-center justify-center text-white font-black ${
+                              isCrew ? 'bg-[#6366F1]/20 text-xl' : 'bg-white/5 text-lg'
+                            } ${person.image ? 'hidden' : 'flex'}`}>
+                              {isCrew && !initials ? <Clapperboard className="w-8 h-8 text-[#6366F1]" /> : <span>{initials}</span>}
+                            </div>
+                          </div>
+                          <div className={`absolute -bottom-1 -right-1 p-1.5 rounded-full shadow-md border-2 border-black/60 ${
+                            isCrew ? 'bg-[#6366F1] text-white' : 'bg-cyan-500 text-black font-black'
+                          }`}>
+                            {isCrew ? <Clapperboard className="w-3.5 h-3.5" /> : <Users className="w-3.5 h-3.5 text-black" />}
+                          </div>
                         </div>
-                      </div>
-                      <div className="absolute -bottom-1 -right-1 p-1.5 rounded-full bg-cyan-500 text-black font-black shadow-md border-2 border-black/60">
-                        <Users className="w-3.5 h-3.5 text-black" />
-                      </div>
-                    </div>
 
-                    <div className="space-y-1 w-full">
-                      <h4 className="text-sm sm:text-base font-bold text-white group-hover:text-cyan-400 transition-colors truncate px-1">
-                        {actor.name}
-                      </h4>
-                      <div>
-                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-cyan-400/10 text-cyan-400 border border-cyan-400/25 font-mono text-[10px] font-bold uppercase tracking-wider truncate max-w-full">
-                          {actor.character ? `${actor.role} • ${actor.character}` : actor.role}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-white/50 truncate">{actor.department}</p>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                        <div className="space-y-1.5 w-full">
+                          <h4 className={`text-sm sm:text-base font-bold text-white transition-colors truncate px-1 ${
+                            isCrew ? 'group-hover:text-[#6366F1]' : 'group-hover:text-cyan-400'
+                          }`}>
+                            {person.name}
+                          </h4>
+
+                          <div>
+                            <span className={`inline-block px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold uppercase tracking-wider truncate max-w-full ${
+                              isCrew
+                                ? 'bg-[#39FF88]/10 text-[#39FF88] border border-[#39FF88]/25'
+                                : 'bg-cyan-400/10 text-cyan-400 border border-cyan-400/25'
+                            }`}>
+                              {person.role}
+                            </span>
+                          </div>
+
+                          {person.character ? (
+                            <p className="text-xs font-semibold text-white/80 truncate px-1">
+                              as <span className="text-cyan-300">{person.character}</span>
+                            </p>
+                          ) : person.details ? (
+                            <p className="text-xs font-medium text-white/70 truncate px-1">{person.details}</p>
+                          ) : null}
+
+                          <p className="text-[10px] font-mono uppercase tracking-wider text-white/45 truncate">
+                            {person.department}
+                          </p>
+
+                          {person.bio && (
+                            <p className="text-[11px] text-white/55 line-clamp-2 leading-relaxed pt-1 border-t border-white/5">
+                              {person.bio}
+                            </p>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           );
         })()}
       </section>
@@ -796,7 +900,7 @@ const MovieDetailsPage = () => {
                 </span>
               </h3>
               <p className="text-xs sm:text-sm text-white/50">
-                Music composed by Sai Abhyankkar • Stream full audio tracks directly in VIBE Music
+                Original soundtrack • Stream full audio tracks directly in VIBE Music
               </p>
             </div>
 
@@ -914,7 +1018,7 @@ const MovieDetailsPage = () => {
                       className={`p-2 rounded-xl transition-all cursor-pointer ${
                         isSongSaved
                           ? 'text-[#A855F7] bg-[#A855F7]/15'
-                          : 'text-white/40 hover:text-white hover:bg-white/10'
+                          : 'text-white/60 hover:text-white hover:bg-white/10'
                       }`}
                       title={isSongSaved ? 'Saved in Library' : 'Add to Library'}
                     >
@@ -952,7 +1056,7 @@ const MovieDetailsPage = () => {
                   <span>Manage Stills</span>
                 </Link>
               )}
-              <span className="text-xs font-mono font-bold text-white/40">
+              <span className="text-xs font-mono font-bold text-white/60">
                 {screenshots.length} IMAGES
               </span>
             </div>
@@ -968,7 +1072,11 @@ const MovieDetailsPage = () => {
                 <img
                   src={shot}
                   alt={`${movie.title} still ${idx + 1}`}
+                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  onError={(e) => {
+                    e.currentTarget.src = movie.backdropUrl || movie.posterUrl || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=700&q=80';
+                  }}
                 />
                 <div className="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/70 backdrop-blur-md text-[10px] font-mono text-white/80">
                   Still #{idx + 1}
@@ -993,39 +1101,53 @@ const MovieDetailsPage = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-5 rounded-2xl liquid-glass border border-white/10 space-y-2">
-            <span className="text-xs font-mono font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-xs font-mono font-bold text-white/60 uppercase tracking-wider flex items-center gap-1.5">
               <Tv className="w-4 h-4 text-emerald-400" />
               <span>Video Resolution</span>
             </span>
-            <p className="text-lg font-black text-white">1080p Full HD / 4K UHD</p>
-            <p className="text-xs text-white/50">HEVC 10-bit color, 2.39:1 Anamorphic Cinema Scope</p>
+            <p className="text-lg font-black text-white">
+              {movie.technicalSpecs?.videoResolution || '1080p Full HD / 4K UHD'}
+            </p>
+            <p className="text-xs text-white/50">
+              {movie.technicalSpecs?.videoDetails || 'HEVC 10-bit color, 2.39:1 Anamorphic Cinema Scope'}
+            </p>
           </div>
 
           <div className="p-5 rounded-2xl liquid-glass border border-white/10 space-y-2">
-            <span className="text-xs font-mono font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-xs font-mono font-bold text-white/60 uppercase tracking-wider flex items-center gap-1.5">
               <Volume2 className="w-4 h-4 text-cyan-400" />
               <span>Audio Format</span>
             </span>
-            <p className="text-lg font-black text-white">Dolby Digital 5.1</p>
-            <p className="text-xs text-white/50">192 Kbps Multi-channel Surround Sound</p>
+            <p className="text-lg font-black text-white">
+              {movie.technicalSpecs?.audioFormat || 'Dolby Digital 5.1'}
+            </p>
+            <p className="text-xs text-white/50">
+              {movie.technicalSpecs?.audioDetails || '192 Kbps Multi-channel Surround Sound'}
+            </p>
           </div>
 
           <div className="p-5 rounded-2xl liquid-glass border border-white/10 space-y-2">
-            <span className="text-xs font-mono font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-xs font-mono font-bold text-white/60 uppercase tracking-wider flex items-center gap-1.5">
               <Languages className="w-4 h-4 text-amber-400" />
               <span>Spoken Languages</span>
             </span>
-            <p className="text-lg font-black text-white">Tamil (Original)</p>
-            <p className="text-xs text-white/50">English Subtitles [CC] • Telugu Dubbed</p>
+            <p className="text-lg font-black text-white">
+              {movie.technicalSpecs?.spokenLanguages || 'Tamil (Original)'}
+            </p>
+            <p className="text-xs text-white/50">
+              {movie.technicalSpecs?.subtitleDetails || 'English Subtitles [CC] • Telugu Dubbed'}
+            </p>
           </div>
 
           <div className="p-5 rounded-2xl liquid-glass border border-white/10 space-y-2">
-            <span className="text-xs font-mono font-bold text-white/40 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-xs font-mono font-bold text-white/60 uppercase tracking-wider flex items-center gap-1.5">
               <Film className="w-4 h-4 text-purple-400" />
               <span>Production Banner</span>
             </span>
             <p className="text-lg font-black text-white">{movie.studio || 'Warner Bros. Pictures'}</p>
-            <p className="text-xs text-white/50">Official Studio Theatrical Release</p>
+            <p className="text-xs text-white/50">
+              {movie.technicalSpecs?.productionBannerNote || 'Official Studio Theatrical Release'}
+            </p>
           </div>
         </div>
       </section>
@@ -1103,11 +1225,99 @@ const MovieDetailsPage = () => {
             <img
               src={screenshots[lightboxIndex]}
               alt={`${movie.title} still ${lightboxIndex + 1}`}
+              referrerPolicy="no-referrer"
               className="max-w-full max-h-[80vh] object-contain"
+              onError={(e) => {
+                e.currentTarget.src = movie.backdropUrl || movie.posterUrl || 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=700&q=80';
+              }}
             />
             <div className="absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full liquid-glass text-xs font-mono text-white/80 border border-white/20">
               {lightboxIndex + 1} / {screenshots.length}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* 6B. CAST & CREW PERSON DETAILS MODAL */}
+      {selectedPerson && (
+        <div
+          onClick={() => setSelectedPerson(null)}
+          className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg rounded-3xl liquid-glass border border-white/15 bg-[#0a0d16]/95 p-6 sm:p-8 shadow-2xl relative space-y-5"
+          >
+            <button
+              type="button"
+              onClick={() => setSelectedPerson(null)}
+              className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+              title="Close"
+            >
+              <X className="w-4 h-4" />
+            </button>
+
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5">
+              <div className={`w-24 h-24 sm:w-28 sm:h-28 rounded-full p-1 flex-shrink-0 ${
+                selectedPerson.type === 'crew'
+                  ? 'bg-gradient-to-tr from-[#6366F1] via-[#A855F7] to-[#39FF88]'
+                  : 'bg-gradient-to-tr from-cyan-400 via-white/30 to-[#6366F1]'
+              }`}>
+                <div className="w-full h-full rounded-full overflow-hidden bg-black/70 flex items-center justify-center">
+                  {selectedPerson.image ? (
+                    <img
+                      src={selectedPerson.image}
+                      alt={selectedPerson.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  ) : (
+                    <Users className="w-10 h-10 text-white/60" />
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-2 text-center sm:text-left flex-1">
+                <h3 className="text-xl sm:text-2xl font-black text-white">{selectedPerson.name}</h3>
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <span className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold uppercase tracking-wider ${
+                    selectedPerson.type === 'crew'
+                      ? 'bg-[#39FF88]/15 text-[#39FF88] border border-[#39FF88]/30'
+                      : 'bg-cyan-400/15 text-cyan-300 border border-cyan-400/30'
+                  }`}>
+                    {selectedPerson.role}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full bg-white/10 text-white/75 font-mono text-[11px] uppercase tracking-wider">
+                    {selectedPerson.department}
+                  </span>
+                </div>
+
+                {selectedPerson.character && (
+                  <p className="text-sm text-white/85 font-semibold">
+                    Character: <span className="text-cyan-300">{selectedPerson.character}</span>
+                  </p>
+                )}
+                {selectedPerson.details && (
+                  <p className="text-sm text-white/80 font-medium">
+                    Credits: <span className="text-white">{selectedPerson.details}</span>
+                  </p>
+                )}
+                <p className="text-xs text-white/50">
+                  Featured in <span className="text-white/80 font-semibold">{movie.title}</span> ({movie.releaseYear})
+                </p>
+              </div>
+            </div>
+
+            {selectedPerson.bio ? (
+              <div className="p-4 rounded-2xl bg-white/[0.04] border border-white/10 space-y-1.5">
+                <h4 className="text-xs font-mono uppercase tracking-wider text-white/50">Biography & Known For</h4>
+                <p className="text-sm text-white/80 leading-relaxed">{selectedPerson.bio}</p>
+              </div>
+            ) : (
+              <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 text-xs text-white/50">
+                No additional biography notes added yet. Admins can add character details and bio notes in the Movie Manager.
+              </div>
+            )}
           </div>
         </div>
       )}

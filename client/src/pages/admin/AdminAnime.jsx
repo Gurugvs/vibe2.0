@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Tv, Plus, Edit, Trash2, Search, CheckCircle, Layers, Download, ExternalLink, Play, Film, Sparkles } from 'lucide-react';
 import API from '../../services/api';
+import AdminConfirmModal, { AdminToast } from '../../components/admin/AdminConfirmModal';
+import SectorPageControl from './SectorPageControl';
+import { getGoogleDriveFileId, isGoogleDriveFolderUrl, toGoogleDriveDownloadUrl, toGoogleDrivePreviewUrl } from '../../utils/url';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
 
@@ -12,6 +15,7 @@ const AdminAnime = () => {
   const [statusFilter, setStatusFilter] = useState('All');
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [viewMode, setViewMode] = useState(() => (searchParams.get('tab') === 'page-control' ? 'page-control' : 'catalog'));
 
   useEffect(() => {
     if (searchParams.get('create') === 'true') {
@@ -43,41 +47,66 @@ const AdminAnime = () => {
   });
   const [actionLoading, setActionLoading] = useState(false);
   const [autofillLoading, setAutofillLoading] = useState(false);
-  const [autofillStatus, setAutofillStatus] = useState('');
+  const [toast, setToast] = useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
-  // 1-Click Anime Auto-Fill Engine
+  const showToast = (text, type = 'success') => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 3200);
+  };
+  const [autofillStatus, setAutofillStatus] = useState('');
+  const [candidates, setCandidates] = useState([]);
+  const [showCandidates, setShowCandidates] = useState(false);
+
+  const applyAnimeCandidate = (d) => {
+    setFormData(prev => ({
+      ...prev,
+      title: d.title || prev.title,
+      altTitle: d.altTitle || prev.altTitle,
+      status: d.status || prev.status,
+      totalEpisodes: d.totalEpisodes || prev.totalEpisodes,
+      rating: d.rating || prev.rating,
+      genres: d.genres || prev.genres,
+      posterUrl: d.posterUrl || prev.posterUrl,
+      backdropUrl: d.backdropUrl || prev.backdropUrl,
+      trailerUrl: d.trailerUrl || prev.trailerUrl,
+      synopsis: d.synopsis || prev.synopsis,
+      releaseYear: d.releaseYear || prev.releaseYear
+    }));
+    setShowCandidates(false);
+    setAutofillStatus(`Auto-filled details for "${d.title}"!`);
+    setTimeout(() => setAutofillStatus(''), 4500);
+  };
+
+  // 1-Click Anime Auto-Fill & Multi-Result Search Engine
   const handleAutofill = async (customTitle) => {
     const query = (customTitle || formData.title || '').trim();
     if (!query) {
-      alert('Please enter an anime title first (e.g. Demon Slayer, Solo Leveling, Attack on Titan, Naruto)');
+      showToast('Please enter an anime title first (e.g. Demon Slayer, Solo Leveling, Attack on Titan, Naruto)', 'error');
       return;
     }
 
     setAutofillLoading(true);
     setAutofillStatus('');
+    setCandidates([]);
+    setShowCandidates(false);
     try {
-      const res = await API.get(`/anime/autofill?title=${encodeURIComponent(query)}`);
-      if (res.data?.success && res.data?.data) {
-        const d = res.data.data;
-        setFormData(prev => ({
-          ...prev,
-          title: d.title || prev.title,
-          altTitle: d.altTitle || prev.altTitle,
-          status: d.status || prev.status,
-          totalEpisodes: d.totalEpisodes || prev.totalEpisodes,
-          rating: d.rating || prev.rating,
-          genres: d.genres || prev.genres,
-          posterUrl: d.posterUrl || prev.posterUrl,
-          backdropUrl: d.backdropUrl || prev.backdropUrl,
-          trailerUrl: d.trailerUrl || prev.trailerUrl,
-          synopsis: d.synopsis || prev.synopsis,
-          releaseYear: d.releaseYear || prev.releaseYear
-        }));
-        setAutofillStatus(`Auto-filled details for "${d.title}"!`);
-        setTimeout(() => setAutofillStatus(''), 4500);
+      const candRes = await API.get(`/anime/search-candidates?title=${encodeURIComponent(query)}`);
+      const list = candRes.data?.data || [];
+      if (list.length > 1) {
+        setCandidates(list);
+        setShowCandidates(true);
+        setAutofillStatus(`Found ${list.length} matching anime results. Select one below!`);
+      } else if (list.length === 1) {
+        applyAnimeCandidate(list[0]);
+      } else {
+        const res = await API.get(`/anime/autofill?title=${encodeURIComponent(query)}`);
+        if (res.data?.success && res.data?.data) {
+          applyAnimeCandidate(res.data.data);
+        }
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Could not find details for this anime title. Please enter details manually.');
+      showToast(err.response?.data?.message || 'Could not find details for this anime title. Please enter details manually.', 'error');
     } finally {
       setAutofillLoading(false);
     }
@@ -88,6 +117,7 @@ const AdminAnime = () => {
   const [episodesAnime, setEpisodesAnime] = useState(null);
   const [episodesList, setEpisodesList] = useState([]);
   const [episodesSaving, setEpisodesSaving] = useState(false);
+  const [episodesAutofillLoading, setEpisodesAutofillLoading] = useState(false);
 
   useEffect(() => {
     fetchAnime();
@@ -196,22 +226,52 @@ const AdminAnime = () => {
     ]);
   };
 
-  const handleBatchGenerate = (count) => {
-    const num = parseInt(count) || 12;
+  const handleBatchGenerate = async (count) => {
+    const num = parseInt(count, 10) || 12;
+    setEpisodesAutofillLoading(true);
+    let fetchedMap = new Map();
+    try {
+      if (episodesAnime?.title) {
+        const res = await API.get(
+          `/anime/episodes-metadata?title=${encodeURIComponent(episodesAnime.title)}&count=${num}`
+        );
+        const rows = res.data?.data || [];
+        rows.forEach((row) => {
+          fetchedMap.set(Number(row.episodeNumber), row);
+        });
+      }
+    } catch (err) {
+      // Fallback gracefully to numbered titles if external API times out
+    } finally {
+      setEpisodesAutofillLoading(false);
+    }
+
+    const existingMap = new Map(
+      (episodesList || []).map((ep) => [Number(ep.episodeNumber), ep])
+    );
+
     const list = [];
     for (let i = 1; i <= num; i++) {
+      const existing = existingMap.get(i);
+      const fetched = fetchedMap.get(i);
+      const durationMin = fetched?.durationMinutes || existing?.durationMinutes || 24;
       list.push({
         episodeNumber: i,
-        title: `Episode ${i}`,
-        duration: '24 min',
-        durationMinutes: 24,
-        videoUrl: episodesAnime?.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
-        downloadUrl: episodesAnime?.downloadUrl || '',
-        thumbnail: episodesAnime?.backdropUrl || '',
-        synopsis: `Episode ${i} of ${episodesAnime?.title || 'Anime'}`
+        title: fetched?.title || existing?.title || `Episode ${i}`,
+        duration: existing?.duration || `${durationMin} min`,
+        durationMinutes: durationMin,
+        videoUrl: existing?.videoUrl || episodesAnime?.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4',
+        downloadUrl: existing?.downloadUrl || episodesAnime?.downloadUrl || '',
+        thumbnail: existing?.thumbnail || episodesAnime?.backdropUrl || '',
+        synopsis: fetched?.synopsis || existing?.synopsis || `Episode ${i} of ${episodesAnime?.title || 'Anime'}`
       });
     }
     setEpisodesList(list);
+    if (fetchedMap.size > 0) {
+      showToast(`Auto-filled ${fetchedMap.size} episode names from anime database!`);
+    } else {
+      showToast(`Generated ${num} episodes (database titles unavailable for this title)`, 'error');
+    }
   };
 
   const handleUpdateEpisode = (index, field, value) => {
@@ -245,7 +305,7 @@ const AdminAnime = () => {
         fetchAnime();
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to save episodes');
+      showToast(err.response?.data?.message || 'Failed to save episodes', 'error');
     } finally {
       setEpisodesSaving(false);
     }
@@ -254,19 +314,27 @@ const AdminAnime = () => {
   const handleTogglePublish = async (anime) => {
     try {
       await API.put(`/anime/${anime._id}`, { isPublished: !anime.isPublished });
+      showToast(`${anime.title} ${anime.isPublished ? 'unpublished' : 'published'}`);
       fetchAnime();
     } catch (err) {
-      alert('Could not update status');
+      showToast('Could not update status', 'error');
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this anime series?')) return;
+  const handleDelete = (id) => {
+    setConfirmDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!confirmDeleteId) return;
     try {
-      await API.delete(`/anime/${id}`);
+      await API.delete(`/anime/${confirmDeleteId}`);
+      showToast('Anime series deleted');
+      setConfirmDeleteId(null);
       fetchAnime();
     } catch (err) {
-      alert('Delete failed');
+      showToast('Delete failed', 'error');
+      setConfirmDeleteId(null);
     }
   };
 
@@ -291,9 +359,10 @@ const AdminAnime = () => {
       }
 
       setIsModalOpen(false);
+      showToast(editingAnime ? 'Anime updated' : 'Anime created');
       fetchAnime();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to save anime');
+      showToast(err.response?.data?.message || 'Failed to save anime', 'error');
     } finally {
       setActionLoading(false);
     }
@@ -301,6 +370,15 @@ const AdminAnime = () => {
 
   return (
     <div className="space-y-6">
+      <AdminToast toast={toast} />
+      <AdminConfirmModal
+        isOpen={!!confirmDeleteId}
+        title="Delete Anime Series"
+        message="Are you sure you want to delete this anime series?"
+        confirmText="Delete"
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5">
@@ -321,9 +399,46 @@ const AdminAnime = () => {
         </button>
       </div>
 
+      <div className="flex items-center gap-2 border-b border-white/10 pb-3">
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('catalog');
+            searchParams.delete('tab');
+            setSearchParams(searchParams, { replace: true });
+          }}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            viewMode === 'catalog'
+              ? 'bg-[#F43F5E] text-white shadow-[0_0_15px_rgba(244,63,94,0.35)]'
+              : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+          }`}
+        >
+          Catalog Manager ({total})
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('page-control');
+            searchParams.set('tab', 'page-control');
+            setSearchParams(searchParams, { replace: true });
+          }}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            viewMode === 'page-control'
+              ? 'bg-[#F43F5E] text-white shadow-[0_0_15px_rgba(244,63,94,0.35)]'
+              : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+          }`}
+        >
+          Anime Page Control (Banners, Spotlights & Genres)
+        </button>
+      </div>
+
+      {viewMode === 'page-control' ? (
+        <SectorPageControl sector="anime" embedded />
+      ) : (
+        <>
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <form onSubmit={handleSearchSubmit} className="relative sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
           <input
             type="text"
             placeholder="Search anime title or romaji..."
@@ -451,6 +566,8 @@ const AdminAnime = () => {
           </table>
         </div>
       </div>
+        </>
+      )}
 
       {/* Modal */}
       <GlassModal
@@ -504,6 +621,58 @@ const AdminAnime = () => {
                 <CheckCircle className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{autofillStatus}</span>
               </p>
+            )}
+
+            {/* Multi-Result Anime Search Dropdown */}
+            {showCandidates && candidates.length > 0 && (
+              <div className="mt-2.5 p-2 rounded-2xl bg-[#0B0E17] border border-[#F43F5E]/35 shadow-2xl space-y-1.5 max-h-64 overflow-y-auto">
+                <div className="flex items-center justify-between px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-white/60 border-b border-white/10">
+                  <span>All Matching Results ({candidates.length})</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowCandidates(false)}
+                    className="text-white/60 hover:text-white cursor-pointer"
+                  >
+                    Close
+                  </button>
+                </div>
+                {candidates.map((cand) => (
+                  <button
+                    key={cand.id}
+                    type="button"
+                    onClick={() => applyAnimeCandidate(cand)}
+                    className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-[#F43F5E]/15 border border-transparent hover:border-[#F43F5E]/30 text-left transition-all cursor-pointer"
+                  >
+                    {cand.posterUrl ? (
+                      <img
+                        src={cand.posterUrl}
+                        alt={cand.title}
+                        referrerPolicy="no-referrer"
+                        className="w-10 h-14 object-cover rounded-lg flex-shrink-0 bg-black/50"
+                      />
+                    ) : (
+                      <div className="w-10 h-14 rounded-lg bg-white/5 flex items-center justify-center flex-shrink-0">
+                        <Tv className="w-4 h-4 text-white/40" />
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-white truncate">{cand.title}</p>
+                      {cand.altTitle && (
+                        <p className="text-[11px] text-white/60 truncate">{cand.altTitle}</p>
+                      )}
+                      <div className="flex items-center gap-2 text-[10px] font-mono text-white/60 mt-0.5">
+                        <span>{cand.releaseYear}</span>
+                        <span>•</span>
+                        <span>{cand.totalEpisodes} Eps</span>
+                        <span>•</span>
+                        <span className="text-[#F43F5E]">{cand.status}</span>
+                        <span>•</span>
+                        <span className="text-amber-300">★ {cand.rating}</span>
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
             )}
           </div>
 
@@ -636,7 +805,7 @@ const AdminAnime = () => {
                 <Film className="w-3.5 h-3.5 text-[#39FF88]" />
                 <span>Official Trailer Video Link (YouTube / MP4)</span>
               </span>
-              <span className="text-[10px] text-white/40 font-mono">YouTube URL or direct video stream</span>
+              <span className="text-[10px] text-white/60 font-mono">YouTube URL or direct video stream</span>
             </label>
             <input
               type="url"
@@ -647,41 +816,72 @@ const AdminAnime = () => {
             />
           </div>
 
-          {/* Download Video Link (Important) */}
-          <div className="p-3.5 rounded-2xl bg-[#39FF88]/[0.06] border border-[#39FF88]/30 space-y-1.5 shadow-[0_0_20px_rgba(57,255,136,0.06)]">
+          {/* Download Video Link / Google Drive Link (Important) */}
+          <div className="p-3.5 rounded-2xl bg-[#39FF88]/[0.06] border border-[#39FF88]/30 space-y-2 shadow-[0_0_20px_rgba(57,255,136,0.06)]">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-white flex items-center gap-2">
                 <Download className="w-4 h-4 text-[#39FF88]" />
-                <span>Download Video Link</span>
+                <span>Download Video / Google Drive Link</span>
               </label>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#39FF88]/20 text-[#39FF88] border border-[#39FF88]/40">
-                Important
+                Drive & Direct MP4
               </span>
             </div>
-            <p className="text-[11px] text-white/50">
-              Direct download link for episodes. Provided to viewers for fast offline downloads.
+            <p className="text-[11px] text-white/60">
+              Paste a Google Drive share link (file or folder) or direct `.mp4` URL for fast downloads & streaming.
             </p>
             <input
               type="url"
               value={formData.downloadUrl || ''}
               onChange={(e) => setFormData({ ...formData, downloadUrl: e.target.value })}
-              placeholder="https://example.com/anime-episode-download.mp4"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[#39FF88]/40 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#39FF88] focus:ring-1 focus:ring-[#39FF88] transition-all font-mono"
+              placeholder="https://drive.google.com/file/d/.../view?usp=sharing or https://.../episode.mp4"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[#39FF88]/40 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#39FF88] focus:ring-1 focus:ring-[#39FF88] transition-all font-mono"
             />
+            {(getGoogleDriveFileId(formData.downloadUrl) || isGoogleDriveFolderUrl(formData.downloadUrl)) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span className="text-[10px] font-mono font-bold text-[#39FF88]">
+                  ✓ {isGoogleDriveFolderUrl(formData.downloadUrl) ? 'Google Drive Folder Detected' : 'Google Drive File Detected (Auto-converts for Stream & Direct Download)'}
+                </span>
+                {getGoogleDriveFileId(formData.downloadUrl) && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({
+                        ...prev,
+                        downloadUrl: toGoogleDriveDownloadUrl(prev.downloadUrl)
+                      }))}
+                      className="px-2 py-1 rounded-lg bg-[#39FF88]/15 hover:bg-[#39FF88]/25 border border-[#39FF88]/30 text-[10px] font-bold text-[#39FF88] cursor-pointer"
+                    >
+                      Convert to Direct Download
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormData((prev) => ({
+                        ...prev,
+                        episodeUrl: toGoogleDrivePreviewUrl(prev.downloadUrl)
+                      }))}
+                      className="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-[10px] font-bold text-white cursor-pointer"
+                    >
+                      Use as Stream Link
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
-          {/* Episodes Stream Video Link (Optional) */}
+          {/* Authorized Stream / Embed Video URL (Optional) */}
           <div>
             <div className="flex items-center justify-between mb-1">
-              <label className="block text-xs font-semibold text-white/80">Authorized Stream Video Link (Optional)</label>
-              <span className="text-[10px] text-white/40 font-mono">Optional</span>
+              <label className="block text-xs font-semibold text-white/80">Authorized Stream / Embed Video URL (e.g. Onestream, MP4, HLS)</label>
+              <span className="text-[10px] text-cyan-400 font-mono">Embed & Direct Stream</span>
             </div>
             <input
               type="url"
               value={formData.episodeUrl || ''}
               onChange={(e) => setFormData({ ...formData, episodeUrl: e.target.value })}
-              placeholder="https://.../stream.mp4 (optional, leave blank to use Download Link)"
-              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all font-mono"
+              placeholder="https://play.onestream.today/stream/page/... or direct MP4/HLS stream URL"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#F43F5E] focus:bg-white/[0.07] transition-all font-mono"
             />
           </div>
 
@@ -762,11 +962,17 @@ const AdminAnime = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => handleBatchGenerate(episodesAnime?.totalEpisodes || 12)}
-                className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/80 hover:text-white text-xs font-medium border border-white/10 transition-colors"
-                title="Reset or generate episodes matching total episodes"
+                disabled={episodesAutofillLoading}
+                onClick={() => handleBatchGenerate(Math.max(episodesList.length, episodesAnime?.totalEpisodes || 12))}
+                className="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-white/80 hover:text-white text-xs font-medium border border-white/10 transition-colors disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+                title="Fetch canonical episode names from anime database and preserve existing links"
               >
-                Auto-Fill {episodesAnime?.totalEpisodes || 12} Eps
+                <Sparkles className="w-3.5 h-3.5 text-[#F43F5E]" />
+                <span>
+                  {episodesAutofillLoading
+                    ? 'Fetching Names...'
+                    : `Auto-Fill ${Math.max(episodesList.length, episodesAnime?.totalEpisodes || 12)} Eps Names`}
+                </span>
               </button>
               <button
                 type="button"
@@ -782,7 +988,7 @@ const AdminAnime = () => {
           {/* Episode List Scroll Container */}
           <div className="space-y-3 overflow-y-auto pr-1 flex-1 min-h-[220px]">
             {episodesList.length === 0 ? (
-              <div className="text-center py-10 text-white/40 text-xs">
+              <div className="text-center py-10 text-white/60 text-xs">
                 No episodes yet. Click "+ Add Episode" or "Auto-Fill Episodes" above.
               </div>
             ) : (
@@ -826,29 +1032,32 @@ const AdminAnime = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                     <div>
-                      <label className="block text-[10px] text-white/50 mb-0.5 flex items-center justify-between">
-                        <span className="flex items-center gap-1">
-                          <Play className="w-3 h-3 text-[#39FF88]" />
-                          <span>Stream Video URL</span>
+                      <label className="block text-[10px] text-white/70 mb-0.5 flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-1 truncate">
+                          <Play className="w-3 h-3 text-cyan-400 flex-shrink-0" />
+                          <span className="truncate">Authorized Stream / Embed URL</span>
                         </span>
-                        {ep.videoUrl && (
-                          <a
-                            href={ep.videoUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-[#39FF88] hover:underline flex items-center gap-0.5"
-                          >
-                            <span>test</span>
-                            <ExternalLink className="w-2.5 h-2.5" />
-                          </a>
-                        )}
+                        <span className="flex items-center gap-2 flex-shrink-0">
+                          <span className="text-[9px] text-cyan-400 font-mono">Embed & Direct Stream</span>
+                          {ep.videoUrl && (
+                            <a
+                              href={ep.videoUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-[#39FF88] hover:underline flex items-center gap-0.5"
+                            >
+                              <span>test</span>
+                              <ExternalLink className="w-2.5 h-2.5" />
+                            </a>
+                          )}
+                        </span>
                       </label>
                       <input
                         type="url"
                         value={ep.videoUrl || ''}
                         onChange={(e) => handleUpdateEpisode(idx, 'videoUrl', e.target.value)}
-                        placeholder="https://.../video.mp4"
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-black border border-white/20/30 text-[11px] text-white focus:outline-none focus:border-[#39FF88]"
+                        placeholder="https://play.onestream.today/stream/page/... or MP4/HLS"
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black border border-white/20/30 text-[11px] text-white font-mono focus:outline-none focus:border-cyan-400"
                       />
                     </div>
 

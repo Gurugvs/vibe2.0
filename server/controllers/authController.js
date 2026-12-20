@@ -1,9 +1,14 @@
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import User from '../models/User.js';
+import Settings from '../models/Settings.js';
 
 const generateToken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET || 'vibe_jwt_secret', {
+  const secret = process.env.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET environment variable is not configured');
+  }
+  return jwt.sign({ id }, secret, {
     expiresIn: '30d'
   });
 };
@@ -14,11 +19,21 @@ export const register = async (req, res, next) => {
   try {
     const { name, email, password } = req.body;
 
-    if (!name || !email || !password) {
+    if (
+      !name || typeof name !== 'string' ||
+      !email || typeof email !== 'string' ||
+      !password || typeof password !== 'string'
+    ) {
       return res.status(400).json({ success: false, message: 'Please provide all required fields' });
     }
 
-    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    const settings = await Settings.findOne();
+    if (settings && settings.allowRegistration === false) {
+      return res.status(403).json({ success: false, message: 'New user registration is currently disabled.' });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    const existingUser = await User.findOne({ email: normalizedEmail });
     if (existingUser) {
       return res.status(400).json({ success: false, message: 'An account with this email already exists' });
     }
@@ -28,8 +43,8 @@ export const register = async (req, res, next) => {
     const role = userCount === 0 ? 'super_admin' : 'user';
 
     const user = await User.create({
-      name,
-      email: email.toLowerCase(),
+      name: name.trim(),
+      email: normalizedEmail,
       password,
       role
     });
@@ -60,11 +75,11 @@ export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (!email || typeof email !== 'string' || !password || typeof password !== 'string') {
       return res.status(400).json({ success: false, message: 'Please provide email and password' });
     }
 
-    const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
 
     if (!user) {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
@@ -104,6 +119,9 @@ export const login = async (req, res, next) => {
 export const getMe = async (req, res, next) => {
   try {
     const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
     res.json({
       success: true,
       user: {
@@ -127,11 +145,29 @@ export const updateProfile = async (req, res, next) => {
   try {
     const { name, avatar, bio, preferences } = req.body;
     const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
 
     if (name) user.name = name;
-    if (avatar) user.avatar = avatar;
+    if (avatar) {
+      if (typeof avatar !== 'string' || avatar.length > 3_000_000) {
+        return res.status(400).json({ success: false, message: 'Invalid or oversized avatar payload' });
+      }
+      const isHttpUrl = /^https?:\/\/.+/i.test(avatar);
+      const isSafeDataImage = /^data:image\/(jpeg|jpg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(avatar);
+      if (!isHttpUrl && !isSafeDataImage) {
+        return res.status(400).json({ success: false, message: 'Avatar must be an HTTP(S) URL or a valid image data URI' });
+      }
+      user.avatar = avatar;
+    }
     if (bio !== undefined) user.bio = bio;
-    if (preferences) user.preferences = { ...user.preferences, ...preferences };
+    if (preferences && typeof preferences === 'object' && !Array.isArray(preferences)) {
+      const currentPrefs = typeof user.preferences?.toObject === 'function'
+        ? user.preferences.toObject()
+        : (user.preferences || {});
+      user.preferences = { ...currentPrefs, ...preferences };
+    }
 
     await user.save();
 
@@ -158,23 +194,28 @@ export const updateProfile = async (req, res, next) => {
 export const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
-    const user = await User.findOne({ email: email.toLowerCase() });
-
-    if (!user) {
-      return res.status(404).json({ success: false, message: 'There is no user with that email' });
+    if (!email || typeof email !== 'string') {
+      return res.status(400).json({ success: false, message: 'Please provide a valid email address' });
     }
 
-    const resetToken = crypto.randomBytes(20).toString('hex');
-    user.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
-    user.resetPasswordExpire = Date.now() + 30 * 60 * 1000; // 30 mins
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
 
-    await user.save();
+    if (user) {
+      const resetToken = crypto.randomBytes(20).toString('hex');
+      user.resetPasswordToken = crypto.createHash('sha256').update(resetToken).digest('hex');
+      user.resetPasswordExpire = Date.now() + 30 * 60 * 1000; // 30 mins
 
-    // In production we would send an email; here we provide token for testing
+      await user.save();
+
+      // Deliver via email service in production; only log to server console in local development
+      if (process.env.NODE_ENV === 'development') {
+        console.info(`[VIBE Auth] Password reset token for ${user.email}: ${resetToken}`);
+      }
+    }
+
     res.json({
       success: true,
-      message: 'Password reset link sent to your email address.',
-      resetToken // provided for seamless local verification
+      message: 'If an account with that email exists, password reset instructions have been sent.'
     });
   } catch (error) {
     next(error);

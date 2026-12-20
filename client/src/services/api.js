@@ -23,10 +23,7 @@ API.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/profile')) {
-        localStorage.removeItem('vibe_token');
-        localStorage.removeItem('vibe_user');
-      }
+      localStorage.removeItem('vibe_token');
     }
     return Promise.reject(error);
   }

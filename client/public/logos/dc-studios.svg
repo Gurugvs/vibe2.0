@@ -1,22 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="100%" height="100%">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="100%" height="100%">
   <defs>
-    <filter id="dc-glow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#0078F0" flood-opacity="0.5"/>
-    </filter>
-    <linearGradient id="dc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0088FF"/>
-      <stop offset="100%" stop-color="#0055B8"/>
+    <linearGradient id="dc-blue-grad" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#008FE5"/>
+      <stop offset="55%" stop-color="#0066B8"/>
+      <stop offset="100%" stop-color="#003E7E"/>
     </linearGradient>
+    <polygon id="dc-star" points="0,-19 5.5,-6 19,-6 8,2.5 12,16 0,8 -12,16 -8,2.5 -19,-6 -5.5,-6" fill="#FFFFFF"/>
   </defs>
-  <!-- DC Emblem Circle -->
-  <g transform="translate(90, 0)">
-    <circle cx="210" cy="80" r="72" fill="url(#dc-grad)" filter="url(#dc-glow)"/>
-    <circle cx="210" cy="80" r="67" fill="none" stroke="#38BDF8" stroke-width="2.5" opacity="0.8"/>
-    <!-- DC Bold Letterforms -->
-    <text x="210" y="106" font-family="'Impact', 'Arial Black', -apple-system, sans-serif" font-size="78" font-weight="900" letter-spacing="-3" fill="#FFFFFF" text-anchor="middle">DC</text>
+
+  <!-- Outer Blue Circle with Crisp White Double Ring -->
+  <circle cx="120" cy="120" r="114" fill="url(#dc-blue-grad)" stroke="#FFFFFF" stroke-width="3"/>
+  <circle cx="120" cy="120" r="108" fill="none" stroke="#FFFFFF" stroke-width="2.5"/>
+
+  <!-- 4 White Stars -->
+  <use href="#dc-star" transform="translate(64, 58) rotate(-14)"/>
+  <use href="#dc-star" transform="translate(178, 60) rotate(16)"/>
+  <use href="#dc-star" transform="translate(56, 174) rotate(-20)"/>
+  <use href="#dc-star" transform="translate(168, 182) rotate(14)"/>
+
+  <!-- Inner White Circle -->
+  <circle cx="120" cy="120" r="64" fill="#FFFFFF" stroke="#0055A4" stroke-width="2.5"/>
+  <circle cx="120" cy="120" r="60" fill="none" stroke="#0055A4" stroke-width="1.5"/>
+
+  <!-- Tilted Outlined DC Letterforms -->
+  <g transform="translate(120, 120) rotate(-32)">
+    <!-- D -->
+    <path d="M -52,-30 L -14,-30 C 4,-30 14,-20 14,0 C 14,20 4,30 -14,30 L -52,30 Z" fill="#006EC7" stroke="#004C97" stroke-width="2"/>
+    <path d="M -45,-23 L -15,-23 C -2,-23 6,-15 6,0 C 6,15 -2,23 -15,23 L -45,23 Z" fill="none" stroke="#FFFFFF" stroke-width="2.5"/>
+    <rect x="-32" y="-12" width="12" height="24" rx="2" fill="#FFFFFF"/>
+
+    <!-- C -->
+    <path d="M 52,-14 L 35,-14 L 35,-19 C 35,-22 32,-24 27,-24 C 21,-24 18,-20 18,0 C 18,20 21,24 27,24 C 32,24 35,22 35,19 L 35,12 L 52,12 L 52,20 C 52,30 42,35 27,35 C 9,35 -1,24 -1,0 C -1,-24 9,-35 27,-35 C 42,-35 52,-30 52,-20 Z" fill="#006EC7" stroke="#004C97" stroke-width="2"/>
+    <path d="M 46,-14 L 46,-20 C 46,-26 39,-29 27,-29 C 14,-29 5,-20 5,0 C 5,20 14,29 27,29 C 39,29 46,26 46,20 L 46,15" fill="none" stroke="#FFFFFF" stroke-width="2.5"/>
   </g>
-  <!-- STUDIOS lower line -->
-  <line x1="80" y1="174" x2="210" y2="174" stroke="#0078F0" stroke-width="4" stroke-linecap="round"/>
-  <text x="300" y="182" font-family="'Helvetica Neue', 'Arial', sans-serif" font-size="28" font-weight="800" letter-spacing="14" fill="#FFFFFF" text-anchor="middle">STUDIOS</text>
-  <line x1="390" y1="174" x2="520" y2="174" stroke="#0078F0" stroke-width="4" stroke-linecap="round"/>
 </svg>

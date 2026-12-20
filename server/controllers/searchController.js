@@ -4,6 +4,7 @@ import Song from '../models/Song.js';
 import Artist from '../models/Artist.js';
 import Game from '../models/Game.js';
 import SearchHistory from '../models/SearchHistory.js';
+import { escapeRegex } from '../utils/security.js';
 
 // @desc    Universal search across movies, anime, music, games
 // @route   GET /api/search
@@ -23,7 +24,7 @@ export const universalSearch = async (req, res, next) => {
       });
     }
 
-    const regex = new RegExp(q.trim(), 'i');
+    const regex = new RegExp(escapeRegex(q.trim()), 'i');
 
     // Record search history if user is logged in
     if (req.user) {
@@ -112,7 +113,7 @@ export const getSuggestions = async (req, res, next) => {
       return res.json({ success: true, data: [] });
     }
 
-    const regex = new RegExp(q.trim(), 'i');
+    const regex = new RegExp(escapeRegex(q.trim()), 'i');
 
     const [movies, animes, songs, games] = await Promise.all([
       Movie.find({ title: regex, isPublished: true }).select('title posterUrl rating').limit(3),

@@ -16,6 +16,7 @@ import {
   Palette
 } from 'lucide-react';
 import API from '../../services/api';
+import AdminConfirmModal, { AdminToast } from '../../components/admin/AdminConfirmModal';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
 
@@ -41,6 +42,13 @@ const AdminCategories = () => {
     isActive: true
   });
   const [actionLoading, setActionLoading] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [confirmTarget, setConfirmTarget] = useState(null);
+
+  const showToast = (text, type = 'success') => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 3200);
+  };
 
   useEffect(() => {
     fetchCategories();
@@ -92,13 +100,20 @@ const AdminCategories = () => {
     setIsModalOpen(true);
   };
 
-  const handleDelete = async (id, name) => {
-    if (!window.confirm(`Delete category "${name}"?`)) return;
+  const handleDelete = (id, name) => {
+    setConfirmTarget({ id, name });
+  };
+
+  const confirmDelete = async () => {
+    if (!confirmTarget) return;
     try {
-      await API.delete(`/admin/categories/${id}`);
+      await API.delete(`/admin/categories/${confirmTarget.id}`);
+      showToast(`Deleted "${confirmTarget.name}"`);
+      setConfirmTarget(null);
       fetchCategories();
     } catch (err) {
-      alert('Failed to delete category');
+      showToast('Failed to delete category', 'error');
+      setConfirmTarget(null);
     }
   };
 
@@ -107,9 +122,10 @@ const AdminCategories = () => {
       await API.put(`/admin/categories/${cat._id}`, {
         isActive: !cat.isActive
       });
+      showToast(`${cat.name} ${cat.isActive ? 'hidden' : 'activated'}`);
       fetchCategories();
     } catch (err) {
-      alert('Failed to update status');
+      showToast('Failed to update status', 'error');
     }
   };
 
@@ -130,9 +146,10 @@ const AdminCategories = () => {
         await API.post('/admin/categories', payload);
       }
       setIsModalOpen(false);
+      showToast(editingCategory ? 'Category updated' : 'Category created');
       fetchCategories();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to save category');
+      showToast(err.response?.data?.message || 'Failed to save category', 'error');
     } finally {
       setActionLoading(false);
     }
@@ -144,6 +161,15 @@ const AdminCategories = () => {
 
   return (
     <div className="space-y-6">
+      <AdminToast toast={toast} />
+      <AdminConfirmModal
+        isOpen={!!confirmTarget}
+        title="Delete Category"
+        message={`Delete category "${confirmTarget?.name}"?`}
+        confirmText="Delete"
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmTarget(null)}
+      />
       {/* Header Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-4 border-b border-[#6D8F63]/25">
         <div>
@@ -151,7 +177,7 @@ const AdminCategories = () => {
             <FolderTree className="w-5 h-5 text-[#39FF88]" />
             <span>Categories & Genres Control ({filtered.length})</span>
           </h2>
-          <p className="text-xs text-[#6D8F63]">
+          <p className="text-xs text-[#94B88A]">
             Curate genres, visual card artwork, taglines, and display order across all sectors
           </p>
         </div>
@@ -207,7 +233,7 @@ const AdminCategories = () => {
       <div className="liquid-glass rounded-2xl border border-[#6D8F63]/25 overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs text-white">
-            <thead className="bg-black/60 text-[#6D8F63] border-b border-[#6D8F63]/20">
+            <thead className="bg-black/60 text-[#94B88A] border-b border-[#6D8F63]/20">
               <tr>
                 <th className="py-3 px-4 w-12 text-center">#</th>
                 <th className="py-3 px-4 w-28">Artwork</th>
@@ -253,7 +279,7 @@ const AdminCategories = () => {
                           />
                         </div>
                       ) : (
-                        <div className="w-20 h-11 rounded-lg bg-black/40 border border-white/5 flex items-center justify-center text-white/30 text-[10px]">
+                        <div className="w-20 h-11 rounded-lg bg-black/40 border border-white/5 flex items-center justify-center text-white/60 text-[10px]">
                           No image
                         </div>
                       )}
@@ -263,9 +289,9 @@ const AdminCategories = () => {
                     <td className="py-3 px-4">
                       <div className="font-bold text-white text-sm">{cat.name}</div>
                       <div className="text-[11px] text-[#A1A8B7] truncate max-w-xs">
-                        {cat.tagline || cat.description || <span className="text-white/30 italic">No tagline</span>}
+                        {cat.tagline || cat.description || <span className="text-white/60 italic">No tagline</span>}
                       </div>
-                      <span className="text-[10px] text-white/40 font-mono">{cat.slug}</span>
+                      <span className="text-[10px] text-white/60 font-mono">{cat.slug}</span>
                     </td>
 
                     {/* Sector Type */}
@@ -295,7 +321,7 @@ const AdminCategories = () => {
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold transition-colors cursor-pointer ${
                           cat.isActive !== false
                             ? 'bg-[#39FF88]/15 text-[#39FF88] border border-[#39FF88]/30'
-                            : 'bg-white/5 text-white/40 border border-white/10'
+                            : 'bg-white/5 text-white/60 border border-white/10'
                         }`}
                       >
                         {cat.isActive !== false ? (

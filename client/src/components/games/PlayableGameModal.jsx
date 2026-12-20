@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, RotateCcw, Trophy, ExternalLink, Gamepad2 } from 'lucide-react';
 import GlassButton from '../common/GlassButton';
+import { safeExternalUrl } from '../../utils/url';
 
 // 2048 Game Helper
 const getInitialBoard = () => {
@@ -34,6 +35,11 @@ const PlayableGameModal = ({ isOpen, onClose, game }) => {
   const [shooterScore, setShooterScore] = useState(0);
   const [shooterHealth, setShooterHealth] = useState(100);
   const [shooterOver, setShooterOver] = useState(false);
+  const shooterOverRef = useRef(false);
+
+  useEffect(() => {
+    shooterOverRef.current = shooterOver;
+  }, [shooterOver]);
 
   // Reset on open
   useEffect(() => {
@@ -150,6 +156,7 @@ const PlayableGameModal = ({ isOpen, onClose, game }) => {
         }
       }
 
+      if (shooterOverRef.current) return;
       animationFrameId = requestAnimationFrame(gameLoop);
     };
 
@@ -223,6 +230,17 @@ const PlayableGameModal = ({ isOpen, onClose, game }) => {
       const newScore = score + earned;
       setScore(newScore);
       if (newScore > highScore) setHighScore(newScore);
+
+      // Check if any valid 2048 moves remain
+      let hasMoves = false;
+      for (let r = 0; r < 4 && !hasMoves; r++) {
+        for (let c = 0; c < 4 && !hasMoves; c++) {
+          if (newBoard[r][c] === 0) hasMoves = true;
+          else if (r < 3 && newBoard[r][c] === newBoard[r + 1][c]) hasMoves = true;
+          else if (c < 3 && newBoard[r][c] === newBoard[r][c + 1]) hasMoves = true;
+        }
+      }
+      if (!hasMoves) setGameOver(true);
     }
   };
 
@@ -339,12 +357,32 @@ const PlayableGameModal = ({ isOpen, onClose, game }) => {
               <span className="text-xs font-mono font-bold text-[#FFC900]">SCORE: {shooterScore}</span>
             </div>
 
-            <canvas
-              ref={canvasRef}
-              width={400}
-              height={300}
-              className="rounded-2xl border border-white/20 shadow-xl max-w-full"
-            />
+            <div className="relative">
+              <canvas
+                ref={canvasRef}
+                width={400}
+                height={300}
+                className="rounded-2xl border border-white/20 shadow-xl max-w-full"
+              />
+              {shooterOver && (
+                <div className="absolute inset-0 bg-black/80 rounded-2xl flex flex-col items-center justify-center p-4 text-center">
+                  <p className="text-xl font-black text-red-400 mb-1">GAME OVER</p>
+                  <p className="text-xs text-white/70 mb-3">Final Score: {shooterScore}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShooterScore(0);
+                      setShooterHealth(100);
+                      setShooterOver(false);
+                      shooterOverRef.current = false;
+                    }}
+                    className="px-4 py-2 rounded-xl bg-[#39FF88] text-black text-xs font-bold cursor-pointer"
+                  >
+                    Play Again
+                  </button>
+                </div>
+              )}
+            </div>
 
             <p className="text-xs text-white/50 mt-3">
               Controls: <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">A / D</kbd> or <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">← / →</kbd> to move, <kbd className="px-1.5 py-0.5 rounded bg-white/10 font-mono">Space</kbd> to fire laser.
@@ -365,7 +403,7 @@ const PlayableGameModal = ({ isOpen, onClose, game }) => {
               {game.description}
             </p>
             <a
-              href={game.launchUrl || 'https://www.google.com'}
+              href={safeExternalUrl(game.launchUrl) || 'https://www.google.com'}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl bg-[#A31C1B] hover:bg-[#b82221] text-white font-bold transition-all shadow-lg"

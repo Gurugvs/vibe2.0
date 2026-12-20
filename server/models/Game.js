@@ -16,10 +16,10 @@ const gameSchema = new mongoose.Schema({
     required: true,
     index: true
   },
-  platform: [{
-    type: String, // Web, PC, PlayStation, Xbox, Mobile, Nintendo Switch
+  platform: {
+    type: [String], // Web, PC, PlayStation, Xbox, Mobile, Nintendo Switch
     default: ['Web', 'PC']
-  }],
+  },
   rating: {
     type: Number,
     default: 9.0
@@ -94,6 +94,10 @@ const gameSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  canIRunItUrl: {
+    type: String,
+    default: ''
+  },
   plays: {
     type: Number,
     default: 0
@@ -115,5 +119,7 @@ const gameSchema = new mongoose.Schema({
 });
 
 gameSchema.index({ title: 'text', description: 'text', genre: 'text' });
+gameSchema.index({ isPublished: 1, trending: -1, plays: -1 });
+gameSchema.index({ isPublished: 1, createdAt: -1 });
 
 export default mongoose.model('Game', gameSchema);

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Music, Play, Pause, Disc, Mic2, Radio, Sparkles, Search, Clock, Volume2, ListMusic } from 'lucide-react';
 import API from '../../services/api';
-import { useMusicPlayer } from '../../context/MusicPlayerContext';
+import { useMusicPlayer, getYouTubeMusicId } from '../../context/MusicPlayerContext';
 import { useLibrary } from '../../context/LibraryContext';
 import SongCard from '../../components/cards/SongCard';
 import CategoryFilter from '../../components/common/CategoryFilter';
@@ -19,18 +20,25 @@ const MusicPage = () => {
   const { currentTrack, isPlaying, playTrack, togglePlay } = useMusicPlayer();
   const { playlists } = useLibrary();
 
+  const [searchParams] = useSearchParams();
   const [songs, setSongs] = useState([]);
   const [trendingSongs, setTrendingSongs] = useState([]);
   const [artists, setArtists] = useState([]);
   const [albums, setAlbums] = useState([]);
   const [selectedAlbum, setSelectedAlbum] = useState(null);
   const [selectedGenre, setSelectedGenre] = useState('All');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') || '');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const querySearch = searchParams.get('search') || '';
+    if (querySearch !== search) {
+      setSearch(querySearch);
+      fetchSongs(querySearch);
+      return;
+    }
     fetchSongs();
-  }, [selectedGenre]);
+  }, [selectedGenre, searchParams]);
 
   useEffect(() => {
     const fetchArtistsAndAlbums = async () => {
@@ -48,12 +56,13 @@ const MusicPage = () => {
     fetchArtistsAndAlbums();
   }, []);
 
-  const fetchSongs = async () => {
+  const fetchSongs = async (overrideSearch) => {
     try {
       setLoading(true);
       const params = new URLSearchParams();
+      const activeSearch = overrideSearch !== undefined ? overrideSearch : search;
       if (selectedGenre !== 'All') params.append('genre', selectedGenre);
-      if (search) params.append('search', search);
+      if (activeSearch) params.append('search', activeSearch);
 
       const res = await API.get(`/music/songs?${params.toString()}`);
       if (res.data.success) {
@@ -75,12 +84,15 @@ const MusicPage = () => {
   };
 
   const topSong = trendingSongs[0] || songs[0];
-  const isTopSongPlaying = currentTrack && topSong && currentTrack._id === topSong._id && isPlaying;
+  const heroSong = (currentTrack && isPlaying) ? currentTrack : topSong;
+  const heroYtId = getYouTubeMusicId(heroSong?.audioUrl || heroSong?.videoUrl);
+  const autoplayVideo = localStorage.getItem('vibe_ambient_trailer_video') !== 'false';
+  const isTopSongPlaying = currentTrack && heroSong && currentTrack._id === heroSong._id && isPlaying;
 
   return (
     <div className="min-h-screen pb-36 w-full">
       {/* MUSIC HERO SECTION (Deep Violet & Purple #A855F7) */}
-      {topSong && (
+      {heroSong && (
         <section className="relative w-full h-[54vh] sm:h-[62vh] min-h-[440px] max-h-[640px] overflow-hidden flex items-center bg-[#0E0B14]">
           {/* Ambient Glowing Fallback */}
           <div className="absolute inset-0 bg-gradient-to-br from-[#0E0B14] via-[#1a0f28] to-[#0E0B14] overflow-hidden">
@@ -89,22 +101,38 @@ const MusicPage = () => {
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(168,85,247,0.08)_1px,transparent_1px)] bg-[size:24px_24px] opacity-60" />
           </div>
 
-          {topSong.coverUrl && (
+          {heroSong.coverUrl && (
             <img
-              src={topSong.coverUrl}
-              alt={topSong.title}
+              src={heroSong.coverUrl}
+              alt={heroSong.title}
+              referrerPolicy="no-referrer"
               onError={(e) => { e.currentTarget.style.display = 'none'; }}
               className="absolute inset-0 w-full h-full object-cover object-center blur-md opacity-25 scale-105"
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0E0B14] via-[#0E0B14]/80 to-transparent" />
+
+          {/* Background Music Video (Plays only when user clicks a song; audio is handled by MusicPlayerContext) */}
+          {autoplayVideo && isPlaying && currentTrack && heroYtId && (
+            <div className="absolute inset-0 pointer-events-none select-none overflow-hidden">
+              <iframe
+                key={heroYtId}
+                src={`https://www.youtube-nocookie.com/embed/${heroYtId}?autoplay=1&mute=1&loop=1&playlist=${heroYtId}&controls=0&showinfo=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1`}
+                title={`${heroSong.title} background stream`}
+                allow="autoplay; encrypted-media"
+                className="w-[140vw] h-[140vh] -ml-[20vw] -mt-[20vh] sm:w-[115vw] sm:h-[115vh] sm:-ml-[7.5vw] sm:-mt-[7.5vh] object-cover opacity-55"
+              />
+            </div>
+          )}
+
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0E0B14] via-[#0E0B14]/75 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0E0B14] via-[#0E0B14]/55 to-transparent" />
 
           <div className="relative w-full px-4 sm:px-8 lg:px-12 xl:px-16 flex flex-col justify-center pt-6 pb-4 z-10">
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6">
               <div className="w-36 sm:w-48 aspect-square rounded-2xl overflow-hidden liquid-glass-elevated border border-white/20 shadow-2xl flex-shrink-0">
                 <SafeImage
-                  src={topSong.coverUrl}
-                  alt={topSong.title}
+                  src={heroSong.coverUrl}
+                  alt={heroSong.title}
                   type="music"
                   className="w-full h-full object-cover"
                 />
@@ -113,24 +141,24 @@ const MusicPage = () => {
               <div className="space-y-3 max-w-xl">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full liquid-glass border border-[#A855F7]/40 text-[#A855F7] text-xs font-bold tracking-wider uppercase">
                   <Radio className="w-3.5 h-3.5" />
-                  <span>SPOTLIGHT STREAM</span>
+                  <span>{isTopSongPlaying ? 'NOW STREAMING' : 'SPOTLIGHT STREAM'}</span>
                 </div>
 
                 <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight drop-shadow-md">
-                  {topSong.title}
+                  {heroSong.title}
                 </h1>
 
                 <p className="text-base sm:text-lg font-bold text-white/70">
-                  {topSong.artist} • <span className="font-normal text-white/50">{topSong.album}</span>
+                  {heroSong.artist} • <span className="font-normal text-white/50">{heroSong.album}</span>
                 </p>
 
                 <div className="flex items-center gap-3 pt-2">
                   <button
                     onClick={() => {
-                      if (currentTrack?._id === topSong._id) {
+                      if (currentTrack?._id === heroSong._id) {
                         togglePlay();
                       } else {
-                        playTrack(topSong, songs);
+                        playTrack(heroSong, songs);
                       }
                     }}
                     className="px-6 py-3 rounded-2xl bg-[#A855F7] hover:bg-[#B96DF8] text-white font-extrabold text-sm sm:text-base flex items-center gap-2 shadow-lg transition-all active:scale-95"
@@ -170,7 +198,7 @@ const MusicPage = () => {
               placeholder="Search tracks or artists..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl liquid-glass text-xs text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-[#E10600]"
+              className="w-full pl-9 pr-3 py-1.5 rounded-xl liquid-glass text-xs text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-[#A855F7]"
             />
           </form>
         </div>
@@ -201,20 +229,25 @@ const MusicPage = () => {
               <span className="text-xs font-mono text-[#A855F7] font-bold">{albums.length} Albums</span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <div className="flex flex-wrap gap-4">
               {albums.map((album) => {
                 const trackCount = album.songs?.length || 0;
+                const isLetterboxedYtThumb = /(img\.youtube\.com|i\d*\.ytimg\.com)\/vi\/.*\/(hqdefault|sddefault|default)\.jpg/i.test(album.coverUrl || '');
                 return (
                   <div
                     key={album._id}
                     onClick={() => setSelectedAlbum(album)}
-                    className="liquid-glass rounded-2xl p-3 border border-white/10 hover:border-[#A855F7]/40 transition-all group cursor-pointer flex flex-col justify-between"
+                    className="w-40 sm:w-48 flex-shrink-0 liquid-glass rounded-2xl p-2.5 border border-white/10 hover:border-[#A855F7]/40 transition-all group cursor-pointer flex flex-col justify-between"
                   >
-                    <div className="relative aspect-square rounded-xl overflow-hidden mb-3 bg-black/60 shadow-lg">
+                    <div className="relative aspect-square rounded-xl overflow-hidden mb-2.5 bg-black/60 shadow-lg">
                       <img
                         src={album.coverUrl}
                         alt={album.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        className={`w-full h-full object-cover transition-transform duration-500 ${
+                          isLetterboxedYtThumb
+                            ? 'scale-[1.42] group-hover:scale-[1.52]'
+                            : 'group-hover:scale-105'
+                        }`}
                       />
                       <div className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-[10px] font-mono font-bold text-purple-300 border border-white/15">
                         {album.releaseYear || 2025}
@@ -260,9 +293,14 @@ const MusicPage = () => {
             </h3>
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-4">
               {artists.map((artist) => (
-                <div
+                <button
                   key={artist._id}
-                  className="liquid-glass rounded-2xl p-4 text-center hover:-translate-y-1 transition-all group cursor-pointer"
+                  type="button"
+                  onClick={() => {
+                    setSearch(artist.name);
+                    fetchSongs(artist.name);
+                  }}
+                  className="liquid-glass rounded-2xl p-4 text-center hover:-translate-y-1 transition-all group cursor-pointer w-full"
                 >
                   <img
                     src={artist.avatarUrl}
@@ -271,7 +309,7 @@ const MusicPage = () => {
                   />
                   <h4 className="text-sm font-bold text-white truncate">{artist.name}</h4>
                   <p className="text-[11px] text-[#C0C0C0] truncate mt-0.5">{artist.genres?.join(', ')}</p>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -289,13 +327,17 @@ const MusicPage = () => {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {Array(6).fill(0).map((_, i) => <CardSkeleton key={i} />)}
+            <div className="flex flex-wrap gap-4">
+              {Array(8).fill(0).map((_, i) => (
+                <div key={i} className="w-40 sm:w-48 flex-shrink-0">
+                  <CardSkeleton />
+                </div>
+              ))}
             </div>
           ) : songs.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className="flex flex-wrap gap-4">
               {songs.map((song) => (
-                <SongCard key={song._id} song={song} playlistContext={songs} className="w-full" />
+                <SongCard key={song._id} song={song} playlistContext={songs} />
               ))}
             </div>
           ) : (
@@ -313,15 +355,16 @@ const MusicPage = () => {
         isOpen={Boolean(selectedAlbum)}
         onClose={() => setSelectedAlbum(null)}
         title={selectedAlbum ? selectedAlbum.title : 'Album'}
+        fullScreen
       >
         {selectedAlbum && (
-          <div className="space-y-5">
+          <div className="space-y-6 max-w-6xl mx-auto w-full">
             {/* Album Header Banner */}
-            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 p-4 rounded-2xl bg-white/[0.04] border border-white/10 text-center sm:text-left">
+            <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 p-5 sm:p-6 rounded-2xl bg-white/[0.04] border border-white/10 text-center sm:text-left">
               <img
                 src={selectedAlbum.coverUrl}
                 alt={selectedAlbum.title}
-                className="w-24 h-24 sm:w-28 sm:h-28 rounded-xl object-cover border border-white/20 shadow-xl flex-shrink-0"
+                className="w-32 h-32 sm:w-40 sm:h-40 rounded-2xl object-cover border border-white/20 shadow-xl flex-shrink-0"
               />
               <div className="min-w-0 flex-1 space-y-1.5">
                 <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-purple-300 px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30">
@@ -358,7 +401,7 @@ const MusicPage = () => {
                 <span>Tracklist ({selectedAlbum.songs?.length || 0})</span>
               </span>
 
-              <div className="max-h-60 overflow-y-auto space-y-1.5 divide-y divide-white/5 rounded-xl border border-white/10 bg-black/40 p-2">
+              <div className="max-h-[55vh] overflow-y-auto space-y-1.5 divide-y divide-white/5 rounded-xl border border-white/10 bg-black/40 p-2">
                 {(selectedAlbum.songs || []).map((song, idx) => {
                   const isCurrentSongPlaying = currentTrack?._id === song._id && isPlaying;
                   return (

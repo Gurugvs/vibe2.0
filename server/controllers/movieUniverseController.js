@@ -1,4 +1,11 @@
+import mongoose from 'mongoose';
 import MovieUniverse from '../models/MovieUniverse.js';
+import { pickFields } from '../utils/security.js';
+
+const UNIVERSE_ALLOWED_FIELDS = [
+  'name', 'title', 'badge', 'subtitle', 'logoUrl', 'backdropUrl',
+  'brandColor', 'accentColor', 'filterKey', 'order', 'isActive', 'tags'
+];
 
 const DEFAULT_UNIVERSES = [
   {
@@ -21,7 +28,7 @@ const DEFAULT_UNIVERSES = [
     badge: 'DC STUDIOS',
     subtitle: 'The Dark Knight Saga • Joker • Gotham Legends & DC Gods',
     logoUrl: '/logos/dc-studios.svg',
-    backdropUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1920&q=80',
+    backdropUrl: 'https://img.youtube.com/vi/EXeTwQWrcwY/maxresdefault.jpg',
     brandColor: '#0078F0',
     accentColor: '#3B82F6',
     filterKey: 'DC Studios',
@@ -31,40 +38,47 @@ const DEFAULT_UNIVERSES = [
   }
 ];
 
-// Helper to seed defaults if collection is empty
+// Helper to seed defaults only once on a fresh database
 const ensureDefaults = async () => {
   const count = await MovieUniverse.countDocuments();
   if (count === 0) {
-    await MovieUniverse.insertMany(DEFAULT_UNIVERSES);
+    const metaCol = mongoose.connection.collection('settings');
+    const meta = await metaCol.findOne({ key: 'movie_universes_meta' });
+    if (!meta?.seeded) {
+      await MovieUniverse.insertMany(DEFAULT_UNIVERSES);
+      await metaCol.updateOne(
+        { key: 'movie_universes_meta' },
+        { $set: { key: 'movie_universes_meta', seeded: true, seededAt: new Date() } },
+        { upsert: true }
+      );
+    }
   }
 };
 
 // GET /api/movies/universes - Public: active universe bars sorted by order
-export const getMovieUniverses = async (req, res) => {
+export const getMovieUniverses = async (req, res, next) => {
   try {
     await ensureDefaults();
     const universes = await MovieUniverse.find({ isActive: true }).sort({ order: 1, createdAt: 1 });
     res.status(200).json({ success: true, data: universes });
   } catch (err) {
-    console.error('[getMovieUniverses] Error:', err);
-    res.status(500).json({ success: false, message: 'Failed to fetch universe bars', error: err.message });
+    next(err);
   }
 };
 
 // GET /api/admin/movie-universes - Admin: all universe bars
-export const getAdminMovieUniverses = async (req, res) => {
+export const getAdminMovieUniverses = async (req, res, next) => {
   try {
     await ensureDefaults();
     const universes = await MovieUniverse.find().sort({ order: 1, createdAt: 1 });
     res.status(200).json({ success: true, data: universes });
   } catch (err) {
-    console.error('[getAdminMovieUniverses] Error:', err);
-    res.status(500).json({ success: false, message: 'Failed to fetch admin universe bars', error: err.message });
+    next(err);
   }
 };
 
 // POST /api/admin/movie-universes - Admin: create new universe bar
-export const createMovieUniverse = async (req, res) => {
+export const createMovieUniverse = async (req, res, next) => {
   try {
     const {
       name,
@@ -113,16 +127,15 @@ export const createMovieUniverse = async (req, res) => {
 
     res.status(201).json({ success: true, data: newUniverse, message: 'Universe bar created successfully!' });
   } catch (err) {
-    console.error('[createMovieUniverse] Error:', err);
-    res.status(500).json({ success: false, message: err.message || 'Failed to create universe bar' });
+    next(err);
   }
 };
 
 // PUT /api/admin/movie-universes/:id - Admin: update universe bar
-export const updateMovieUniverse = async (req, res) => {
+export const updateMovieUniverse = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const updateData = { ...req.body };
+    const updateData = pickFields(req.body, UNIVERSE_ALLOWED_FIELDS);
 
     if (typeof updateData.tags === 'string') {
       updateData.tags = updateData.tags.split(',').map((t) => t.trim()).filter(Boolean);
@@ -135,13 +148,12 @@ export const updateMovieUniverse = async (req, res) => {
 
     res.status(200).json({ success: true, data: updated, message: 'Universe bar updated successfully!' });
   } catch (err) {
-    console.error('[updateMovieUniverse] Error:', err);
-    res.status(500).json({ success: false, message: err.message || 'Failed to update universe bar' });
+    next(err);
   }
 };
 
 // DELETE /api/admin/movie-universes/:id - Admin: delete universe bar
-export const deleteMovieUniverse = async (req, res) => {
+export const deleteMovieUniverse = async (req, res, next) => {
   try {
     const { id } = req.params;
     const deleted = await MovieUniverse.findByIdAndDelete(id);
@@ -149,9 +161,15 @@ export const deleteMovieUniverse = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Universe bar not found' });
     }
 
+    // Mark as seeded so deleting the last bar does not auto-recreate defaults
+    await mongoose.connection.collection('settings').updateOne(
+      { key: 'movie_universes_meta' },
+      { $set: { key: 'movie_universes_meta', seeded: true } },
+      { upsert: true }
+    );
+
     res.status(200).json({ success: true, message: `Universe bar "${deleted.name}" deleted successfully!` });
   } catch (err) {
-    console.error('[deleteMovieUniverse] Error:', err);
-    res.status(500).json({ success: false, message: err.message || 'Failed to delete universe bar' });
+    next(err);
   }
 };

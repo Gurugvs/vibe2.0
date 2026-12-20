@@ -2,7 +2,16 @@ import Movie from '../models/Movie.js';
 import Category from '../models/Category.js';
 import { logAdminActivity } from '../utils/logger.js';
 import { fetchMovieMetadata, searchMovieCandidates } from '../utils/movieMetadata.js';
-import { extractDirectStreamUrl } from '../utils/streamResolver.js';
+import { inspectStreamUrl } from '../utils/streamResolver.js';
+import { escapeRegex, pickFields, isAdminUser, parsePagination } from '../utils/security.js';
+
+const MOVIE_ALLOWED_FIELDS = [
+  'title', 'description', 'releaseYear', 'duration', 'durationMinutes', 'genres',
+  'studio', 'universe', 'series', 'seriesOrder', 'contentType', 'seasons',
+  'director', 'directorImage', 'directorRole', 'directorDetails', 'directorBio', 'cast', 'castMembers', 'crewMembers',
+  'posterUrl', 'backdropUrl', 'screenshots', 'rating', 'ratingSource', 'trailerUrl', 'videoUrl',
+  'downloadUrl', 'technicalSpecs', 'isPublished', 'featured', 'trending', 'imdbId'
+];
 
 // @desc    Get active movie genres/categories
 // @route   GET /api/movies/genres
@@ -28,18 +37,33 @@ export const resolveStream = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'URL query parameter is required' });
     }
 
-    const directUrl = await extractDirectStreamUrl(url.trim());
+    const { directUrl, canEmbed, isIframeEmbed, deadLink, statusCode } = await inspectStreamUrl(url.trim());
+    if (deadLink) {
+      return res.json({
+        success: false,
+        canEmbed: false,
+        deadLink: true,
+        statusCode: statusCode || 410,
+        message: 'The external stream link returned 404/410 (file deleted or expired on host).',
+        originalUrl: url
+      });
+    }
     if (directUrl) {
       return res.json({
         success: true,
         directUrl,
+        canEmbed: true,
+        isIframeEmbed: !!isIframeEmbed,
         originalUrl: url
       });
     }
 
     res.json({
       success: false,
-      message: 'Could not extract direct stream',
+      canEmbed,
+      message: canEmbed
+        ? 'Could not extract direct stream; portal allows embedding'
+        : 'External site blocks in-app iframe embedding; open directly in a new tab',
       originalUrl: url
     });
   } catch (error) {
@@ -99,30 +123,35 @@ export const getMovies = async (req, res, next) => {
     const { genre, studio, universe, series, contentType, search, sort, page = 1, limit = 12, featured, isPublished, all } = req.query;
     const query = {};
 
-    if (all !== 'true') {
-      if (isPublished !== undefined) {
+    const allowUnpublished = isAdminUser(req.user);
+    if (allowUnpublished) {
+      if (all !== 'true') {
+        if (isPublished !== undefined) {
+          query.isPublished = isPublished === 'true';
+        } else {
+          query.isPublished = true;
+        }
+      } else if (isPublished !== undefined) {
         query.isPublished = isPublished === 'true';
-      } else {
-        query.isPublished = true;
       }
-    } else if (isPublished !== undefined) {
-      query.isPublished = isPublished === 'true';
+    } else {
+      query.isPublished = true;
     }
 
     if (genre && genre !== 'All') {
-      query.genres = { $in: [new RegExp(genre, 'i')] };
+      query.genres = { $in: [new RegExp(escapeRegex(String(genre)), 'i')] };
     }
 
     if (studio && studio !== 'All') {
-      query.studio = { $regex: studio, $options: 'i' };
+      query.studio = { $regex: escapeRegex(String(studio)), $options: 'i' };
     }
 
     if (universe && universe !== 'All') {
-      query.universe = { $regex: universe, $options: 'i' };
+      query.universe = { $regex: escapeRegex(String(universe)), $options: 'i' };
     }
 
     if (series && series !== 'All') {
-      query.series = { $regex: series, $options: 'i' };
+      query.series = { $regex: escapeRegex(String(series)), $options: 'i' };
     }
 
     if (contentType && contentType !== 'All') {
@@ -136,13 +165,14 @@ export const getMovies = async (req, res, next) => {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(String(search));
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { director: { $regex: search, $options: 'i' } },
-        { studio: { $regex: search, $options: 'i' } },
-        { universe: { $regex: search, $options: 'i' } },
-        { series: { $regex: search, $options: 'i' } },
-        { cast: { $elemMatch: { $regex: search, $options: 'i' } } }
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { director: { $regex: safeSearch, $options: 'i' } },
+        { studio: { $regex: safeSearch, $options: 'i' } },
+        { universe: { $regex: safeSearch, $options: 'i' } },
+        { series: { $regex: safeSearch, $options: 'i' } },
+        { cast: { $elemMatch: { $regex: safeSearch, $options: 'i' } } }
       ];
     }
 
@@ -152,16 +182,20 @@ export const getMovies = async (req, res, next) => {
     if (sort === 'year') sortOption = { releaseYear: -1 };
     if (sort === 'title') sortOption = { title: 1 };
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const { page: safePage, limit: safeLimit, skip } = parsePagination(page, limit, 12, 500);
     const total = await Movie.countDocuments(query);
-    const movies = await Movie.find(query).sort(sortOption).skip(skip).limit(parseInt(limit));
+    const movies = await Movie.find(query).sort(sortOption).skip(skip).limit(safeLimit);
+    const featuredCount = allowUnpublished && all === 'true'
+      ? await Movie.countDocuments({ featured: true })
+      : undefined;
 
     res.json({
       success: true,
       count: movies.length,
       total,
-      page: parseInt(page),
-      pages: Math.ceil(total / parseInt(limit)),
+      ...(featuredCount !== undefined ? { featuredCount } : {}),
+      page: safePage,
+      pages: Math.ceil(total / safeLimit),
       data: movies
     });
   } catch (error) {
@@ -173,14 +207,17 @@ export const getMovies = async (req, res, next) => {
 // @route   GET /api/movies/:id
 export const getMovieById = async (req, res, next) => {
   try {
-    const movie = await Movie.findById(req.params.id);
-    if (!movie) {
+    const existing = await Movie.findById(req.params.id);
+    if (!existing || (!existing.isPublished && !isAdminUser(req.user))) {
       return res.status(404).json({ success: false, message: 'Movie not found' });
     }
 
     // Increment views atomically
-    movie.views = (movie.views || 0) + 1;
-    await movie.save();
+    const movie = await Movie.findByIdAndUpdate(
+      existing._id,
+      { $inc: { views: 1 } },
+      { new: true }
+    );
 
     // Find similar movies by matching genres or actors
     let similar = await Movie.find({
@@ -219,7 +256,7 @@ export const getMovieById = async (req, res, next) => {
 // @route   POST /api/movies
 export const createMovie = async (req, res, next) => {
   try {
-    const movie = await Movie.create(req.body);
+    const movie = await Movie.create(pickFields(req.body, MOVIE_ALLOWED_FIELDS));
 
     await logAdminActivity({
       adminId: req.user._id,
@@ -240,10 +277,14 @@ export const createMovie = async (req, res, next) => {
 // @route   PUT /api/movies/:id
 export const updateMovie = async (req, res, next) => {
   try {
-    const movie = await Movie.findByIdAndUpdate(req.params.id, req.body, {
-      new: true,
-      runValidators: true
-    });
+    const movie = await Movie.findByIdAndUpdate(
+      req.params.id,
+      pickFields(req.body, MOVIE_ALLOWED_FIELDS),
+      {
+        new: true,
+        runValidators: true
+      }
+    );
 
     if (!movie) {
       return res.status(404).json({ success: false, message: 'Movie not found' });
@@ -269,7 +310,7 @@ export const updateMovie = async (req, res, next) => {
 export const deleteMovie = async (req, res, next) => {
   try {
     const movie = await Movie.findById(req.params.id);
-    if (!movie) {
+    if (!movie || (!movie.isPublished && !isAdminUser(req.user))) {
       return res.status(404).json({ success: false, message: 'Movie not found' });
     }
 

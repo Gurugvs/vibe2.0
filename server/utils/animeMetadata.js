@@ -4,6 +4,7 @@
  * Total Episodes, Rating, Genres, High-Res Poster, 1080p Backdrop Banner,
  * Official YouTube Trailer, and Clean Synopsis) using AniList, Kitsu, and YouTube.
  */
+import { fetchWithTimeout } from './security.js';
 
 function cleanDescription(desc) {
   if (!desc) return '';
@@ -56,7 +57,7 @@ export async function fetchAnimeMetadata(queryTitle) {
       }
     `;
 
-    const res = await fetch('https://graphql.anilist.co', {
+    const res = await fetchWithTimeout('https://graphql.anilist.co', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -84,7 +85,7 @@ export async function fetchAnimeMetadata(queryTitle) {
   let kitsuData = null;
   if (!animeData) {
     try {
-      const kRes = await fetch(`https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(cleanTitle)}&page[limit]=1`, {
+      const kRes = await fetchWithTimeout(`https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(cleanTitle)}&page[limit]=1`, {
         headers: {
           'Accept': 'application/vnd.api+json',
           'Content-Type': 'application/vnd.api+json'
@@ -113,7 +114,7 @@ export async function fetchAnimeMetadata(queryTitle) {
   if (!videoId) {
     try {
       const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanTitle + ' anime official trailer')}`;
-      const ytRes = await fetch(searchUrl, {
+      const ytRes = await fetchWithTimeout(searchUrl, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
           'Accept-Language': 'en-US,en;q=0.9'
@@ -234,4 +235,230 @@ export async function fetchAnimeMetadata(queryTitle) {
     synopsis: `${cleanTitle} is a captivating anime series following epic adventures, thrilling battles, and unforgettable characters.`,
     releaseYear: new Date().getFullYear()
   };
+}
+
+/**
+ * Searches AniList (and Kitsu fallback) to return ALL matching anime candidates for admin selection
+ */
+export async function searchAnimeCandidates(queryTitle) {
+  if (!queryTitle || typeof queryTitle !== 'string') return [];
+  const cleanTitle = queryTitle.trim();
+  if (!cleanTitle) return [];
+
+  // 1. Primary: AniList GraphQL (up to 15 results ordered by search match)
+  try {
+    const graphqlQuery = `
+      query ($search: String) {
+        Page(page: 1, perPage: 15) {
+          media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
+            id
+            title {
+              english
+              romaji
+              native
+            }
+            startDate {
+              year
+            }
+            status
+            episodes
+            averageScore
+            genres
+            description(asHtml: false)
+            coverImage {
+              extraLarge
+              large
+            }
+            bannerImage
+            trailer {
+              id
+              site
+            }
+          }
+        }
+      }
+    `;
+
+    const res = await fetchWithTimeout('https://graphql.anilist.co', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'User-Agent': 'Vibe-Platform/1.0'
+      },
+      body: JSON.stringify({
+        query: graphqlQuery,
+        variables: { search: cleanTitle }
+      })
+    });
+
+    if (res.ok) {
+      const json = await res.json();
+      const list = json.data?.Page?.media || [];
+      if (list.length > 0) {
+        return list.map((m) => {
+          const englishTitle = m.title?.english || m.title?.romaji || m.title?.native || cleanTitle;
+          const altTitle = m.title?.romaji && m.title?.romaji !== englishTitle ? m.title.romaji : (m.title?.native || '');
+          const trailerId = m.trailer?.site === 'youtube' ? m.trailer.id : '';
+          const trailerUrl = trailerId ? `https://www.youtube.com/watch?v=${trailerId}` : '';
+          const posterUrl = m.coverImage?.extraLarge || m.coverImage?.large || '';
+          const backdropUrl = m.bannerImage || (trailerId ? `https://img.youtube.com/vi/${trailerId}/maxresdefault.jpg` : posterUrl);
+          const status = m.status === 'FINISHED' ? 'Completed' : 'Ongoing';
+
+          return {
+            id: `al-${m.id}`,
+            title: englishTitle,
+            altTitle,
+            releaseYear: m.startDate?.year || 2024,
+            status,
+            totalEpisodes: m.episodes || 12,
+            rating: m.averageScore ? parseFloat((m.averageScore / 10).toFixed(1)) : 8.5,
+            genres: Array.isArray(m.genres) && m.genres.length > 0 ? m.genres.join(', ') : 'Action, Fantasy',
+            posterUrl,
+            backdropUrl,
+            trailerUrl,
+            synopsis: cleanDescription(m.description),
+          };
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('[AnimeSearch] AniList query error:', err.message);
+  }
+
+  // 2. Fallback: Kitsu API (up to 12 results)
+  try {
+    const kRes = await fetchWithTimeout(`https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(cleanTitle)}&page[limit]=12`, {
+      headers: {
+        'Accept': 'application/vnd.api+json',
+        'Content-Type': 'application/vnd.api+json'
+      }
+    });
+    if (kRes.ok) {
+      const kJson = await kRes.json();
+      const rows = kJson.data || [];
+      return rows.map((row) => {
+        const attr = row.attributes || {};
+        const englishTitle = attr.titles?.en || attr.canonicalTitle || cleanTitle;
+        const altTitle = attr.titles?.en_jp || attr.titles?.ja_jp || '';
+        const posterUrl = attr.posterImage?.large || attr.posterImage?.original || '';
+        const backdropUrl = attr.coverImage?.large || attr.coverImage?.original || posterUrl;
+        const releaseYear = attr.startDate ? parseInt(attr.startDate.substring(0, 4), 10) : 2024;
+        return {
+          id: `kt-${row.id}`,
+          title: englishTitle,
+          altTitle,
+          releaseYear,
+          status: attr.status === 'finished' ? 'Completed' : 'Ongoing',
+          totalEpisodes: attr.episodeCount || 12,
+          rating: attr.averageRating ? parseFloat((parseFloat(attr.averageRating) / 10).toFixed(1)) : 8.5,
+          genres: 'Action, Fantasy',
+          posterUrl,
+          backdropUrl,
+          trailerUrl: '',
+          synopsis: cleanDescription(attr.synopsis),
+        };
+      });
+    }
+  } catch (err) {
+    console.warn('[AnimeSearch] Kitsu query error:', err.message);
+  }
+
+  return [];
+}
+
+/**
+ * Fetches canonical episode titles from Jikan (MyAnimeList) with Kitsu fallback
+ */
+export async function fetchAnimeEpisodes(queryTitle, desiredCount = 25) {
+  if (!queryTitle || typeof queryTitle !== 'string') return [];
+  const cleanTitle = queryTitle.trim();
+  if (!cleanTitle) return [];
+  const maxEps = Math.min(Math.max(parseInt(desiredCount, 10) || 25, 1), 200);
+
+  // 1. Primary: Jikan v4 (MyAnimeList)
+  try {
+    const searchRes = await fetchWithTimeout(
+      `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(cleanTitle)}&limit=1`,
+      {},
+      6000
+    );
+    if (searchRes.ok) {
+      const searchJson = await searchRes.json();
+      const malId = searchJson.data?.[0]?.mal_id;
+      if (malId) {
+        const collected = [];
+        let page = 1;
+        let hasNext = true;
+
+        while (hasNext && collected.length < maxEps && page <= 3) {
+          const epRes = await fetchWithTimeout(
+            `https://api.jikan.moe/v4/anime/${malId}/episodes?page=${page}`,
+            {},
+            6000
+          );
+          if (!epRes.ok) break;
+          const epJson = await epRes.json();
+          const rows = epJson.data || [];
+          for (const ep of rows) {
+            const num = ep.mal_id || collected.length + 1;
+            const title = (ep.title || ep.title_romanji || ep.title_japanese || `Episode ${num}`).trim();
+            collected.push({
+              episodeNumber: num,
+              title
+            });
+          }
+          hasNext = Boolean(epJson.pagination?.has_next_page) && rows.length > 0;
+          page += 1;
+        }
+
+        if (collected.length > 0) {
+          return collected.slice(0, maxEps);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[AnimeEpisodes] Jikan error:', err.message);
+  }
+
+  // 2. Fallback: Kitsu API
+  try {
+    const kSearch = await fetchWithTimeout(
+      `https://kitsu.io/api/edge/anime?filter[text]=${encodeURIComponent(cleanTitle)}&page[limit]=1`,
+      { headers: { Accept: 'application/vnd.api+json' } },
+      6000
+    );
+    if (kSearch.ok) {
+      const kJson = await kSearch.json();
+      const kitsuId = kJson.data?.[0]?.id;
+      if (kitsuId) {
+        const epRes = await fetchWithTimeout(
+          `https://kitsu.io/api/edge/anime/${kitsuId}/episodes?page[limit]=${Math.min(maxEps, 20)}`,
+          { headers: { Accept: 'application/vnd.api+json' } },
+          6000
+        );
+        if (epRes.ok) {
+          const epJson = await epRes.json();
+          const rows = epJson.data || [];
+          if (rows.length > 0) {
+            return rows.map((row, idx) => {
+              const attr = row.attributes || {};
+              const num = attr.number || idx + 1;
+              const title = (attr.canonicalTitle || attr.titles?.en_us || attr.titles?.en_jp || `Episode ${num}`).trim();
+              return {
+                episodeNumber: num,
+                title,
+                durationMinutes: attr.length || 24,
+                synopsis: cleanDescription(attr.synopsis)
+              };
+            });
+          }
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[AnimeEpisodes] Kitsu error:', err.message);
+  }
+
+  return [];
 }

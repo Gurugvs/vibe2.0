@@ -9,7 +9,6 @@ const ForgotPasswordPage = () => {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [resetToken, setResetToken] = useState('');
   const [error, setError] = useState('');
 
   const handleSubmit = async (e) => {
@@ -21,9 +20,6 @@ const ForgotPasswordPage = () => {
       const res = await API.post('/auth/forgot-password', { email });
       if (res.data.success) {
         setSubmitted(true);
-        if (res.data.resetToken) {
-          setResetToken(res.data.resetToken);
-        }
       }
     } catch (err) {
       setError(err.response?.data?.message || 'Could not send reset link');
@@ -58,19 +54,13 @@ const ForgotPasswordPage = () => {
                 <CheckCircle2 className="w-6 h-6" />
               </div>
               <p className="text-sm text-white font-medium">
-                Reset instructions generated for {email}.
+                If an account exists for {email}, password reset instructions have been sent.
               </p>
-              {resetToken && (
-                <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-left">
-                  <span className="text-white/40 block text-[10px] uppercase font-bold mb-1">Local Testing Token:</span>
-                  <code className="text-amber-400 break-all select-all">{resetToken}</code>
-                </div>
-              )}
               <Link
-                to={resetToken ? `/reset-password?token=${resetToken}` : '/login'}
+                to="/reset-password"
                 className="inline-block px-5 py-2.5 rounded-xl bg-[#FFC900] text-black font-bold text-xs"
               >
-                Proceed to Reset Password &rarr;
+                Enter Reset Token &rarr;
               </Link>
             </div>
           ) : (

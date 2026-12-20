@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Settings, Shield, Key, Save, CheckCircle2, AlertTriangle, Keyboard, Command, Sparkles, Sliders, Laptop, Eye, HelpCircle, Check, ArrowRight } from 'lucide-react';
 import API from '../../services/api';
+import { AdminToast } from '../../components/admin/AdminConfirmModal';
 import GlassButton from '../../components/common/GlassButton';
 
 const SHORTCUT_DIRECTORY = [
@@ -81,6 +82,12 @@ const AdminSettings = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
+  const [toast, setToast] = useState(null);
+
+  const showToast = (text, type = 'error') => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 3500);
+  };
 
   useEffect(() => {
     fetchSettings();
@@ -155,20 +162,21 @@ const AdminSettings = () => {
       setStatusMsg('System settings and shortcuts preferences saved successfully');
       setTimeout(() => setStatusMsg(''), 4000);
     } catch (err) {
-      alert('Failed to save settings');
+      showToast(err.response?.data?.message || 'Failed to save settings');
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="space-y-8 w-full">
+      <AdminToast toast={toast} />
       <div className="pb-4 border-b border-[#6D8F63]/25">
         <h2 className="text-xl font-bold text-white flex items-center gap-2">
           <Settings className="w-5 h-5 text-[#39FF88]" />
           <span>Platform & Integration Settings</span>
         </h2>
-        <p className="text-xs text-[#6D8F63]">Global branding, security policies, keyboard shortcuts manager, and external provider connections</p>
+        <p className="text-xs text-[#94B88A]">Global branding, security policies, keyboard shortcuts manager, and external provider connections</p>
       </div>
 
       {statusMsg && (
@@ -304,7 +312,7 @@ const AdminSettings = () => {
                 <Command className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Interactive Hotkey Tester</span>
               </span>
-              <span className="text-[10px] text-white/40 font-mono">Press any key combination below</span>
+              <span className="text-[10px] text-white/60 font-mono">Press any key combination below</span>
             </div>
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
               <input
@@ -326,7 +334,7 @@ const AdminSettings = () => {
 
           {/* Shortcuts Directory Grid */}
           <div className="space-y-3 pt-1">
-            <p className="text-[11px] font-bold text-white/40 uppercase tracking-widest font-mono">
+            <p className="text-[11px] font-bold text-white/60 uppercase tracking-widest font-mono">
               Shortcuts Directory
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -340,7 +348,7 @@ const AdminSettings = () => {
                       <div key={s.combo} className="flex items-center justify-between text-xs py-1 px-1.5 rounded-lg hover:bg-white/[0.03] transition-colors">
                         <div>
                           <span className="text-white font-medium block">{s.label}</span>
-                          <span className="text-[10px] text-white/40 block">{s.desc}</span>
+                          <span className="text-[10px] text-white/60 block">{s.desc}</span>
                         </div>
                         <kbd className="px-2 py-0.5 rounded-md bg-white/10 border border-white/15 text-[10px] font-mono font-bold text-emerald-300 shadow-sm ml-2 whitespace-nowrap">
                           {s.combo}
@@ -410,7 +418,7 @@ const AdminSettings = () => {
               })}
               className="w-full px-3.5 py-2.5 rounded-xl bg-black border border-[#6D8F63]/40 text-xs font-mono text-white focus:outline-none"
             />
-            <span className="text-[10px] text-white/40 block mt-1">
+            <span className="text-[10px] text-white/60 block mt-1">
               Encrypted and protected. Masked when loaded to prevent credential leakage.
             </span>
           </div>

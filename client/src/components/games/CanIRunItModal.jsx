@@ -18,13 +18,7 @@ import {
 const CanIRunItModal = ({ isOpen, onClose, game }) => {
   const [scanning, setScanning] = useState(true);
   const [systemSpecs, setSystemSpecs] = useState(null);
-  const [simulatedTier, setSimulatedTier] = useState('auto'); // 'auto' | 'high' | 'mid' | 'low'
-
-  useEffect(() => {
-    if (isOpen) {
-      runBenchmarkScan();
-    }
-  }, [isOpen, game]);
+  const scanTimeoutRef = React.useRef(null);
 
   const detectHardware = () => {
     // 1. Detect OS
@@ -76,10 +70,30 @@ const CanIRunItModal = ({ isOpen, onClose, game }) => {
     const specs = detectHardware();
     setSystemSpecs(specs);
 
-    setTimeout(() => {
+    if (scanTimeoutRef.current) clearTimeout(scanTimeoutRef.current);
+    scanTimeoutRef.current = setTimeout(() => {
       setScanning(false);
     }, 1200);
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      runBenchmarkScan();
+    }
+  }, [isOpen, game]);
+
+  useEffect(() => {
+    return () => {
+      if (scanTimeoutRef.current) clearTimeout(scanTimeoutRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen && scanTimeoutRef.current) {
+      clearTimeout(scanTimeoutRef.current);
+      setScanning(false);
+    }
+  }, [isOpen]);
 
   if (!isOpen || !game) return null;
 

@@ -44,8 +44,8 @@ const seedDatabase = async () => {
     console.log('[Seed] Seeding Users...');
     const superAdmin = await User.create({
       name: 'Alexander Vance',
-      email: 'admin@vibe.io',
-      password: 'VibeAdmin2026!',
+      email: 'guru2005savi@gmail.com',
+      password: 'guru2762vibe',
       role: 'super_admin',
       avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
       bio: 'Lead System Architect & Platform Director at VIBE.'
@@ -843,7 +843,7 @@ const seedDatabase = async () => {
     await Category.create(categoriesData);
 
     console.log('[Seed] Database successfully seeded with premium VIBE content!');
-    console.log('Super Admin Login: admin@vibe.io / VibeAdmin2026!');
+    console.log('Super Admin Login: guru2005savi@gmail.com / guru2762vibe');
     console.log('Standard User Login: user@vibe.io / VibeUser2026!');
 
     process.exit(0);

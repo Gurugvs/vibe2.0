@@ -31,18 +31,15 @@ export const getHomepageData = async (req, res, next) => {
         completed: false
       })
         .sort({ lastWatchedAt: -1 })
-        .limit(8);
+        .limit(8)
+        .populate('itemId');
 
-      continueWatching = await Promise.all(
-        history.map(async (item) => {
-          let content = null;
-          if (item.itemType === 'movie') content = await Movie.findById(item.itemId);
-          if (item.itemType === 'anime') content = await Anime.findById(item.itemId);
-          if (item.itemType === 'song') content = await Song.findById(item.itemId);
-          return { ...item.toObject(), content };
-        })
-      );
-      continueWatching = continueWatching.filter(c => c.content !== null);
+      continueWatching = history
+        .filter((item) => item.itemId && typeof item.itemId === 'object')
+        .map((item) => {
+          const obj = item.toObject();
+          return { ...obj, itemId: item.itemId._id, content: item.itemId };
+        });
 
       const plays = await PlaybackHistory.find({ user: req.user._id })
         .sort({ playedAt: -1 })

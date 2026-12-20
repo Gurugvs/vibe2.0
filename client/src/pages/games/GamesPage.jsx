@@ -16,7 +16,7 @@ const GAME_CATEGORIES = [
 
 const GamesPage = () => {
   const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = ['admin', 'super_admin', 'content_manager', 'moderator'].includes(user?.role);
 
   const [games, setGames] = useState([]);
   const [trendingGames, setTrendingGames] = useState([]);
@@ -180,7 +180,7 @@ const GamesPage = () => {
               placeholder="Search games..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl liquid-glass text-xs text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-[#A31C1B]"
+              className="w-full pl-9 pr-3 py-1.5 rounded-xl liquid-glass text-xs text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-[#22D3EE]"
             />
           </form>
         </div>
@@ -213,16 +213,17 @@ const GamesPage = () => {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 sm:gap-6">
+            <div className="grid grid-cols-[repeat(auto-fill,190px)] justify-center sm:justify-start gap-4 sm:gap-5">
               {Array(6).fill(0).map((_, i) => <CardSkeleton key={i} />)}
             </div>
           ) : games.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 sm:gap-6">
+            <div className="grid grid-cols-[repeat(auto-fill,190px)] justify-center sm:justify-start gap-4 sm:gap-5">
               {games.map((game) => (
                 <GameCard
                   key={game._id}
                   game={game}
-                  className="w-full"
+                  onPlayLaunch={(g) => setActivePlayableGame(g)}
+                  className="w-[190px]"
                 />
               ))}
             </div>

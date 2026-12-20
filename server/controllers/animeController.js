@@ -1,6 +1,13 @@
 import Anime from '../models/Anime.js';
 import { logAdminActivity } from '../utils/logger.js';
-import { fetchAnimeMetadata } from '../utils/animeMetadata.js';
+import { fetchAnimeMetadata, searchAnimeCandidates, fetchAnimeEpisodes } from '../utils/animeMetadata.js';
+import { escapeRegex, pickFields, isAdminUser, parsePagination } from '../utils/security.js';
+
+const ANIME_ALLOWED_FIELDS = [
+  'title', 'altTitle', 'synopsis', 'releaseYear', 'status', 'genres',
+  'posterUrl', 'backdropUrl', 'rating', 'totalEpisodes', 'seasons',
+  'trailerUrl', 'episodeUrl', 'downloadUrl', 'isPublished', 'featured', 'trending'
+];
 
 // @desc    Auto-fill anime details by title
 // @route   GET /api/anime/autofill
@@ -25,6 +32,46 @@ export const autofillAnime = async (req, res, next) => {
   }
 };
 
+// @desc    Search all matching anime candidates by title for admin selection
+// @route   GET /api/anime/search-candidates
+export const searchAnimeOptions = async (req, res, next) => {
+  try {
+    const { title } = req.query;
+    if (!title || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Please enter an anime title to search' });
+    }
+
+    const candidates = await searchAnimeCandidates(title.trim());
+    res.json({
+      success: true,
+      count: candidates.length,
+      data: candidates
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Fetch canonical episode titles for an anime by title
+// @route   GET /api/anime/episodes-metadata
+export const getAnimeEpisodesMetadata = async (req, res, next) => {
+  try {
+    const { title, count = 25 } = req.query;
+    if (!title || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Anime title is required' });
+    }
+
+    const episodes = await fetchAnimeEpisodes(title.trim(), count);
+    res.json({
+      success: true,
+      count: episodes.length,
+      data: episodes
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // @desc    Get all anime with filters & pagination
 // @route   GET /api/anime
 export const getAnime = async (req, res, next) => {
@@ -33,7 +80,7 @@ export const getAnime = async (req, res, next) => {
     const query = { isPublished: true };
 
     if (genre && genre !== 'All') {
-      query.genres = { $in: [new RegExp(genre, 'i')] };
+      query.genres = { $in: [new RegExp(escapeRegex(String(genre)), 'i')] };
     }
 
     if (status && status !== 'All') {
@@ -45,10 +92,11 @@ export const getAnime = async (req, res, next) => {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(String(search));
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { altTitle: { $regex: search, $options: 'i' } },
-        { synopsis: { $regex: search, $options: 'i' } }
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { altTitle: { $regex: safeSearch, $options: 'i' } },
+        { synopsis: { $regex: safeSearch, $options: 'i' } }
       ];
     }
 
@@ -58,16 +106,16 @@ export const getAnime = async (req, res, next) => {
     if (sort === 'episodes') sortOption = { totalEpisodes: -1 };
     if (sort === 'title') sortOption = { title: 1 };
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const { page: safePage, limit: safeLimit, skip } = parsePagination(page, limit, 12, 100);
     const total = await Anime.countDocuments(query);
-    const animes = await Anime.find(query).sort(sortOption).skip(skip).limit(parseInt(limit));
+    const animes = await Anime.find(query).sort(sortOption).skip(skip).limit(safeLimit);
 
     res.json({
       success: true,
       count: animes.length,
       total,
-      page: parseInt(page),
-      pages: Math.ceil(total / parseInt(limit)),
+      page: safePage,
+      pages: Math.ceil(total / safeLimit),
       data: animes
     });
   } catch (error) {
@@ -79,13 +127,16 @@ export const getAnime = async (req, res, next) => {
 // @route   GET /api/anime/:id
 export const getAnimeById = async (req, res, next) => {
   try {
-    const anime = await Anime.findById(req.params.id);
-    if (!anime) {
+    const existing = await Anime.findById(req.params.id);
+    if (!existing || (!existing.isPublished && !isAdminUser(req.user))) {
       return res.status(404).json({ success: false, message: 'Anime not found' });
     }
 
-    anime.views = (anime.views || 0) + 1;
-    await anime.save();
+    const anime = await Anime.findByIdAndUpdate(
+      existing._id,
+      { $inc: { views: 1 } },
+      { new: true }
+    );
 
     const related = await Anime.find({
       _id: { $ne: anime._id },
@@ -107,7 +158,7 @@ export const getAnimeById = async (req, res, next) => {
 // @route   POST /api/anime
 export const createAnime = async (req, res, next) => {
   try {
-    const data = { ...req.body };
+    const data = pickFields(req.body, ANIME_ALLOWED_FIELDS);
     const epCount = parseInt(data.totalEpisodes) || 12;
     const epStream = data.episodeUrl || 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4';
     const epDownload = data.downloadUrl || '';
@@ -161,15 +212,13 @@ export const updateAnime = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Anime not found' });
     }
 
-    const data = { ...req.body };
+    const data = pickFields(req.body, ANIME_ALLOWED_FIELDS);
 
     // If specific seasons array was passed, use it directly and update totalEpisodes
     if (data.seasons && Array.isArray(data.seasons)) {
       anime.seasons = data.seasons;
       const count = data.seasons.reduce((acc, s) => acc + (s.episodes ? s.episodes.length : 0), 0);
-      if (count > 0) {
-        anime.totalEpisodes = count;
-      }
+      anime.totalEpisodes = count;
       delete data.seasons;
     } else if (data.episodeUrl || data.downloadUrl !== undefined) {
       // If only top-level default URLs were updated and seasons were not explicitly sent
@@ -206,7 +255,7 @@ export const updateAnime = async (req, res, next) => {
 export const deleteAnime = async (req, res, next) => {
   try {
     const anime = await Anime.findById(req.params.id);
-    if (!anime) {
+    if (!anime || (!anime.isPublished && !isAdminUser(req.user))) {
       return res.status(404).json({ success: false, message: 'Anime not found' });
     }
 

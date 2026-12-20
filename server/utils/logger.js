@@ -2,7 +2,7 @@ import AdminActivityLog from '../models/AdminActivityLog.js';
 
 export const logAdminActivity = async ({ adminId, action, targetType, targetId, details, req }) => {
   try {
-    const ipAddress = req?.headers['x-forwarded-for'] || req?.socket?.remoteAddress || '';
+    const ipAddress = req?.ip || req?.socket?.remoteAddress || '';
     await AdminActivityLog.create({
       admin: adminId,
       action,

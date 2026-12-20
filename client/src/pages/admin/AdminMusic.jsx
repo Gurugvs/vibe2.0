@@ -26,9 +26,12 @@ import {
   Eye,
   Calendar,
   Volume2,
-  Check
+  Check,
+  Users
 } from 'lucide-react';
 import API from '../../services/api';
+import AdminConfirmModal, { AdminToast } from '../../components/admin/AdminConfirmModal';
+import SectorPageControl from './SectorPageControl';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
 import SafeImage from '../../components/common/SafeImage';
@@ -38,11 +41,22 @@ const AdminMusic = () => {
   const { playTrack, currentTrack, isPlaying, togglePlay } = useMusicPlayer();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Active view tab: 'tracks' | 'albums'
-  const [activeTab, setActiveTab] = useState(searchParams.get('tab') === 'albums' ? 'albums' : 'tracks');
+  // Active view tab: 'tracks' | 'albums' | 'artists' | 'page-control'
+  const [activeTab, setActiveTab] = useState(() => {
+    const t = searchParams.get('tab');
+    if (t === 'albums' || t === 'artists' || t === 'page-control') return t;
+    return 'tracks';
+  });
 
   // --- SONGS STATE ---
   const [songs, setSongs] = useState([]);
+  const [toast, setToast] = useState(null);
+  const [confirmAction, setConfirmAction] = useState(null);
+
+  const showToast = (text, type = 'success') => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 3200);
+  };
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState('');
   const [genreFilter, setGenreFilter] = useState('All');
@@ -71,6 +85,21 @@ const AdminMusic = () => {
   const [selectedAlbumForTracks, setSelectedAlbumForTracks] = useState(null);
   const [trackSearchInModal, setTrackSearchInModal] = useState('');
   const [trackActionLoading, setTrackActionLoading] = useState(false);
+
+  // --- FEATURED ARTISTS STATE ---
+  const [artists, setArtists] = useState([]);
+  const [artistsLoading, setArtistsLoading] = useState(false);
+  const [artistSearch, setArtistSearch] = useState('');
+  const [isArtistModalOpen, setIsArtistModalOpen] = useState(false);
+  const [editingArtist, setEditingArtist] = useState(null);
+  const [artistActionLoading, setArtistActionLoading] = useState(false);
+  const [artistFormData, setArtistFormData] = useState({
+    name: '',
+    avatarUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80',
+    genres: 'Pop, Electronic',
+    monthlyListeners: 1200000,
+    bio: ''
+  });
 
   // --- SONG MODAL STATE ---
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -121,11 +150,95 @@ const AdminMusic = () => {
     }
   }, [searchParams]);
 
-  // Initial fetch for songs and albums
+  // Initial fetch for songs, albums, and artists
   useEffect(() => {
     fetchSongs();
     fetchAlbums();
+    fetchArtists();
   }, [genreFilter]);
+
+  const fetchArtists = async () => {
+    try {
+      setArtistsLoading(true);
+      const res = await API.get('/music/artists');
+      if (res.data.success) {
+        setArtists(res.data.data || []);
+      }
+    } catch (err) {
+      console.error('[Admin Music Artists Error]', err);
+    } finally {
+      setArtistsLoading(false);
+    }
+  };
+
+  const handleOpenAddArtist = () => {
+    setEditingArtist(null);
+    setArtistFormData({
+      name: '',
+      avatarUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80',
+      genres: 'Pop, Electronic',
+      monthlyListeners: 1200000,
+      bio: ''
+    });
+    setIsArtistModalOpen(true);
+  };
+
+  const handleOpenEditArtist = (artist) => {
+    setEditingArtist(artist);
+    setArtistFormData({
+      name: artist.name || '',
+      avatarUrl: artist.avatarUrl || '',
+      genres: Array.isArray(artist.genres) ? artist.genres.join(', ') : (artist.genres || ''),
+      monthlyListeners: artist.monthlyListeners ?? 1200000,
+      bio: artist.bio || ''
+    });
+    setIsArtistModalOpen(true);
+  };
+
+  const handleSaveArtist = async (e) => {
+    e.preventDefault();
+    setArtistActionLoading(true);
+    try {
+      const payload = {
+        name: artistFormData.name.trim(),
+        avatarUrl: artistFormData.avatarUrl.trim(),
+        genres: artistFormData.genres.split(',').map(g => g.trim()).filter(Boolean),
+        monthlyListeners: Number(artistFormData.monthlyListeners) || 0,
+        bio: artistFormData.bio.trim()
+      };
+      if (editingArtist) {
+        await API.put(`/music/artists/${editingArtist._id}`, payload);
+        showToast(`Updated artist "${payload.name}"`);
+      } else {
+        await API.post('/music/artists', payload);
+        showToast(`Added featured artist "${payload.name}"`);
+      }
+      setIsArtistModalOpen(false);
+      fetchArtists();
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to save artist', 'error');
+    } finally {
+      setArtistActionLoading(false);
+    }
+  };
+
+  const handleDeleteArtist = (artist) => {
+    setConfirmAction({
+      title: 'Delete Featured Artist',
+      message: `Remove "${artist.name}" from Featured Artists?`,
+      confirmText: 'Delete',
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await API.delete(`/music/artists/${artist._id}`);
+          showToast(`Removed "${artist.name}"`);
+          fetchArtists();
+        } catch (err) {
+          showToast(err.response?.data?.message || 'Failed to delete artist', 'error');
+        }
+      }
+    });
+  };
 
   const fetchSongs = async () => {
     try {
@@ -147,11 +260,12 @@ const AdminMusic = () => {
     }
   };
 
-  const fetchAlbums = async () => {
+  const fetchAlbums = async (overrideGenre) => {
     try {
       setAlbumLoading(true);
       const params = new URLSearchParams();
-      if (albumGenreFilter !== 'All') params.append('genre', albumGenreFilter);
+      const activeGenre = overrideGenre !== undefined ? overrideGenre : albumGenreFilter;
+      if (activeGenre !== 'All') params.append('genre', activeGenre);
       if (albumSearch) params.append('search', albumSearch);
 
       const res = await API.get(`/music/albums?${params.toString()}`);
@@ -225,21 +339,30 @@ const AdminMusic = () => {
   const handleTogglePublish = async (song) => {
     try {
       await API.put(`/music/songs/${song._id}`, { isPublished: !song.isPublished });
+      showToast(`${song.title} ${song.isPublished ? 'unpublished' : 'published'}`);
       fetchSongs();
     } catch (err) {
-      alert('Could not update status');
+      showToast('Could not update status', 'error');
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this track from the music catalog?')) return;
-    try {
-      await API.delete(`/music/songs/${id}`);
-      fetchSongs();
-      fetchAlbums();
-    } catch (err) {
-      alert('Delete failed');
-    }
+  const handleDelete = (id) => {
+    setConfirmAction({
+      title: 'Delete Track',
+      message: 'Delete this track from the music catalog?',
+      onConfirm: async () => {
+        try {
+          await API.delete(`/music/songs/${id}`);
+          showToast('Track deleted');
+          fetchSongs();
+          fetchAlbums();
+        } catch (err) {
+          showToast('Delete failed', 'error');
+        } finally {
+          setConfirmAction(null);
+        }
+      }
+    });
   };
 
   const handleSave = async (e) => {
@@ -258,10 +381,11 @@ const AdminMusic = () => {
       }
 
       setIsModalOpen(false);
+      showToast(editingSong ? 'Track updated' : 'Track created');
       fetchSongs();
       fetchAlbums();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to save song');
+      showToast(err.response?.data?.message || 'Failed to save song', 'error');
     } finally {
       setActionLoading(false);
     }
@@ -299,7 +423,7 @@ const AdminMusic = () => {
   const handleSaveAlbum = async (e) => {
     e.preventDefault();
     if (!albumFormData.title.trim() || !albumFormData.artist.trim() || !albumFormData.coverUrl.trim()) {
-      alert('Please fill in album title, artist, and cover art URL.');
+      showToast('Please fill in album title, artist, and cover art URL.', 'error');
       return;
     }
 
@@ -317,24 +441,33 @@ const AdminMusic = () => {
       }
 
       setIsAlbumModalOpen(false);
+      showToast(editingAlbum ? 'Album updated' : 'Album created');
       fetchAlbums();
       fetchSongs();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to save album');
+      showToast(err.response?.data?.message || 'Failed to save album', 'error');
     } finally {
       setAlbumActionLoading(false);
     }
   };
 
-  const handleDeleteAlbum = async (albumId) => {
-    if (!window.confirm('Delete this album? Tracks belonging to this album will be detached and marked as Singles.')) return;
-    try {
-      await API.delete(`/music/albums/${albumId}`);
-      fetchAlbums();
-      fetchSongs();
-    } catch (err) {
-      alert('Failed to delete album');
-    }
+  const handleDeleteAlbum = (albumId) => {
+    setConfirmAction({
+      title: 'Delete Album',
+      message: 'Delete this album? Tracks belonging to this album will be detached and marked as Singles.',
+      onConfirm: async () => {
+        try {
+          await API.delete(`/music/albums/${albumId}`);
+          showToast('Album deleted');
+          fetchAlbums();
+          fetchSongs();
+        } catch (err) {
+          showToast('Failed to delete album', 'error');
+        } finally {
+          setConfirmAction(null);
+        }
+      }
+    });
   };
 
   // --- MANAGE ALBUM TRACKS HANDLERS ---
@@ -357,7 +490,7 @@ const AdminMusic = () => {
         fetchSongs();
       }
     } catch (err) {
-      alert('Failed to add track to album');
+      showToast('Failed to add track to album', 'error');
     } finally {
       setTrackActionLoading(false);
     }
@@ -374,7 +507,7 @@ const AdminMusic = () => {
         fetchSongs();
       }
     } catch (err) {
-      alert('Failed to remove track from album');
+      showToast('Failed to remove track from album', 'error');
     } finally {
       setTrackActionLoading(false);
     }
@@ -475,6 +608,15 @@ const AdminMusic = () => {
 
   return (
     <div className="space-y-6">
+      <AdminToast toast={toast} />
+      <AdminConfirmModal
+        isOpen={!!confirmAction}
+        title={confirmAction?.title}
+        message={confirmAction?.message}
+        confirmText="Delete"
+        onConfirm={() => confirmAction?.onConfirm?.()}
+        onCancel={() => setConfirmAction(null)}
+      />
       {/* HEADER WITH TITLE & ACTION BUTTONS */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
         <div>
@@ -510,7 +652,7 @@ const AdminMusic = () => {
                 <span>Add Track</span>
               </button>
             </>
-          ) : (
+          ) : activeTab === 'albums' ? (
             <button
               onClick={handleOpenAddAlbum}
               className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#A855F7] text-white text-xs font-bold shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:bg-[#9333ea] transition-all active:scale-95"
@@ -518,7 +660,15 @@ const AdminMusic = () => {
               <FolderPlus className="w-4 h-4" />
               <span>Create Album</span>
             </button>
-          )}
+          ) : activeTab === 'artists' ? (
+            <button
+              onClick={handleOpenAddArtist}
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#A855F7] text-white text-xs font-bold shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:bg-[#9333ea] transition-all active:scale-95"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Featured Artist</span>
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -554,7 +704,112 @@ const AdminMusic = () => {
           <Disc className="w-4 h-4" />
           <span>Albums & Soundtracks ({albums.length})</span>
         </button>
+
+        <button
+          onClick={() => {
+            setActiveTab('artists');
+            setSearchParams({ tab: 'artists' });
+            fetchArtists();
+          }}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+            activeTab === 'artists'
+              ? 'bg-[#A855F7] text-white shadow-[0_0_15px_rgba(168,85,247,0.3)]'
+              : 'liquid-glass text-white/60 hover:text-white'
+          }`}
+        >
+          <Users className="w-4 h-4" />
+          <span>Featured Artists ({artists.length})</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('page-control');
+            setSearchParams({ tab: 'page-control' });
+          }}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+            activeTab === 'page-control'
+              ? 'bg-[#A855F7] text-white shadow-[0_0_15px_rgba(168,85,247,0.3)]'
+              : 'liquid-glass text-white/60 hover:text-white'
+          }`}
+        >
+          <Layers className="w-4 h-4" />
+          <span>Music Page Control</span>
+        </button>
       </div>
+
+      {activeTab === 'artists' && (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="relative sm:w-80">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+              <input
+                type="text"
+                placeholder="Search featured artists..."
+                value={artistSearch}
+                onChange={(e) => setArtistSearch(e.target.value)}
+                className="w-full pl-10 pr-3.5 py-2 rounded-xl bg-white/5 border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#A855F7]"
+              />
+            </div>
+            <span className="text-xs text-white/50 font-mono">
+              Sorted by Monthly Listeners • Shown on /music page
+            </span>
+          </div>
+
+          {artistsLoading ? (
+            <div className="py-16 text-center text-xs text-white/40 font-mono">Loading featured artists...</div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {artists
+                .filter((a) => !artistSearch.trim() || a.name?.toLowerCase().includes(artistSearch.trim().toLowerCase()))
+                .map((artist) => (
+                  <div
+                    key={artist._id}
+                    className="liquid-glass rounded-2xl p-4 border border-white/10 hover:border-[#A855F7]/40 transition-all flex flex-col justify-between gap-3"
+                  >
+                    <div className="flex flex-col items-center text-center">
+                      <img
+                        src={artist.avatarUrl}
+                        alt={artist.name}
+                        className="w-20 h-20 rounded-full object-cover border border-white/20 shadow-lg mb-3"
+                      />
+                      <h4 className="text-sm font-bold text-white truncate max-w-full">{artist.name}</h4>
+                      <p className="text-[11px] text-white/50 truncate max-w-full mt-0.5">
+                        {artist.genres?.join(', ') || 'Music Artist'}
+                      </p>
+                      <span className="mt-2 px-2 py-0.5 rounded-full bg-[#A855F7]/15 text-[#C084FC] border border-[#A855F7]/30 text-[10px] font-mono font-bold">
+                        {Number(artist.monthlyListeners || 0).toLocaleString()} listeners
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditArtist(artist)}
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 py-1.5 rounded-xl bg-white/5 hover:bg-[#A855F7]/20 text-white/80 hover:text-[#C084FC] text-xs font-semibold transition-colors cursor-pointer"
+                      >
+                        <Edit className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteArtist(artist)}
+                        className="p-1.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400 transition-colors cursor-pointer"
+                        title="Delete Artist"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'page-control' && (
+        <SectorPageControl sector="music" embedded />
+      )}
 
       {/* TAB 1: ALL TRACKS VIEW */}
       {activeTab === 'tracks' && (
@@ -562,7 +817,7 @@ const AdminMusic = () => {
           {/* Search & Filter Bar */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <form onSubmit={handleSearchSubmit} className="relative sm:w-80">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
               <input
                 type="text"
                 placeholder="Search track title, artist, or album..."
@@ -648,7 +903,7 @@ const AdminMusic = () => {
                         </td>
                         <td className="py-3 px-4">
                           <span className="text-white/80 font-medium">{s.genre}</span>
-                          <span className="text-white/40 block text-[11px]">{s.duration}</span>
+                          <span className="text-white/60 block text-[11px]">{s.duration}</span>
                         </td>
                         <td className="py-3 px-4 text-white/60 font-mono">
                           {s.plays?.toLocaleString() || 0}
@@ -686,7 +941,7 @@ const AdminMusic = () => {
                   })}
                   {songs.length === 0 && !loading && (
                     <tr>
-                      <td colSpan="6" className="py-12 text-center text-white/40">
+                      <td colSpan="6" className="py-12 text-center text-white/60">
                         No tracks found in catalog. Click "+ Add Track" or "Import Playlist" above.
                       </td>
                     </tr>
@@ -704,7 +959,7 @@ const AdminMusic = () => {
           {/* Albums Search & Filter Bar */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <form onSubmit={handleAlbumSearchSubmit} className="relative sm:w-80">
-              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
               <input
                 type="text"
                 placeholder="Search album title, artist, or soundtrack..."
@@ -718,8 +973,9 @@ const AdminMusic = () => {
               <select
                 value={albumGenreFilter}
                 onChange={(e) => {
-                  setAlbumGenreFilter(e.target.value);
-                  fetchAlbums();
+                  const nextGenre = e.target.value;
+                  setAlbumGenreFilter(nextGenre);
+                  fetchAlbums(nextGenre);
                 }}
                 className="px-3.5 py-2 rounded-xl bg-[#0B0E17] border border-white/10 text-xs text-white focus:outline-none focus:border-[#A855F7]"
               >
@@ -786,7 +1042,7 @@ const AdminMusic = () => {
                         {album.artist}
                       </p>
                       {album.description && (
-                        <p className="text-[11px] text-white/40 line-clamp-2 mt-1">
+                        <p className="text-[11px] text-white/60 line-clamp-2 mt-1">
                           {album.description}
                         </p>
                       )}
@@ -1174,7 +1430,7 @@ const AdminMusic = () => {
                           <p className="text-xs font-bold text-white truncate">{track.title}</p>
                           <p className="text-[11px] text-white/50 truncate">{track.artist}</p>
                         </div>
-                        <span className="text-[11px] font-mono text-white/40 flex-shrink-0">
+                        <span className="text-[11px] font-mono text-white/60 flex-shrink-0">
                           {track.duration}
                         </span>
                         {track.alreadyExists ? (
@@ -1357,7 +1613,7 @@ const AdminMusic = () => {
                   <span className="text-[10px] font-mono font-bold text-purple-300 px-2 py-0.5 rounded-full bg-purple-500/15 border border-purple-500/30">
                     {selectedAlbumForTracks.songs?.length || 0} Tracks Assigned
                   </span>
-                  <span className="text-[10px] text-white/40">{selectedAlbumForTracks.genre} • {selectedAlbumForTracks.releaseYear}</span>
+                  <span className="text-[10px] text-white/60">{selectedAlbumForTracks.genre} • {selectedAlbumForTracks.releaseYear}</span>
                 </div>
               </div>
             </div>
@@ -1375,7 +1631,7 @@ const AdminMusic = () => {
                 {(selectedAlbumForTracks.songs || []).map((song, idx) => (
                   <div key={song._id || idx} className="flex items-center justify-between gap-3 p-2 rounded-lg hover:bg-white/[0.04] transition-colors">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-5 text-center text-xs font-mono text-white/40">{idx + 1}</span>
+                      <span className="w-5 text-center text-xs font-mono text-white/60">{idx + 1}</span>
                       <img src={song.coverUrl} alt={song.title} className="w-8 h-8 rounded object-cover flex-shrink-0" />
                       <div className="min-w-0">
                         <p className="text-xs font-bold text-white truncate">{song.title}</p>
@@ -1384,7 +1640,7 @@ const AdminMusic = () => {
                     </div>
 
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <span className="text-[11px] font-mono text-white/40">{song.duration}</span>
+                      <span className="text-[11px] font-mono text-white/60">{song.duration}</span>
                       <button
                         type="button"
                         onClick={() => handleRemoveSongFromActiveAlbum(song._id)}
@@ -1400,7 +1656,7 @@ const AdminMusic = () => {
                 ))}
 
                 {(!selectedAlbumForTracks.songs || selectedAlbumForTracks.songs.length === 0) && (
-                  <div className="py-6 text-center text-white/40 text-xs">
+                  <div className="py-6 text-center text-white/60 text-xs">
                     No tracks assigned to this album yet. Select tracks below to add them.
                   </div>
                 )}
@@ -1414,12 +1670,12 @@ const AdminMusic = () => {
                   <PlusCircle className="w-3.5 h-3.5 text-[#39FF88]" />
                   <span>Add Tracks from Music Catalog</span>
                 </span>
-                <span className="text-[10px] text-white/40 font-mono">1-Click Add</span>
+                <span className="text-[10px] text-white/60 font-mono">1-Click Add</span>
               </div>
 
               {/* Quick Search */}
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/40" />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-white/60" />
                 <input
                   type="text"
                   placeholder="Filter available tracks by title or artist..."
@@ -1482,6 +1738,98 @@ const AdminMusic = () => {
             </div>
           </div>
         )}
+      </GlassModal>
+
+      {/* ADD / EDIT FEATURED ARTIST MODAL */}
+      <GlassModal
+        isOpen={isArtistModalOpen}
+        onClose={() => setIsArtistModalOpen(false)}
+        title={editingArtist ? `Edit Artist: ${editingArtist.name}` : 'Add Featured Artist'}
+        maxWidth="max-w-lg"
+      >
+        <form onSubmit={handleSaveArtist} className="space-y-4">
+          <div className="flex items-center gap-4">
+            <img
+              src={artistFormData.avatarUrl || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80'}
+              alt="Artist preview"
+              className="w-16 h-16 rounded-full object-cover border border-white/20 bg-black/40 flex-shrink-0"
+            />
+            <div className="flex-1">
+              <label className="block text-xs font-semibold text-white/80 mb-1">Artist Name</label>
+              <input
+                type="text"
+                required
+                placeholder="e.g. Anirudh Ravichander"
+                value={artistFormData.name}
+                onChange={(e) => setArtistFormData({ ...artistFormData, name: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#A855F7]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-white/80 mb-1">Avatar Image URL</label>
+            <input
+              type="url"
+              required
+              placeholder="https://..."
+              value={artistFormData.avatarUrl}
+              onChange={(e) => setArtistFormData({ ...artistFormData, avatarUrl: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#A855F7] font-mono"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Genres (comma separated)</label>
+              <input
+                type="text"
+                placeholder="Tamil, Pop, Electronic"
+                value={artistFormData.genres}
+                onChange={(e) => setArtistFormData({ ...artistFormData, genres: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#A855F7]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-white/80 mb-1">Monthly Listeners (sort order)</label>
+              <input
+                type="number"
+                min="0"
+                value={artistFormData.monthlyListeners}
+                onChange={(e) => setArtistFormData({ ...artistFormData, monthlyListeners: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#A855F7]"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-white/80 mb-1">Short Bio (optional)</label>
+            <textarea
+              rows={2}
+              placeholder="Artist bio..."
+              value={artistFormData.bio}
+              onChange={(e) => setArtistFormData({ ...artistFormData, bio: e.target.value })}
+              className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-white focus:outline-none focus:border-[#A855F7]"
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 pt-3 border-t border-white/10">
+            <button
+              type="button"
+              onClick={() => setIsArtistModalOpen(false)}
+              className="px-4 py-2 rounded-xl bg-white/10 text-xs font-semibold text-white/80 hover:text-white transition-all"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={artistActionLoading}
+              className="px-5 py-2 rounded-xl bg-[#A855F7] hover:bg-[#9333ea] text-white text-xs font-bold shadow-[0_0_20px_rgba(168,85,247,0.3)] transition-all disabled:opacity-50"
+            >
+              {artistActionLoading ? 'Saving...' : 'Save Artist'}
+            </button>
+          </div>
+        </form>
       </GlassModal>
     </div>
   );

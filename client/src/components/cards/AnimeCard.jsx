@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Bookmark, Play } from 'lucide-react';
+import { Star, Bookmark } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
 import SafeImage from '../common/SafeImage';
 
@@ -14,37 +14,52 @@ const AnimeCard = ({ anime, className = '' }) => {
     toggleSave('anime', anime);
   };
 
+  const hasCustomWidth = className.includes('w-');
+  const widthClasses = hasCustomWidth ? '' : 'flex-shrink-0 w-44 sm:w-52';
+
   return (
-    <div className={`group relative flex-shrink-0 w-44 sm:w-52 rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-1.5 hover:shadow-2xl border border-white/10 hover:border-[#F43F5E]/60 ${className}`}>
+    <div className={`group relative rounded-2xl liquid-glass overflow-hidden transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_16px_32px_rgba(0,0,0,0.6)] border border-white/10 hover:border-[#F43F5E]/60 ${widthClasses} ${className}`}>
       {/* Poster */}
       <Link to={`/anime/${anime._id}`} className="block relative aspect-[2/3] w-full overflow-hidden bg-black/40">
         <SafeImage
           src={anime.posterUrl}
           alt={anime.title}
           type="anime"
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
         />
 
-        {/* Hover Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center pointer-events-none">
-          <div className="w-12 h-12 rounded-full bg-[#F43F5E] text-white flex items-center justify-center shadow-lg transform scale-75 group-hover:scale-100 transition-transform duration-300">
-            <Play className="w-5 h-5 ml-0.5 fill-white" />
+        {/* Cinematic Gradient Vignette Overlay on Hover */}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-[#090B10]/55 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3.5 z-10 pointer-events-none">
+          <div className="transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300 ease-out">
+            <h4 className="font-bold text-white text-sm line-clamp-1 leading-snug drop-shadow-sm">
+              {anime.title}
+            </h4>
+            {anime.altTitle && (
+              <p className="text-[11px] text-white/60 truncate font-light">
+                {anime.altTitle}
+              </p>
+            )}
+            <div className="flex items-center gap-1.5 text-[11px] text-white/70 mt-1">
+              {anime.releaseYear && <span>{anime.releaseYear}</span>}
+              {anime.releaseYear && <span>•</span>}
+              <span className="truncate max-w-[100px]">{anime.genres?.[0] || 'Anime'}</span>
+            </div>
           </div>
         </div>
 
-        {/* Top Badges */}
-        <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between pointer-events-none z-10">
-          <div className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-md text-[11px] font-bold text-amber-400 border border-white/10">
-            <Star className="w-3 h-3 fill-amber-400" />
+        {/* Top Badges - Animate in on hover */}
+        <div className="absolute top-2.5 inset-x-2.5 flex items-center justify-between pointer-events-none z-20">
+          <div className="flex items-center gap-1 px-2 py-0.5 rounded-xl bg-black/80 backdrop-blur-md text-[11px] font-bold text-amber-400 border border-white/15 shadow-lg transform -translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 ease-out">
+            <Star className="w-3 h-3 fill-amber-400 transform group-hover:rotate-12 transition-transform duration-300" />
             <span>{anime.rating ? anime.rating.toFixed(1) : '8.9'}</span>
           </div>
 
           <button
             onClick={handleWatchlistClick}
-            className={`p-1.5 rounded-md backdrop-blur-md transition-colors pointer-events-auto ${
+            className={`p-1.5 rounded-xl backdrop-blur-md transition-all duration-300 pointer-events-auto border border-white/15 shadow-lg transform -translate-y-3 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 hover:scale-110 active:scale-95 delay-75 ${
               saved
-                ? 'bg-[#F43F5E] text-white'
-                : 'bg-black/70 text-white/70 hover:text-white hover:bg-black/90'
+                ? 'bg-[#F43F5E] text-white border-[#F43F5E]'
+                : 'bg-black/80 text-white/80 hover:text-white hover:bg-black/95'
             }`}
             title={saved ? 'Remove from Anime List' : 'Add to Anime List'}
           >
@@ -52,35 +67,16 @@ const AnimeCard = ({ anime, className = '' }) => {
           </button>
         </div>
 
-        {/* Status / Episodes badge */}
-        <div className="absolute bottom-2 inset-x-2 flex items-center justify-between pointer-events-none z-10">
-          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-sm text-[#F43F5E]">
+        {/* Status / Episodes badge - Animate in on hover */}
+        <div className="absolute top-11 inset-x-2.5 flex items-center justify-between pointer-events-none z-20 transform translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300 ease-out delay-75">
+          <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-black/80 backdrop-blur-md text-[#F43F5E] border border-white/10">
             {anime.status || 'Ongoing'}
           </span>
-          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-sm text-white/80">
+          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-lg bg-black/80 backdrop-blur-md text-white/85 border border-white/10">
             {anime.totalEpisodes ? `${anime.totalEpisodes} Eps` : 'TV'}
           </span>
         </div>
       </Link>
-
-      {/* Info Content */}
-      <div className="p-3">
-        <Link to={`/anime/${anime._id}`}>
-          <h3 className="text-sm font-bold text-white truncate hover:text-[#F43F5E] transition-colors" title={anime.title}>
-            {anime.title}
-          </h3>
-        </Link>
-        {anime.altTitle && (
-          <p className="text-[11px] text-white/40 truncate font-light" title={anime.altTitle}>
-            {anime.altTitle}
-          </p>
-        )}
-
-        <div className="flex items-center justify-between text-[11px] text-white/50 mt-1">
-          <span>{anime.releaseYear}</span>
-          <span className="truncate max-w-[90px]">{anime.genres?.[0] || 'Anime'}</span>
-        </div>
-      </div>
     </div>
   );
 };

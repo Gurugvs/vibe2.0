@@ -5,6 +5,14 @@ import PlaybackHistory from '../models/PlaybackHistory.js';
 import WatchHistory from '../models/WatchHistory.js';
 import { logAdminActivity } from '../utils/logger.js';
 import { parseYouTubePlaylist } from '../utils/playlistParser.js';
+import { fetchAutoLyrics } from '../utils/lyricsResolver.js';
+import { escapeRegex, pickFields, isAdminUser, parsePagination } from '../utils/security.js';
+
+const SONG_ALLOWED_FIELDS = [
+  'title', 'artist', 'album', 'albumId', 'duration', 'durationSeconds',
+  'audioUrl', 'coverUrl', 'genre', 'releaseYear', 'lyrics',
+  'featured', 'trending', 'isPublished'
+];
 
 // @desc    Get all songs
 // @route   GET /api/music/songs
@@ -14,7 +22,7 @@ export const getSongs = async (req, res, next) => {
     const query = { isPublished: true };
 
     if (genre && genre !== 'All') {
-      query.genre = { $regex: new RegExp(`^${genre}$`, 'i') };
+      query.genre = { $regex: new RegExp(`^${escapeRegex(String(genre))}$`, 'i') };
     }
 
     if (featured === 'true') {
@@ -22,10 +30,11 @@ export const getSongs = async (req, res, next) => {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(String(search));
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { artist: { $regex: search, $options: 'i' } },
-        { album: { $regex: search, $options: 'i' } }
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { artist: { $regex: safeSearch, $options: 'i' } },
+        { album: { $regex: safeSearch, $options: 'i' } }
       ];
     }
 
@@ -33,16 +42,16 @@ export const getSongs = async (req, res, next) => {
     if (sort === 'plays' || sort === 'trending') sortOption = { plays: -1 };
     if (sort === 'title') sortOption = { title: 1 };
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const { page: safePage, limit: safeLimit, skip } = parsePagination(page, limit, 15, 100);
     const total = await Song.countDocuments(query);
-    const songs = await Song.find(query).sort(sortOption).skip(skip).limit(parseInt(limit));
+    const songs = await Song.find(query).sort(sortOption).skip(skip).limit(safeLimit);
 
     res.json({
       success: true,
       count: songs.length,
       total,
-      page: parseInt(page),
-      pages: Math.ceil(total / parseInt(limit)),
+      page: safePage,
+      pages: Math.ceil(total / safeLimit),
       data: songs
     });
   } catch (error) {
@@ -54,13 +63,16 @@ export const getSongs = async (req, res, next) => {
 // @route   GET /api/music/songs/:id
 export const getSongById = async (req, res, next) => {
   try {
-    const song = await Song.findById(req.params.id);
-    if (!song) {
+    const existing = await Song.findById(req.params.id);
+    if (!existing || (!existing.isPublished && !isAdminUser(req.user))) {
       return res.status(404).json({ success: false, message: 'Song not found' });
     }
 
-    song.plays = (song.plays || 0) + 1;
-    await song.save();
+    const song = await Song.findByIdAndUpdate(
+      existing._id,
+      { $inc: { plays: 1 } },
+      { new: true }
+    );
 
     if (req.user) {
       await PlaybackHistory.create({
@@ -68,21 +80,51 @@ export const getSongById = async (req, res, next) => {
         song: song._id
       });
 
-      // Also record in watch/listen history so music appears in Continue Watching/Listening
+      // Also record in watch/listen history without clobbering existing playback progress
       await WatchHistory.findOneAndUpdate(
         { user: req.user._id, itemType: 'song', itemId: song._id },
         {
-          progressSeconds: 0,
-          durationSeconds: song.durationSeconds || 210,
-          completed: false,
-          lastWatchedAt: Date.now(),
-          itemRefModel: 'Song'
+          $set: {
+            durationSeconds: song.durationSeconds || 210,
+            lastWatchedAt: Date.now(),
+            itemRefModel: 'Song'
+          },
+          $setOnInsert: {
+            progressSeconds: 0,
+            completed: false
+          }
         },
         { upsert: true, new: true }
       );
     }
 
     res.json({ success: true, data: song });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Auto-fetch & cache song lyrics if missing
+// @route   GET /api/music/songs/:id/lyrics
+export const getSongLyrics = async (req, res, next) => {
+  try {
+    const song = await Song.findById(req.params.id);
+    if (!song || (!song.isPublished && !isAdminUser(req.user))) {
+      return res.status(404).json({ success: false, message: 'Song not found' });
+    }
+
+    if (song.lyrics && song.lyrics.trim()) {
+      return res.json({ success: true, lyrics: song.lyrics, cached: true });
+    }
+
+    const fetched = await fetchAutoLyrics(song.title, song.artist);
+    if (fetched) {
+      song.lyrics = fetched;
+      await song.save();
+      return res.json({ success: true, lyrics: fetched, cached: false });
+    }
+
+    res.json({ success: false, lyrics: '', message: 'Lyrics not found for this track' });
   } catch (error) {
     next(error);
   }
@@ -96,14 +138,15 @@ export const getAlbums = async (req, res, next) => {
     const query = {};
 
     if (genre && genre !== 'All') {
-      query.genre = { $regex: new RegExp(`^${genre}$`, 'i') };
+      query.genre = { $regex: new RegExp(`^${escapeRegex(String(genre))}$`, 'i') };
     }
 
     if (search) {
+      const safeSearch = escapeRegex(String(search));
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { artist: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } }
+        { title: { $regex: safeSearch, $options: 'i' } },
+        { artist: { $regex: safeSearch, $options: 'i' } },
+        { description: { $regex: safeSearch, $options: 'i' } }
       ];
     }
 
@@ -112,7 +155,8 @@ export const getAlbums = async (req, res, next) => {
         path: 'songs',
         select: 'title artist duration durationSeconds coverUrl audioUrl plays album releaseYear genre isPublished'
       })
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .limit(100);
 
     res.json({ success: true, count: albums.length, data: albums });
   } catch (error) {
@@ -350,8 +394,112 @@ export const removeSongFromAlbum = async (req, res, next) => {
 // @route   GET /api/music/artists
 export const getArtists = async (req, res, next) => {
   try {
-    const artists = await Artist.find().sort({ monthlyListeners: -1 }).limit(12);
+    const artists = await Artist.find().sort({ monthlyListeners: -1, createdAt: -1 }).limit(24);
     res.json({ success: true, data: artists });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Create featured artist (Admin)
+// @route   POST /api/music/artists
+export const createArtist = async (req, res, next) => {
+  try {
+    const { name, avatarUrl, bannerUrl = '', bio = '', genres = [], monthlyListeners = 1200000 } = req.body;
+    if (!name || !avatarUrl) {
+      return res.status(400).json({ success: false, message: 'Please provide artist name and avatarUrl' });
+    }
+
+    const parsedGenres = Array.isArray(genres)
+      ? genres.map(g => String(g).trim()).filter(Boolean)
+      : String(genres || '').split(',').map(g => g.trim()).filter(Boolean);
+
+    const artist = await Artist.create({
+      name: String(name).trim(),
+      avatarUrl: String(avatarUrl).trim(),
+      bannerUrl: String(bannerUrl || '').trim(),
+      bio: String(bio || '').trim(),
+      genres: parsedGenres,
+      monthlyListeners: Number(monthlyListeners) || 0
+    });
+
+    await logAdminActivity({
+      userId: req.user._id,
+      action: 'CREATE',
+      targetType: 'music',
+      targetId: artist._id,
+      details: { type: 'artist', name: artist.name }
+    });
+
+    res.status(201).json({ success: true, data: artist });
+  } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(400).json({ success: false, message: 'An artist with this name already exists' });
+    }
+    next(error);
+  }
+};
+
+// @desc    Update featured artist (Admin)
+// @route   PUT /api/music/artists/:id
+export const updateArtist = async (req, res, next) => {
+  try {
+    const artist = await Artist.findById(req.params.id);
+    if (!artist) {
+      return res.status(404).json({ success: false, message: 'Artist not found' });
+    }
+
+    const { name, avatarUrl, bannerUrl, bio, genres, monthlyListeners } = req.body;
+    if (name !== undefined) artist.name = String(name).trim();
+    if (avatarUrl !== undefined) artist.avatarUrl = String(avatarUrl).trim();
+    if (bannerUrl !== undefined) artist.bannerUrl = String(bannerUrl).trim();
+    if (bio !== undefined) artist.bio = String(bio).trim();
+    if (monthlyListeners !== undefined) artist.monthlyListeners = Number(monthlyListeners) || 0;
+    if (genres !== undefined) {
+      artist.genres = Array.isArray(genres)
+        ? genres.map(g => String(g).trim()).filter(Boolean)
+        : String(genres || '').split(',').map(g => g.trim()).filter(Boolean);
+    }
+
+    await artist.save();
+
+    await logAdminActivity({
+      userId: req.user._id,
+      action: 'UPDATE',
+      targetType: 'music',
+      targetId: artist._id,
+      details: { type: 'artist', name: artist.name }
+    });
+
+    res.json({ success: true, data: artist });
+  } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(400).json({ success: false, message: 'An artist with this name already exists' });
+    }
+    next(error);
+  }
+};
+
+// @desc    Delete featured artist (Admin)
+// @route   DELETE /api/music/artists/:id
+export const deleteArtist = async (req, res, next) => {
+  try {
+    const artist = await Artist.findById(req.params.id);
+    if (!artist) {
+      return res.status(404).json({ success: false, message: 'Artist not found' });
+    }
+
+    await artist.deleteOne();
+
+    await logAdminActivity({
+      userId: req.user._id,
+      action: 'DELETE',
+      targetType: 'music',
+      targetId: artist._id,
+      details: { type: 'artist', name: artist.name }
+    });
+
+    res.json({ success: true, message: 'Artist deleted' });
   } catch (error) {
     next(error);
   }
@@ -361,7 +509,7 @@ export const getArtists = async (req, res, next) => {
 // @route   POST /api/music/songs
 export const createSong = async (req, res, next) => {
   try {
-    const songData = { ...req.body };
+    const songData = pickFields(req.body, SONG_ALLOWED_FIELDS);
 
     // If albumId or album name is provided, link them
     if (songData.albumId) {
@@ -371,7 +519,7 @@ export const createSong = async (req, res, next) => {
       }
     } else if (songData.album && songData.album !== 'Single') {
       const albumDoc = await Album.findOne({
-        title: { $regex: new RegExp(`^${songData.album.trim()}$`, 'i') }
+        title: { $regex: new RegExp(`^${escapeRegex(String(songData.album).trim())}$`, 'i') }
       });
       if (albumDoc) {
         songData.albumId = albumDoc._id;
@@ -407,7 +555,7 @@ export const createSong = async (req, res, next) => {
 // @route   PUT /api/music/songs/:id
 export const updateSong = async (req, res, next) => {
   try {
-    const songData = { ...req.body };
+    const songData = pickFields(req.body, SONG_ALLOWED_FIELDS);
 
     if (songData.albumId) {
       const albumDoc = await Album.findById(songData.albumId);
@@ -416,7 +564,7 @@ export const updateSong = async (req, res, next) => {
       }
     } else if (songData.album && songData.album !== 'Single') {
       const albumDoc = await Album.findOne({
-        title: { $regex: new RegExp(`^${songData.album.trim()}$`, 'i') }
+        title: { $regex: new RegExp(`^${escapeRegex(String(songData.album).trim())}$`, 'i') }
       });
       if (albumDoc) {
         songData.albumId = albumDoc._id;
@@ -466,7 +614,7 @@ export const updateSong = async (req, res, next) => {
 export const deleteSong = async (req, res, next) => {
   try {
     const song = await Song.findById(req.params.id);
-    if (!song) {
+    if (!song || (!song.isPublished && !isAdminUser(req.user))) {
       return res.status(404).json({ success: false, message: 'Song not found' });
     }
 

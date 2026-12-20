@@ -58,4 +58,6 @@ const bannerSchema = new mongoose.Schema({
   timestamps: true
 });
 
+bannerSchema.index({ sectionType: 1, isActive: 1, order: 1 });
+
 export default mongoose.model('Banner', bannerSchema);

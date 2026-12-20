@@ -95,5 +95,7 @@ const animeSchema = new mongoose.Schema({
 });
 
 animeSchema.index({ title: 'text', altTitle: 'text', synopsis: 'text' });
+animeSchema.index({ isPublished: 1, trending: -1, views: -1 });
+animeSchema.index({ isPublished: 1, createdAt: -1 });
 
 export default mongoose.model('Anime', animeSchema);

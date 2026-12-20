@@ -24,7 +24,7 @@ const PRESET_LOGOS = [
 
 const PRESET_BACKDROPS = [
   { label: 'Marvel Red Glow', url: 'https://images.unsplash.com/photo-1635805737707-575885ab0820?auto=format&fit=crop&w=1920&q=80' },
-  { label: 'DC Gotham Blue', url: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1920&q=80' },
+  { label: 'DC Gotham Blue', url: 'https://img.youtube.com/vi/EXeTwQWrcwY/maxresdefault.jpg' },
   { label: 'Cosmic Galaxy', url: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=1920&q=80' },
   { label: 'Cyberpunk Neon', url: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1920&q=80' }
 ];
@@ -35,6 +35,7 @@ const AdminUniverseModal = ({ isOpen, onClose, onUpdated }) => {
   const [editingId, setEditingId] = useState(null);
   const [viewMode, setViewMode] = useState('list'); // 'list' | 'form'
   const [submitting, setSubmitting] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -52,16 +53,6 @@ const AdminUniverseModal = ({ isOpen, onClose, onUpdated }) => {
     isActive: true,
     tags: ''
   });
-
-  useEffect(() => {
-    if (isOpen) {
-      fetchUniverses();
-      setViewMode('list');
-      setEditingId(null);
-      setErrorMsg('');
-      setSuccessMsg('');
-    }
-  }, [isOpen]);
 
   const fetchUniverses = async () => {
     setLoading(true);
@@ -83,6 +74,16 @@ const AdminUniverseModal = ({ isOpen, onClose, onUpdated }) => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (isOpen) {
+      fetchUniverses();
+      setViewMode('list');
+      setEditingId(null);
+      setErrorMsg('');
+      setSuccessMsg('');
+    }
+  }, [isOpen]);
 
   const handleStartAdd = () => {
     setEditingId(null);
@@ -139,13 +140,19 @@ const AdminUniverseModal = ({ isOpen, onClose, onUpdated }) => {
   };
 
   const handleDelete = async (item) => {
-    if (!window.confirm(`Are you sure you want to delete "${item.title || item.name}"?`)) return;
+    if (confirmDeleteId !== item._id) {
+      setConfirmDeleteId(item._id);
+      return;
+    }
     try {
+      setConfirmDeleteId(null);
+      setErrorMsg('');
       await API.delete(`/admin/movie-universes/${item._id}`);
-      fetchUniverses();
+      setUniverses((prev) => prev.filter((u) => u._id !== item._id));
+      await fetchUniverses();
       if (onUpdated) onUpdated();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to delete universe bar');
+      setErrorMsg(err.response?.data?.message || 'Failed to delete universe bar');
     }
   };
 
@@ -343,10 +350,18 @@ const AdminUniverseModal = ({ isOpen, onClose, onUpdated }) => {
                           <Edit className="w-3.5 h-3.5" />
                         </button>
                         <button
+                          type="button"
                           onClick={() => handleDelete(item)}
-                          className="p-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-semibold transition-colors cursor-pointer"
+                          onBlur={() => setTimeout(() => setConfirmDeleteId((cur) => (cur === item._id ? null : cur)), 200)}
+                          className={`px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer flex items-center gap-1 ${
+                            confirmDeleteId === item._id
+                              ? 'bg-red-600 text-white border border-red-400'
+                              : 'bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20'
+                          }`}
+                          title={confirmDeleteId === item._id ? 'Click again to confirm delete' : 'Delete bar'}
                         >
                           <Trash2 className="w-3.5 h-3.5" />
+                          {confirmDeleteId === item._id && <span>Confirm</span>}
                         </button>
                       </div>
                     </div>
@@ -392,7 +407,7 @@ const AdminUniverseModal = ({ isOpen, onClose, onUpdated }) => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold text-white mb-1.5">
                     Badge Text
@@ -404,26 +419,6 @@ const AdminUniverseModal = ({ isOpen, onClose, onUpdated }) => {
                     onChange={(e) => setFormData({ ...formData, badge: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#171B25] border border-white/10 text-white text-xs focus:outline-none focus:border-[#EF4444]"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-white mb-1.5">
-                    Brand Color (Hex)
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="color"
-                      value={formData.brandColor}
-                      onChange={(e) => setFormData({ ...formData, brandColor: e.target.value })}
-                      className="w-9 h-9 rounded-xl border border-white/10 bg-transparent cursor-pointer p-0.5"
-                    />
-                    <input
-                      type="text"
-                      value={formData.brandColor}
-                      onChange={(e) => setFormData({ ...formData, brandColor: e.target.value })}
-                      className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#171B25] border border-white/10 text-white text-xs focus:outline-none focus:border-[#EF4444]"
-                    />
-                  </div>
                 </div>
 
                 <div>

@@ -16,7 +16,7 @@ const GENRES = [
 ];
 
 async function sync() {
-  await mongoose.connect(process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/vibe_db');
+  await mongoose.connect(process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/vibe_db');
   const Category = mongoose.connection.collection('categories');
 
   for (const g of GENRES) {

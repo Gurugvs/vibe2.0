@@ -9,6 +9,7 @@ const GlassModal = ({
   title,
   children,
   maxWidth = 'max-w-2xl',
+  fullScreen = false,
   className = ''
 }) => {
   useEffect(() => {
@@ -34,7 +35,7 @@ const GlassModal = ({
   if (!isOpen) return null;
 
   const modalContent = (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div className={`fixed inset-0 z-[9999] flex items-center justify-center ${fullScreen ? 'p-0' : 'p-3 sm:p-6 overflow-y-auto'}`}>
       {/* Full Viewport Dark Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}
@@ -47,17 +48,19 @@ const GlassModal = ({
 
       {/* Centered Modal Window */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 15 }}
+        initial={{ opacity: 0, scale: fullScreen ? 0.98 : 0.95, y: fullScreen ? 0 : 15 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 15 }}
+        exit={{ opacity: 0, scale: fullScreen ? 0.98 : 0.95, y: fullScreen ? 0 : 15 }}
         transition={{ type: 'spring', stiffness: 380, damping: 28 }}
         className={`
-          relative w-full ${maxWidth} z-10
+          relative w-full z-10
           bg-[#0B0E17]/98 backdrop-blur-3xl
-          rounded-3xl p-5 sm:p-7
           border border-white/15 text-white
           shadow-[0_25px_70px_rgba(0,0,0,0.95),0_0_30px_rgba(57,255,136,0.08)]
-          my-auto flex flex-col max-h-[90vh]
+          flex flex-col
+          ${fullScreen
+            ? 'h-full max-w-none max-h-none rounded-none p-5 sm:p-8'
+            : `${maxWidth} rounded-3xl p-5 sm:p-7 my-auto max-h-[90vh]`}
           ${className}
         `}
       >

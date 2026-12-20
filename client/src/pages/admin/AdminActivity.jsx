@@ -5,22 +5,28 @@ import API from '../../services/api';
 const AdminActivity = () => {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
 
-  useEffect(() => {
-    const fetchLogs = async () => {
-      try {
-        setLoading(true);
-        const res = await API.get('/admin/activity');
-        if (res.data.success) {
-          setLogs(res.data.data);
-        }
-      } catch (err) {
-        console.error('[Activity Logs Error]', err);
-      } finally {
-        setLoading(false);
+  const fetchLogs = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await API.get('/admin/activity');
+      if (res.data.success) {
+        setLogs(res.data.data);
+      } else {
+        setError('Failed to load activity logs.');
       }
-    };
+    } catch (err) {
+      console.error('[Activity Logs Error]', err);
+      setError(err.response?.data?.message || 'Failed to load activity logs.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchLogs();
   }, []);
 
@@ -38,11 +44,11 @@ const AdminActivity = () => {
             <History className="w-5 h-5 text-[#39FF88]" />
             <span>Administrative Audit Activity ({logs.length})</span>
           </h2>
-          <p className="text-xs text-[#6D8F63]">Immutable log of administrative mutations, creations, and updates</p>
+          <p className="text-xs text-[#94B88A]">Immutable log of administrative mutations, creations, and updates</p>
         </div>
 
         <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
           <input
             type="text"
             placeholder="Search actions or admin..."
@@ -52,6 +58,19 @@ const AdminActivity = () => {
           />
         </div>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3">
+          <span className="text-xs text-red-200 font-semibold">{error}</span>
+          <button
+            type="button"
+            onClick={fetchLogs}
+            className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-xs font-bold text-red-200 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       <div className="rounded-2xl border border-[#6D8F63]/30 overflow-hidden bg-black shadow-xl">
         <div className="overflow-x-auto">
@@ -71,7 +90,7 @@ const AdminActivity = () => {
                   <td className="py-3 px-4 font-bold text-[#39FF88]">{log.action}</td>
                   <td className="py-3 px-4 text-white font-sans">
                     <span className="font-semibold">{log.admin?.name || 'Super Admin'}</span>
-                    <span className="text-[10px] text-white/40 block font-mono">{log.admin?.email}</span>
+                    <span className="text-[10px] text-white/60 block font-mono">{log.admin?.email}</span>
                   </td>
                   <td className="py-3 px-4">
                     <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white">
@@ -81,7 +100,7 @@ const AdminActivity = () => {
                   <td className="py-3 px-4 text-white/60 font-sans text-[11px] max-w-xs truncate">
                     {JSON.stringify(log.details)}
                   </td>
-                  <td className="py-3 px-4 text-right text-white/40">
+                  <td className="py-3 px-4 text-right text-white/60">
                     {new Date(log.createdAt).toLocaleString()}
                   </td>
                 </tr>

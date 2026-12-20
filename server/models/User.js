@@ -47,8 +47,14 @@ const userSchema = new mongoose.Schema({
     autoplayNext: { type: Boolean, default: true },
     audioQuality: { type: String, default: 'high' }
   },
-  resetPasswordToken: String,
-  resetPasswordExpire: Date
+  resetPasswordToken: {
+    type: String,
+    select: false
+  },
+  resetPasswordExpire: {
+    type: Date,
+    select: false
+  }
 }, {
   timestamps: true
 });

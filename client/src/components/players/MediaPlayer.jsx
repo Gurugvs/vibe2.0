@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, X, Download, Film, ExternalLink } from 'lucide-react';
+import { Play, Pause, Volume2, VolumeX, Maximize, Minimize, RotateCcw, X, Download, Film, ExternalLink, SkipForward } from 'lucide-react';
 import { useLibrary } from '../../context/LibraryContext';
 import API from '../../services/api';
+import { safeExternalUrl, getGoogleDriveFileId, toGoogleDrivePreviewUrl, toGoogleDriveDownloadUrl } from '../../utils/url';
 
 // Helper to detect and extract YouTube or Vimeo embed data
 export const getEmbedData = (url) => {
@@ -11,9 +12,10 @@ export const getEmbedData = (url) => {
   // YouTube detection (youtube.com, youtu.be, youtube-nocookie.com, shorts)
   const ytMatch = str.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=|shorts\/))([\w-]{11})/i);
   if (ytMatch && ytMatch[1]) {
+    const originParam = typeof window !== 'undefined' ? `&origin=${encodeURIComponent(window.location.origin)}` : '';
     return {
       type: 'youtube',
-      url: `https://www.youtube-nocookie.com/embed/${ytMatch[1]}?autoplay=1&rel=0&modestbranding=1&playsinline=1`
+      url: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&rel=0&modestbranding=1&playsinline=1${originParam}`
     };
   }
 
@@ -23,6 +25,14 @@ export const getEmbedData = (url) => {
     return {
       type: 'vimeo',
       url: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1`
+    };
+  }
+
+  // Google Drive file detection
+  if (getGoogleDriveFileId(str)) {
+    return {
+      type: 'gdrive',
+      url: toGoogleDrivePreviewUrl(str)
     };
   }
 
@@ -39,7 +49,11 @@ const MediaPlayer = ({
   itemType = 'movie',
   itemId,
   seasonNumber = 1,
-  episodeNumber = 1
+  episodeNumber = 1,
+  hasNext = false,
+  nextLabel = 'Next Episode',
+  autoPlayNext = true,
+  onNext
 }) => {
   const { updateProgress } = useLibrary();
   const videoRef = useRef(null);
@@ -56,13 +70,38 @@ const MediaPlayer = ({
   const [hasError, setHasError] = useState(false);
   const [activePlayUrl, setActivePlayUrl] = useState(videoUrl || '');
   const [resolvingStream, setResolvingStream] = useState(false);
+  const [webEmbedFallback, setWebEmbedFallback] = useState(false);
+  const [autoNextEnabled, setAutoNextEnabled] = useState(autoPlayNext);
+  const [upNextCountdown, setUpNextCountdown] = useState(null);
   const hideControlsTimeout = useRef(null);
+
+  useEffect(() => {
+    setAutoNextEnabled(autoPlayNext);
+  }, [autoPlayNext]);
+
+  useEffect(() => {
+    setUpNextCountdown(null);
+  }, [videoUrl, episodeNumber, seasonNumber]);
+
+  useEffect(() => {
+    if (upNextCountdown === null) return;
+    if (upNextCountdown <= 0) {
+      setUpNextCountdown(null);
+      if (hasNext && onNext) onNext();
+      return;
+    }
+    const timer = setTimeout(() => {
+      setUpNextCountdown((c) => (c !== null ? c - 1 : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [upNextCountdown, hasNext, onNext]);
 
   const embedData = getEmbedData(activePlayUrl);
   const isEmbed = !!embedData;
 
   useEffect(() => {
     setHasError(false);
+    setWebEmbedFallback(false);
     if (!videoUrl) {
       setActivePlayUrl('');
       setResolvingStream(false);
@@ -70,19 +109,38 @@ const MediaPlayer = ({
     }
 
     const str = videoUrl.trim();
-    // If it's a known web streaming portal page (e.g. onestream.today, /stream/page/):
-    if (/(onestream|streamwish|vidsrc|vidcloud|streamtape|play\.|\/stream\/page\/)/i.test(str)) {
+    const isDirectVideoFile = /\.(mp4|webm|mkv|m3u8|mov|ogg)(\?.*)?$/i.test(str);
+    const isKnownEmbed = !!getEmbedData(str);
+
+    // If it's a web streaming page (e.g. anikoto.cz/watch/..., onestream.today, /stream/page/):
+    if (!isDirectVideoFile && !isKnownEmbed && /^https?:\/\//i.test(str)) {
       setResolvingStream(true);
       API.get(`/movies/resolve-stream?url=${encodeURIComponent(str)}`)
         .then((res) => {
-          if (res.data?.success && res.data?.directUrl) {
+          if (res.data?.deadLink) {
+            if (downloadUrl && downloadUrl.trim() && downloadUrl.trim() !== str) {
+              setActivePlayUrl(downloadUrl.trim());
+              setWebEmbedFallback(false);
+            } else {
+              setActivePlayUrl(str);
+              setHasError(true);
+            }
+          } else if (res.data?.success && res.data?.directUrl) {
             setActivePlayUrl(res.data.directUrl);
+            if (res.data?.isIframeEmbed) {
+              setWebEmbedFallback(true);
+            }
+          } else if (res.data?.canEmbed) {
+            setActivePlayUrl(str);
+            setWebEmbedFallback(true);
           } else {
             setActivePlayUrl(str);
+            setHasError(true);
           }
         })
         .catch(() => {
           setActivePlayUrl(str);
+          setHasError(true);
         })
         .finally(() => {
           setResolvingStream(false);
@@ -215,6 +273,12 @@ const MediaPlayer = ({
     }
   };
 
+  useEffect(() => {
+    return () => {
+      clearTimeout(hideControlsTimeout.current);
+    };
+  }, []);
+
   const handleMouseMove = () => {
     setControlsVisible(true);
     clearTimeout(hideControlsTimeout.current);
@@ -279,11 +343,39 @@ const MediaPlayer = ({
             </div>
           </div>
 
-          {/* Right: Open Stream in New Tab, Download Video Action & Close Button */}
+          {/* Right: Auto Next, Next Ep, Open Stream, Download Video Action & Close Button */}
           <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-            {videoUrl && (
+            {hasNext && onNext && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setAutoNextEnabled((prev) => !prev)}
+                  className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
+                    autoNextEnabled
+                      ? 'bg-[#F43F5E]/20 border-[#F43F5E]/50 text-[#F43F5E]'
+                      : 'bg-white/[0.05] border-white/10 text-white/50 hover:text-white'
+                  }`}
+                  title="Toggle Auto-Play Next Episode"
+                >
+                  <span>Auto Next: {autoNextEnabled ? 'ON' : 'OFF'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUpNextCountdown(null);
+                    onNext();
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#F43F5E]/20 hover:bg-[#F43F5E] text-[#F43F5E] hover:text-white border border-[#F43F5E]/40 text-xs font-bold transition-all active:scale-95 cursor-pointer"
+                  title={nextLabel}
+                >
+                  <SkipForward className="w-3.5 h-3.5 fill-current" />
+                  <span className="hidden sm:inline">Next</span>
+                </button>
+              </>
+            )}
+            {safeExternalUrl(videoUrl) && (
               <a
-                href={videoUrl}
+                href={safeExternalUrl(videoUrl)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-white/80 hover:text-white border border-white/10 text-xs font-semibold transition-all active:scale-95 cursor-pointer"
@@ -294,9 +386,9 @@ const MediaPlayer = ({
               </a>
             )}
 
-            {(downloadUrl || (!isEmbed && videoUrl)) && (
+            {safeExternalUrl(toGoogleDriveDownloadUrl(downloadUrl || (!isEmbed ? videoUrl : ''))) && (
               <a
-                href={downloadUrl || videoUrl}
+                href={safeExternalUrl(toGoogleDriveDownloadUrl(downloadUrl || (!isEmbed ? videoUrl : '')))}
                 target="_blank"
                 rel="noopener noreferrer"
                 download
@@ -332,15 +424,15 @@ const MediaPlayer = ({
                 Extracting clean full HD video stream to play the movie directly without website headers or ads
               </p>
             </div>
-          ) : isEmbed ? (
+          ) : (isEmbed || (webEmbedFallback && safeExternalUrl(activePlayUrl))) ? (
             <div className="w-full h-full bg-black relative flex items-center justify-center">
               <iframe
-                src={embedData.url}
+                src={isEmbed ? embedData.url : safeExternalUrl(activePlayUrl)}
                 title={title || 'Trailer / Video Stream'}
                 className="w-full h-full border-0"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
                 allowFullScreen
-                referrerPolicy="no-referrer"
+                referrerPolicy={embedData?.type === 'youtube' ? 'strict-origin-when-cross-origin' : 'no-referrer'}
               />
             </div>
           ) : activePlayUrl && !hasError ? (
@@ -352,9 +444,47 @@ const MediaPlayer = ({
                 onClick={togglePlay}
                 onTimeUpdate={handleTimeUpdate}
                 onLoadedMetadata={handleLoadedMetadata}
+                onEnded={() => {
+                  setIsPlaying(false);
+                  if (hasNext && onNext && autoNextEnabled) {
+                    setUpNextCountdown(3);
+                  }
+                }}
                 onError={() => setHasError(true)}
                 playsInline
               />
+
+              {/* Up Next Auto-Play Countdown Overlay */}
+              {upNextCountdown !== null && hasNext && onNext && (
+                <div className="absolute inset-0 z-30 bg-black/80 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center space-y-4">
+                  <span className="text-xs font-mono uppercase tracking-widest text-[#F43F5E] font-bold">
+                    Up Next in {upNextCountdown}s
+                  </span>
+                  <h4 className="text-lg sm:text-xl font-black text-white max-w-md truncate">
+                    {nextLabel}
+                  </h4>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUpNextCountdown(null);
+                        onNext();
+                      }}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F43F5E] hover:bg-[#e11d48] text-white text-xs font-bold shadow-lg transition-all cursor-pointer"
+                    >
+                      <SkipForward className="w-4 h-4 fill-current" />
+                      <span>Play Now</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setUpNextCountdown(null)}
+                      className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 hover:text-white text-xs font-semibold transition-all cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Native Controls Overlay (shown only for native video, on hover or pause) */}
               <div
@@ -407,6 +537,20 @@ const MediaPlayer = ({
                       <RotateCcw className="w-5 h-5" />
                     </button>
 
+                    {hasNext && onNext && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUpNextCountdown(null);
+                          onNext();
+                        }}
+                        className="text-white/80 hover:text-[#F43F5E] transition-colors p-1"
+                        title={nextLabel}
+                      >
+                        <SkipForward className="w-5 h-5 fill-current" />
+                      </button>
+                    )}
+
                     <div className="flex items-center gap-2">
                       <button onClick={toggleMute} className="text-white/70 hover:text-white p-1" title={isMuted ? 'Unmute' : 'Mute'}>
                         {isMuted || volume === 0 ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
@@ -424,9 +568,9 @@ const MediaPlayer = ({
                   </div>
 
                   <div className="flex items-center gap-2">
-                    {(downloadUrl || videoUrl) && (
+                    {safeExternalUrl(toGoogleDriveDownloadUrl(downloadUrl || videoUrl)) && (
                       <a
-                        href={downloadUrl || videoUrl}
+                        href={safeExternalUrl(toGoogleDriveDownloadUrl(downloadUrl || videoUrl))}
                         target="_blank"
                         rel="noopener noreferrer"
                         download
@@ -454,10 +598,10 @@ const MediaPlayer = ({
               <p className="text-sm text-white/50 max-w-md mx-auto">
                 Direct in-browser decoding could not be initialized for this stream link. You can open the streaming site directly.
               </p>
-              {videoUrl && (
+              {safeExternalUrl(videoUrl) && (
                 <div className="pt-2">
                   <a
-                    href={videoUrl}
+                    href={safeExternalUrl(videoUrl)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 text-xs font-bold transition-all shadow-md active:scale-95 cursor-pointer"

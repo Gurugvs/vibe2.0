@@ -182,7 +182,7 @@ function DockIconItem({ item, isActive, count, itemAccent, mouseX, hoveredNavPat
               style={{ backgroundColor: itemAccent }}
             />
             <div className="flex flex-col text-left">
-              <span className="text-[9px] font-mono font-bold text-white/40 uppercase tracking-wider">{groupName}</span>
+              <span className="text-[9px] font-mono font-bold text-white/60 uppercase tracking-wider">{groupName}</span>
               <span className="text-xs font-bold text-white tracking-wide">{item.label}</span>
             </div>
             {count !== null && count !== undefined && (
@@ -349,8 +349,8 @@ const AdminLayout = () => {
   }, []);
 
   // Dedicated in-portal admin login state
-  const [adminEmail, setAdminEmail] = useState('admin@vibe.io');
-  const [adminPassword, setAdminPassword] = useState('VibeAdmin2026!');
+  const [adminEmail, setAdminEmail] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
 
@@ -439,18 +439,6 @@ const AdminLayout = () => {
     }
   };
 
-  const handleQuickDemoAdmin = async () => {
-    setLoginLoading(true);
-    setLoginError('');
-    try {
-      await login('admin@vibe.io', 'VibeAdmin2026!');
-    } catch (err) {
-      setLoginError('Could not sign in with demo admin credentials');
-    } finally {
-      setLoginLoading(false);
-    }
-  };
-
   // Compute current page label for breadcrumb and active accent color (unconditional)
   const currentNav = ADMIN_NAV_GROUPS.flatMap(g => g.items).find(item =>
     item.exact ? location.pathname === item.path : location.pathname.startsWith(item.path)
@@ -492,7 +480,7 @@ const AdminLayout = () => {
               <ShieldCheck className="w-6 h-6" />
             </div>
             <h1 className="text-2xl font-black text-white tracking-wider">VIBE CONTROL PORTAL</h1>
-            <p className="text-xs text-[#6D8F63]">Authorized Administration & Platform Operations</p>
+            <p className="text-xs text-[#94B88A]">Authorized Administration & Platform Operations</p>
           </div>
 
           {loginError && (
@@ -503,11 +491,11 @@ const AdminLayout = () => {
 
           <form onSubmit={handleAdminLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#6D8F63] mb-1.5 uppercase font-mono">
+              <label className="block text-xs font-semibold text-[#94B88A] mb-1.5 uppercase font-mono">
                 Administrator Email
               </label>
               <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
                 <input
                   type="email"
                   required
@@ -519,11 +507,11 @@ const AdminLayout = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#6D8F63] mb-1.5 uppercase font-mono">
+              <label className="block text-xs font-semibold text-[#94B88A] mb-1.5 uppercase font-mono">
                 Password
               </label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
                 <input
                   type="password"
                   required
@@ -542,22 +530,6 @@ const AdminLayout = () => {
               {loginLoading ? 'Authenticating...' : 'Enter Admin Control Panel'}
             </button>
           </form>
-
-          {/* 1-Click Instant Demo Access */}
-          <div className="pt-4 border-t border-white/10 text-center space-y-2">
-            <span className="text-[10px] text-[#6D8F63] uppercase tracking-wider block font-mono">
-              Quick 1-Click Evaluation
-            </span>
-            <button
-              type="button"
-              onClick={handleQuickDemoAdmin}
-              disabled={loginLoading}
-              className="w-full py-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-[#39FF88] border border-[#39FF88]/40 text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all"
-            >
-              <Key className="w-4 h-4" />
-              <span>Instant Super Admin Access (Alexander Vance)</span>
-            </button>
-          </div>
 
           <div className="text-center pt-2">
             <Link to="/" className="text-xs text-neutral-400 hover:text-white flex items-center justify-center gap-1">
@@ -593,7 +565,7 @@ const AdminLayout = () => {
           <div className="h-4 w-[1px] bg-white/15 mx-1" />
 
           <div>
-            <div className="flex items-center gap-2 text-[11px] font-mono text-white/40 mb-0.5">
+            <div className="flex items-center gap-2 text-[11px] font-mono text-white/60 mb-0.5">
               <span className="hover:text-white transition-colors cursor-pointer" onClick={() => navigate('/admin')}>
                 ADMIN
               </span>
@@ -694,7 +666,7 @@ const AdminLayout = () => {
                   transition={{ type: 'spring', stiffness: 420, damping: 28 }}
                   className="absolute right-0 top-full mt-2 w-52 p-1.5 rounded-2xl bg-[#0A0D14]/95 backdrop-blur-2xl border border-white/15 shadow-2xl z-50 text-xs space-y-1"
                 >
-                  <div className="px-3 py-1.5 text-[10px] font-mono text-white/40 uppercase tracking-wider border-b border-white/10">
+                  <div className="px-3 py-1.5 text-[10px] font-mono text-white/60 uppercase tracking-wider border-b border-white/10">
                     Public Viewports
                   </div>
                   <Link
@@ -767,7 +739,7 @@ const AdminLayout = () => {
 
       {/* 3. MAIN ENTERPRISE CONTENT AREA */}
       <main className="flex-1 w-full min-w-0 flex flex-col pb-36 overflow-y-auto">
-        <div className="p-6 sm:p-8 flex-1 max-w-[1600px] w-full mx-auto min-h-[calc(100vh-5rem)] flex flex-col">
+        <div className="p-4 sm:p-6 lg:p-8 flex-1 w-full min-h-[calc(100vh-5rem)] flex flex-col">
           <AnimatePresence mode="wait">
             <motion.div
               key={location.pathname}
@@ -791,7 +763,7 @@ const AdminLayout = () => {
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
           className="
-            relative flex items-center gap-1 sm:gap-1.5
+            relative flex items-center gap-1 sm:gap-1.5 max-w-full
             h-13 sm:h-14 px-3 sm:px-3.5 py-1.5
             bg-[#000000]/92 backdrop-blur-3xl
             border border-white/15 rounded-full
@@ -819,31 +791,7 @@ const AdminLayout = () => {
 
           {/* Horizontal Dock Navigation Items Container (Magnetic Proximity Wave) */}
           <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar relative z-10 px-0.5">
-            {/* 1. BRAND V LOGO */}
-            <DockActionButton
-              mouseX={mouseX}
-              hoveredKey="brand-v"
-              setHoveredKey={setHoveredNavPath}
-              currentHovered={hoveredNavPath}
-              to="/admin"
-              className="text-white hover:text-emerald-400 group"
-              tooltip={
-                <>
-                  <span className="text-emerald-400">VIBE Control</span>
-                  <kbd className="px-1.5 py-0.5 text-[9px] font-mono text-emerald-300 bg-white/10 border border-white/15 rounded-md">
-                    Alt+1
-                  </kbd>
-                </>
-              }
-            >
-              <span className="text-sm font-black tracking-wider text-white group-hover:text-emerald-400 transition-colors">V</span>
-              <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#39FF88]" />
-            </DockActionButton>
-
-            {/* Subtle Divider */}
-            <div className="w-[1px] h-4 bg-white/15 mx-0.5 flex-shrink-0" />
-
-            {/* 2. NAVIGATION MODULES (Clean uniform icons, no cluttered vertical dividers!) */}
+            {/* NAVIGATION MODULES (Clean uniform icons, no cluttered vertical dividers!) */}
             <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
               {ADMIN_NAV_GROUPS.flatMap((group) => group.items).map((item) => {
                 const isActive = item.exact
@@ -893,73 +841,6 @@ const AdminLayout = () => {
             >
               <Globe className="w-4 h-4 text-white/70 group-hover:text-emerald-400 group-hover:rotate-45 transition-transform" />
             </DockActionButton>
-
-            {/* 4. USER PROFILE AVATAR & QUICK CONTROLS */}
-            <div className="relative flex-shrink-0" ref={profileMenuRef}>
-              <DockActionButton
-                mouseX={mouseX}
-                hoveredKey="profile-btn"
-                setHoveredKey={setHoveredNavPath}
-                currentHovered={hoveredNavPath}
-                onClick={() => setProfileMenuOpen(!profileMenuOpen)}
-                className="group p-0"
-                tooltip={
-                  !profileMenuOpen ? (
-                    <div className="text-left">
-                      <p className="text-xs font-bold text-white">{user.name}</p>
-                      <p className="text-[10px] text-emerald-400 uppercase font-mono font-bold">{user.role}</p>
-                    </div>
-                  ) : null
-                }
-              >
-                <img
-                  src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
-                  alt={user.name}
-                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-white/20 group-hover:border-emerald-400/70 shadow-sm transition-colors"
-                />
-                <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 border border-[#06080D] shadow-[0_0_6px_#39FF88]" />
-              </DockActionButton>
-
-              {/* Profile Popover Menu (when clicked) */}
-              <AnimatePresence>
-                {profileMenuOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.95, y: 8 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95, y: 8 }}
-                    transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                    className="absolute right-0 bottom-full mb-3 w-56 p-2 rounded-2xl bg-[#070A10]/95 backdrop-blur-2xl border border-white/15 shadow-2xl z-50 text-xs space-y-2"
-                  >
-                    <div className="flex items-center gap-2.5 p-2 rounded-xl bg-white/[0.04] border border-white/[0.06]">
-                      <img
-                        src={user.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80'}
-                        alt=""
-                        className="w-9 h-9 rounded-full object-cover border border-emerald-400"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-bold text-white truncate">{user.name}</p>
-                        <p className="text-[10px] text-emerald-400 uppercase font-mono font-bold">{user.role}</p>
-                      </div>
-                    </div>
-                    <Link
-                      to="/admin/settings"
-                      onClick={() => setProfileMenuOpen(false)}
-                      className="flex items-center gap-2 px-3 py-2 rounded-xl text-white/80 hover:text-white hover:bg-white/[0.06] transition-colors"
-                    >
-                      <Settings className="w-4 h-4 text-emerald-400" />
-                      <span>Admin Settings</span>
-                    </Link>
-                    <button
-                      onClick={logout}
-                      className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors font-semibold"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      <span>Sign Out</span>
-                    </button>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
           </div>
         </div>
       </div>

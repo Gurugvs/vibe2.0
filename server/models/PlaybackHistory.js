@@ -20,4 +20,6 @@ const playbackHistorySchema = new mongoose.Schema({
   timestamps: true
 });
 
+playbackHistorySchema.index({ user: 1, playedAt: -1 });
+
 export default mongoose.model('PlaybackHistory', playbackHistorySchema);

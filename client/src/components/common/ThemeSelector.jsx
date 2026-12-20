@@ -6,10 +6,9 @@ import { useTheme } from '../../themes/ThemeContext';
 export const ThemeQuickDropdown = ({ isOpen, onClose, align = 'right' }) => {
   const { currentTheme, allThemes, themeChoice, isAuto, setTheme } = useTheme();
 
-  if (!isOpen) return null;
-
   return (
     <AnimatePresence>
+      {isOpen && (
       <motion.div
         initial={{ opacity: 0, scale: 0.94, y: 8 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -92,104 +91,147 @@ export const ThemeQuickDropdown = ({ isOpen, onClose, align = 'right' }) => {
           <span className="font-mono">{isAuto ? 'AUTO' : 'CUSTOM'}</span>
         </div>
       </motion.div>
+      )}
     </AnimatePresence>
   );
 };
 
 export const ThemeStudioPanel = () => {
   const { currentTheme, allThemes, themeChoice, isAuto, setTheme } = useTheme();
+  const activeConfig = allThemes[currentTheme] || Object.values(allThemes)[0];
 
   return (
-    <div className="liquid-glass rounded-3xl p-6 sm:p-8 border border-white/15 space-y-6">
-      {/* Title */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2.5">
-            <Palette className="w-5 h-5 text-[#22D3EE]" />
-            <h3 className="text-lg sm:text-xl font-black text-white">Appearance & Theme Studio</h3>
+    <div className="space-y-5">
+      {/* Dynamic Island Header Pill */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-3xl sm:rounded-full bg-[#090B10]/95 backdrop-blur-2xl px-5 py-3 border border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.75)] relative overflow-hidden">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 inset-x-10 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent"
+        />
+        <div className="flex items-center gap-3">
+          <span
+            className="w-3 h-3 rounded-full animate-smooth-aura flex-shrink-0"
+            style={{
+              backgroundColor: activeConfig?.accent || '#22D3EE',
+              boxShadow: `0 0 12px ${activeConfig?.accent || '#22D3EE'}`
+            }}
+          />
+          <div>
+            <h3 className="text-sm sm:text-base font-black text-white leading-tight flex items-center gap-2">
+              <Palette className="w-4 h-4 text-[#22D3EE]" />
+              <span>Appearance & Theme Studio</span>
+            </h3>
+            <p className="text-[11px] text-white/50">
+              Active: <span className="text-white/80 font-semibold">{activeConfig?.name}</span>
+            </p>
           </div>
-          <p className="text-xs sm:text-sm text-white/60">
-            Personalize your VIBE visual atmosphere, glass reflections, and ambient color glows.
-          </p>
         </div>
 
-        <button
+        <motion.button
+          type="button"
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.95 }}
           onClick={() => setTheme('auto')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold border transition-all ${
+          className={`flex items-center justify-center gap-2 px-4 py-1.5 rounded-full text-xs font-bold border transition-all duration-300 cursor-pointer ${
             isAuto
-              ? 'bg-[#39FF88]/20 border-[#39FF88]/40 text-[#39FF88]'
-              : 'liquid-glass border-white/20 text-white hover:bg-white/10'
+              ? 'bg-[#39FF88]/20 border-[#39FF88]/45 text-[#39FF88] shadow-[0_0_18px_rgba(57,255,136,0.25)]'
+              : 'bg-white/[0.06] border-white/15 text-white/80 hover:text-white hover:bg-white/15'
           }`}
         >
           <Sparkles className="w-3.5 h-3.5" />
           <span>{isAuto ? 'Dynamic Sync Active' : 'Enable Dynamic Sync'}</span>
-        </button>
+        </motion.button>
       </div>
 
-      {/* Grid of Theme Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {Object.values(allThemes).map((t) => {
-          const isSelected = !isAuto && themeChoice === t.id;
-          const isCurrentlyActive = currentTheme === t.id;
+      {/* Dynamic Island Theme Capsules Container */}
+      <div className="rounded-[28px] bg-[#090B10]/90 backdrop-blur-2xl p-5 sm:p-6 border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative overflow-hidden">
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 inset-x-12 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
+        />
 
-          return (
-            <button
-              key={t.id}
-              onClick={() => setTheme(t.id)}
-              className={`p-4 rounded-2xl border text-left transition-all duration-300 relative overflow-hidden group ${
-                isSelected
-                  ? 'border-white/40 bg-white/15 shadow-[0_10px_30px_rgba(0,0,0,0.6)] scale-[1.02]'
-                  : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.08] hover:border-white/25'
-              }`}
-            >
-              {/* Subtle Ambient Color Glow */}
-              <div
-                className="absolute -top-10 -right-10 w-28 h-28 rounded-full blur-2xl opacity-20 pointer-events-none group-hover:opacity-40 transition-opacity"
-                style={{ backgroundColor: t.accent }}
-              />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {Object.values(allThemes).map((t, idx) => {
+            const isSelected = !isAuto && themeChoice === t.id;
+            const isCurrentlyActive = currentTheme === t.id;
 
-              <div className="flex items-center justify-between mb-3 relative z-10">
-                {/* Accent Swatch & Preview Bar */}
-                <div className="flex items-center gap-2">
-                  <div
-                    className="w-4 h-4 rounded-full border border-white/30 shadow-md"
-                    style={{ backgroundColor: t.accent, boxShadow: `0 0 12px ${t.accent}88` }}
+            return (
+              <motion.button
+                key={t.id}
+                type="button"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: idx * 0.03, ease: [0.22, 1, 0.36, 1] }}
+                whileHover={{ y: -3, scale: 1.015 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={() => setTheme(t.id)}
+                className={`p-4 rounded-2xl border text-left transition-colors duration-300 relative overflow-hidden group cursor-pointer ${
+                  isSelected || (isCurrentlyActive && isAuto)
+                    ? 'border-white/35 bg-white/[0.09] shadow-[0_12px_30px_rgba(0,0,0,0.6)]'
+                    : 'border-white/10 bg-white/[0.025] hover:bg-white/[0.06] hover:border-white/25'
+                }`}
+              >
+                {/* Morphing Dynamic Island Active Glow */}
+                {(isSelected || (isCurrentlyActive && isAuto)) && (
+                  <motion.div
+                    layoutId="activeThemeIslandGlow"
+                    transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+                    className="absolute inset-0 rounded-2xl pointer-events-none"
+                    style={{
+                      boxShadow: `inset 0 0 24px ${t.accent}25, 0 0 20px ${t.accent}20`,
+                      border: `1px solid ${t.accent}66`
+                    }}
                   />
-                  <span className="text-[11px] font-mono tracking-wider font-bold uppercase text-white/50">
-                    {t.tag}
-                  </span>
+                )}
+
+                {/* Subtle Ambient Color Glow */}
+                <div
+                  className="absolute -top-10 -right-10 w-28 h-28 rounded-full blur-2xl opacity-20 pointer-events-none group-hover:opacity-45 transition-opacity duration-500"
+                  style={{ backgroundColor: t.accent }}
+                />
+
+                <div className="flex items-center justify-between mb-3 relative z-10">
+                  <div className="flex items-center gap-2">
+                    <div
+                      className="w-3.5 h-3.5 rounded-full border border-white/30"
+                      style={{ backgroundColor: t.accent, boxShadow: `0 0 10px ${t.accent}` }}
+                    />
+                    <span className="text-[11px] font-mono tracking-wider font-bold uppercase text-white/55">
+                      {t.tag}
+                    </span>
+                  </div>
+
+                  {isSelected ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#39FF88]/20 text-[#39FF88] border border-[#39FF88]/40 flex items-center gap-1">
+                      <Check className="w-3 h-3" /> Selected
+                    </span>
+                  ) : isCurrentlyActive && isAuto ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-white/85 border border-white/20">
+                      Live Auto
+                    </span>
+                  ) : null}
                 </div>
 
-                {isSelected ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#39FF88]/20 text-[#39FF88] border border-[#39FF88]/40 flex items-center gap-1">
-                    <Check className="w-3 h-3" /> Selected
-                  </span>
-                ) : isCurrentlyActive && isAuto ? (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-white/80 border border-white/20">
-                    Live Auto
-                  </span>
-                ) : null}
-              </div>
+                <div className="space-y-1 relative z-10">
+                  <h4 className="text-sm font-extrabold text-white">
+                    {t.name}
+                  </h4>
+                  <p className="text-xs text-white/60 line-clamp-2">
+                    {t.description}
+                  </p>
+                </div>
 
-              <div className="space-y-1 relative z-10">
-                <h4 className="text-sm font-extrabold text-white group-hover:text-white transition-colors">
-                  {t.name}
-                </h4>
-                <p className="text-xs text-white/60 line-clamp-2">
-                  {t.description}
-                </p>
-              </div>
-
-              {/* Theme Palette Strip Preview */}
-              <div className="mt-3.5 pt-3 border-t border-white/10 flex items-center gap-1.5 relative z-10">
-                <div className="flex-1 h-2 rounded-full" style={{ backgroundColor: t.bg, border: '1px solid rgba(255,255,255,0.2)' }} title="Background" />
-                <div className="flex-1 h-2 rounded-full" style={{ backgroundColor: t.surface }} title="Glass Surface" />
-                <div className="flex-1 h-2 rounded-full" style={{ backgroundColor: t.border }} title="Border Reflection" />
-                <div className="flex-1 h-2 rounded-full" style={{ backgroundColor: t.accent, boxShadow: `0 0 8px ${t.accent}` }} title="Accent Glow" />
-              </div>
-            </button>
-          );
-        })}
+                {/* Theme Palette Strip Preview */}
+                <div className="mt-3.5 pt-3 border-t border-white/10 flex items-center gap-1.5 relative z-10">
+                  <div className="flex-1 h-2 rounded-full" style={{ backgroundColor: t.bg, border: '1px solid rgba(255,255,255,0.2)' }} title="Background" />
+                  <div className="flex-1 h-2 rounded-full" style={{ backgroundColor: t.surface }} title="Glass Surface" />
+                  <div className="flex-1 h-2 rounded-full" style={{ backgroundColor: t.border }} title="Border Reflection" />
+                  <div className="flex-1 h-2 rounded-full" style={{ backgroundColor: t.accent, boxShadow: `0 0 8px ${t.accent}` }} title="Accent Glow" />
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

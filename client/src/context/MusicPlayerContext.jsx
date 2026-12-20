@@ -59,6 +59,12 @@ export const MusicPlayerProvider = ({ children }) => {
 
   const audioRef = useRef(new Audio());
   const ytPlayerRef = useRef(null);
+  const isRepeatRef = useRef(isRepeat);
+  const handleNextRef = useRef(null);
+
+  useEffect(() => {
+    isRepeatRef.current = isRepeat;
+  }, [isRepeat]);
 
   // Native HTML5 Audio event listeners
   useEffect(() => {
@@ -121,11 +127,16 @@ export const MusicPlayerProvider = ({ children }) => {
 
     if (newQueue && newQueue.length > 0) {
       setQueue(newQueue);
-      const index = newQueue.findIndex(t => t._id === track._id);
+      const index = track._id ? newQueue.findIndex(t => t._id === track._id) : 0;
       setQueueIndex(index !== -1 ? index : 0);
-    } else if (!queue.some(t => t._id === track._id)) {
-      setQueue(prev => [...prev, track]);
-      setQueueIndex(queue.length);
+    } else {
+      const existingIndex = track._id ? queue.findIndex(t => t._id === track._id) : -1;
+      if (existingIndex !== -1) {
+        setQueueIndex(existingIndex);
+      } else {
+        setQueue(prev => [...prev, track]);
+        setQueueIndex(queue.length);
+      }
     }
 
     setCurrentTrack(track);
@@ -186,11 +197,11 @@ export const MusicPlayerProvider = ({ children }) => {
                   } else if (e.data === 2) {
                     setIsPlaying(false);
                   } else if (e.data === 0) {
-                    if (isRepeat) {
+                    if (isRepeatRef.current) {
                       e.target.seekTo(0, true);
                       e.target.playVideo();
-                    } else {
-                      handleNext();
+                    } else if (handleNextRef.current) {
+                      handleNextRef.current();
                     }
                   }
                 },
@@ -272,6 +283,7 @@ export const MusicPlayerProvider = ({ children }) => {
     setQueueIndex(nextIdx);
     playTrack(queue[nextIdx]);
   };
+  handleNextRef.current = handleNext;
 
   const handlePrev = () => {
     if (queue.length === 0) return;

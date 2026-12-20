@@ -30,13 +30,13 @@ const GlassButton = ({
     } else if (currentTheme === 'admin') {
       variantStyle = 'bg-[#39FF88] text-[#000000] font-bold hover:shadow-glow-emerald hover:bg-[#52ff97]';
     } else if (currentTheme === 'anime') {
-      variantStyle = 'bg-[#D41514] text-[#F5F3EF] font-bold hover:shadow-glow-crimson hover:bg-[#e6201f]';
+      variantStyle = 'bg-[#F43F5E] text-[#F5F3EF] font-bold hover:shadow-glow-crimson hover:bg-[#fb7185]';
     } else if (currentTheme === 'games') {
-      variantStyle = 'bg-[#A31C1B] text-[#F5F3EF] font-bold hover:bg-[#b82221] border border-red-500/30';
+      variantStyle = 'bg-[#22D3EE] text-[#08090B] font-bold hover:bg-[#38BDF8] border border-cyan-400/30';
     } else if (currentTheme === 'music') {
-      variantStyle = 'bg-[#E10600] text-[#F5F3EF] font-bold hover:shadow-glow-signal hover:bg-[#f5140e]';
+      variantStyle = 'bg-[#A855F7] text-[#F5F3EF] font-bold hover:shadow-glow-signal hover:bg-[#b96df8]';
     } else if (currentTheme === 'movies') {
-      variantStyle = 'bg-[#D21319] text-[#F5F3EF] font-bold hover:bg-[#e41c22] border border-red-500/20';
+      variantStyle = 'bg-[#6366F1] text-[#F5F3EF] font-bold hover:bg-[#7577f5] border border-indigo-400/30';
     } else {
       variantStyle = 'bg-white text-black font-semibold hover:bg-neutral-200';
     }

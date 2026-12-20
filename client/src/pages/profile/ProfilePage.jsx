@@ -22,7 +22,9 @@ import {
   CheckCircle2,
   Eye,
   Film as FilmIcon,
-  Radio
+  Radio,
+  Camera,
+  Upload
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLibrary } from '../../context/LibraryContext';
@@ -33,6 +35,15 @@ import GameCard from '../../components/cards/GameCard';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
 import { ThemeStudioPanel } from '../../components/common/ThemeSelector';
+
+const PRESET_AVATARS = [
+  'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80',
+  'https://images.unsplash.com/photo-1570295999919-56ceb5ecca61?auto=format&fit=crop&w=300&q=80',
+  'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=300&q=80',
+  'https://images.unsplash.com/photo-1527980965255-d3b416303d12?auto=format&fit=crop&w=300&q=80',
+  'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=300&q=80',
+  'https://images.unsplash.com/photo-1566492031773-4f4e44671857?auto=format&fit=crop&w=300&q=80'
+];
 
 const ProfilePage = () => {
   const { user, logout, updateProfile } = useAuth();
@@ -74,7 +85,9 @@ const ProfilePage = () => {
 
   useEffect(() => {
     const tab = searchParams.get('tab');
-    if (tab && ['movies', 'anime', 'songs', 'games', 'playlists', 'settings'].includes(tab)) {
+    if (tab === 'songs') {
+      setActiveTab('music');
+    } else if (tab && ['movies', 'anime', 'music', 'games', 'playlists', 'settings'].includes(tab)) {
       setActiveTab(tab);
     }
   }, [searchParams]);
@@ -96,7 +109,6 @@ const ProfilePage = () => {
       setName(user.name);
       setAvatar(user.avatar);
       setBio(user.bio);
-      refreshLibrary();
     }
   }, [user]);
 
@@ -129,77 +141,75 @@ const ProfilePage = () => {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen pb-36 w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-24 sm:pt-28 space-y-10">
+    <div className="min-h-screen pb-36 w-full px-4 sm:px-8 lg:px-12 xl:px-16 pt-24 sm:pt-28 space-y-8">
       {/* USER PROFILE HEADER CARD */}
       <div className="liquid-glass-elevated rounded-3xl p-6 sm:p-8 border border-white/15 relative overflow-hidden">
-        <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
-          {/* Avatar */}
-          <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-amber-400 shadow-glow-gold flex-shrink-0">
-            <img
-              src={user.avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=300&q=80'}
-              alt={user.name}
-              className="w-full h-full object-cover"
-            />
-          </div>
+        {/* Ambient Header Glow */}
+        <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-amber-400/10 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#39FF88]/10 blur-3xl pointer-events-none" />
+        <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/40 to-transparent" />
 
-          {/* User Details */}
-          <div className="flex-1 space-y-2">
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
-              <h1 className="text-2xl sm:text-3xl font-black text-white">{user.name}</h1>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-amber-400/20 text-amber-300 border border-amber-400/30">
-                {user.role}
-              </span>
-            </div>
-
-            <p className="text-xs sm:text-sm text-white/50">{user.email}</p>
-            <p className="text-xs sm:text-sm text-white/70 max-w-xl leading-relaxed">
-              {user.bio || 'Entertainment enthusiast on VIBE.'}
-            </p>
-
-            {/* Actions */}
-            <div className="flex items-center justify-center sm:justify-start gap-3 pt-3">
+        <div className="relative z-10 flex flex-col lg:flex-row items-center lg:items-center justify-between gap-6 text-center lg:text-left">
+          <div className="flex flex-col sm:flex-row items-center gap-6">
+            {/* Avatar with Edit Icon Button */}
+            <div className="relative flex-shrink-0 group">
               <button
+                type="button"
                 onClick={() => setIsEditProfileOpen(true)}
-                className="px-4 py-2 rounded-xl liquid-glass text-xs font-semibold text-white hover:bg-white/10 flex items-center gap-1.5 transition-all"
+                className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full overflow-hidden border-2 border-amber-400 shadow-glow-gold block cursor-pointer focus:outline-none"
+                title="Change Profile Picture"
               >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>Edit Profile</span>
+                <img
+                  src={user.avatar || PRESET_AVATARS[0]}
+                  alt={user.name}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <Camera className="w-6 h-6 text-amber-400" />
+                </div>
               </button>
-
               <button
-                onClick={() => {
-                  setActiveTab('settings');
-                  setSearchParams({ tab: 'settings' });
-                }}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all ${
-                  activeTab === 'settings'
-                    ? 'bg-amber-400 text-black font-bold shadow-lg shadow-amber-400/20'
-                    : 'liquid-glass text-white/80 hover:text-white hover:bg-white/10'
-                }`}
+                type="button"
+                onClick={() => setIsEditProfileOpen(true)}
+                className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-amber-400 hover:bg-amber-300 text-black border-2 border-[#0B0E14] flex items-center justify-center shadow-lg transition-transform hover:scale-110 active:scale-95 cursor-pointer"
+                title="Edit Profile Avatar"
               >
-                <Sliders className="w-3.5 h-3.5" />
-                <span>Preferences</span>
-              </button>
-
-              <button
-                onClick={logout}
-                className="px-4 py-2 rounded-xl liquid-glass text-xs font-semibold text-red-400 hover:bg-red-500/10 flex items-center gap-1.5 transition-all"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out</span>
+                <Camera className="w-4 h-4" />
               </button>
             </div>
-          </div>
 
-          {/* Stats Badges */}
-          <div className="flex sm:flex-col gap-3 justify-center">
-            <div className="liquid-glass px-4 py-2.5 rounded-2xl text-center border border-white/10 min-w-[90px]">
-              <span className="text-[10px] text-white/40 uppercase font-bold block">SAVED</span>
-              <span className="text-lg font-black text-amber-400">{library.total || 0}</span>
-            </div>
-            <div className="liquid-glass px-4 py-2.5 rounded-2xl text-center border border-white/10 min-w-[90px]">
-              <span className="text-[10px] text-white/40 uppercase font-bold block">PLAYLISTS</span>
-              <span className="text-lg font-black text-white">{playlists.length}</span>
+            {/* User Details */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">{user.name}</h1>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                  {user.role}
+                </span>
+              </div>
+
+              <p className="text-xs sm:text-sm text-white/50">{user.email}</p>
+              <p className="text-xs sm:text-sm text-white/70 max-w-xl leading-relaxed">
+                {user.bio || 'Entertainment enthusiast on VIBE.'}
+              </p>
+
+              {/* Actions */}
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-2">
+                <button
+                  onClick={() => setIsEditProfileOpen(true)}
+                  className="px-4 py-2 rounded-xl liquid-glass text-xs font-semibold text-white hover:bg-white/10 flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit Profile</span>
+                </button>
+
+                <button
+                  onClick={logout}
+                  className="px-4 py-2 rounded-xl liquid-glass text-xs font-semibold text-red-400 hover:bg-red-500/10 flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -208,66 +218,63 @@ const ProfilePage = () => {
       {/* MY LIBRARY & PREFERENCES NAVIGATION TABS */}
       <div>
         <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6 overflow-x-auto gap-4">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => { setActiveTab('movies'); setSearchParams({ tab: 'movies' }); }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-                activeTab === 'movies' ? 'bg-[#D21319] text-white shadow-lg' : 'liquid-glass text-white/60 hover:text-white'
-              }`}
-            >
-              <Film className="w-4 h-4" />
-              <span>Movies ({library.movies?.length || 0})</span>
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('anime'); setSearchParams({ tab: 'anime' }); }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-                activeTab === 'anime' ? 'bg-[#D41514] text-white shadow-lg' : 'liquid-glass text-white/60 hover:text-white'
-              }`}
-            >
-              <Tv className="w-4 h-4" />
-              <span>Anime ({library.anime?.length || 0})</span>
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('music'); setSearchParams({ tab: 'music' }); }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-                activeTab === 'music' ? 'bg-[#E10600] text-white shadow-lg' : 'liquid-glass text-white/60 hover:text-white'
-              }`}
-            >
-              <Music className="w-4 h-4" />
-              <span>Songs ({library.songs?.length || 0})</span>
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('games'); setSearchParams({ tab: 'games' }); }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-                activeTab === 'games' ? 'bg-[#A31C1B] text-white shadow-lg' : 'liquid-glass text-white/60 hover:text-white'
-              }`}
-            >
-              <Gamepad2 className="w-4 h-4" />
-              <span>Games ({library.games?.length || 0})</span>
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('playlists'); setSearchParams({ tab: 'playlists' }); }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-                activeTab === 'playlists' ? 'bg-[#FFC900] text-black shadow-lg' : 'liquid-glass text-white/60 hover:text-white'
-              }`}
-            >
-              <ListMusic className="w-4 h-4" />
-              <span>Playlists ({playlists.length})</span>
-            </button>
-
-            <button
-              onClick={() => { setActiveTab('settings'); setSearchParams({ tab: 'settings' }); }}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
-                activeTab === 'settings' ? 'bg-[#39FF88] text-black shadow-lg shadow-[#39FF88]/20' : 'liquid-glass text-white/60 hover:text-white'
-              }`}
-            >
-              <Sliders className="w-4 h-4" />
-              <span>Settings</span>
-            </button>
+          <div className="relative overflow-hidden inline-flex items-center gap-1 p-1.5 rounded-2xl liquid-glass-living border border-white/20">
+            {/* Continuous Liquid Glass Sheen Sweep Across the Bar */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 w-1/3 bg-gradient-to-r from-transparent via-white/15 to-transparent"
+              style={{ animation: 'glassSheenSweep 5s ease-in-out infinite' }}
+            />
+            {[
+              { id: 'movies', label: `Movies (${library.movies?.length || 0})`, icon: Film, accent: '#EF4444' },
+              { id: 'anime', label: `Anime (${library.anime?.length || 0})`, icon: Tv, accent: '#F43F5E' },
+              { id: 'music', label: `Songs (${library.songs?.length || 0})`, icon: Music, accent: '#A855F7' },
+              { id: 'games', label: `Games (${library.games?.length || 0})`, icon: Gamepad2, accent: '#22D3EE' },
+              { id: 'playlists', label: `Playlists (${playlists.length})`, icon: ListMusic, accent: '#FFC900' },
+              { id: 'settings', label: 'Settings', icon: Sliders, accent: '#39FF88' }
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => { setActiveTab(tab.id); setSearchParams({ tab: tab.id }); }}
+                  className={`group relative z-10 flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-300 cursor-pointer active:scale-95 ${
+                    isActive
+                      ? 'text-white'
+                      : 'text-white/55 hover:text-white'
+                  }`}
+                  style={
+                    isActive
+                      ? {
+                          background: `radial-gradient(circle at center, ${tab.accent}30 0%, transparent 75%)`,
+                          textShadow: `0 0 14px ${tab.accent}90`
+                        }
+                      : undefined
+                  }
+                >
+                  <Icon
+                    className="w-4 h-4 transition-transform duration-300 group-hover:scale-110"
+                    style={{
+                      color: isActive ? tab.accent : undefined,
+                      filter: isActive ? `drop-shadow(0 0 6px ${tab.accent})` : undefined
+                    }}
+                  />
+                  <span className="whitespace-nowrap">{tab.label}</span>
+                  {/* Subtle Liquid Glow Indicator Under Active Tab */}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute bottom-0.5 inset-x-3 h-0.5 rounded-full transition-all duration-300"
+                      style={{
+                        backgroundColor: tab.accent,
+                        boxShadow: `0 0 10px ${tab.accent}`
+                      }}
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
 
           {activeTab === 'playlists' && (
@@ -292,7 +299,7 @@ const ProfilePage = () => {
               </div>
             ) : (
               <div className="text-center py-16 liquid-glass rounded-3xl border border-white/10">
-                <Bookmark className="w-10 h-10 text-white/30 mx-auto mb-2" />
+                <Bookmark className="w-10 h-10 text-white/60 mx-auto mb-2" />
                 <p className="text-sm font-bold text-white">Your movie watchlist is empty</p>
                 <p className="text-xs text-white/50 mt-1">Explore movies and click the bookmark icon to save titles.</p>
               </div>
@@ -310,7 +317,7 @@ const ProfilePage = () => {
               </div>
             ) : (
               <div className="text-center py-16 liquid-glass rounded-3xl border border-white/10">
-                <Bookmark className="w-10 h-10 text-white/30 mx-auto mb-2" />
+                <Bookmark className="w-10 h-10 text-white/60 mx-auto mb-2" />
                 <p className="text-sm font-bold text-white">Your anime watchlist is empty</p>
                 <p className="text-xs text-white/50 mt-1">Explore the Crimson Anime zone to save series.</p>
               </div>
@@ -328,7 +335,7 @@ const ProfilePage = () => {
               </div>
             ) : (
               <div className="text-center py-16 liquid-glass rounded-3xl border border-white/10">
-                <Music className="w-10 h-10 text-white/30 mx-auto mb-2" />
+                <Music className="w-10 h-10 text-white/60 mx-auto mb-2" />
                 <p className="text-sm font-bold text-white">No saved tracks yet</p>
                 <p className="text-xs text-white/50 mt-1">Save your favorite songs from the Music section.</p>
               </div>
@@ -346,7 +353,7 @@ const ProfilePage = () => {
               </div>
             ) : (
               <div className="text-center py-16 liquid-glass rounded-3xl border border-white/10">
-                <Gamepad2 className="w-10 h-10 text-white/30 mx-auto mb-2" />
+                <Gamepad2 className="w-10 h-10 text-white/60 mx-auto mb-2" />
                 <p className="text-sm font-bold text-white">No games in your collection</p>
                 <p className="text-xs text-white/50 mt-1">Explore and bookmark games for instant access.</p>
               </div>
@@ -368,7 +375,7 @@ const ProfilePage = () => {
                         <h4 className="text-base font-bold text-white truncate">{pl.title}</h4>
                         <button
                           onClick={() => deletePlaylist(pl._id)}
-                          className="p-1 rounded-lg text-white/40 hover:text-red-400 hover:bg-white/10"
+                          className="p-1 rounded-lg text-white/60 hover:text-red-400 hover:bg-white/10"
                           title="Delete Playlist"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -388,7 +395,7 @@ const ProfilePage = () => {
               </div>
             ) : (
               <div className="text-center py-16 liquid-glass rounded-3xl border border-white/10">
-                <ListMusic className="w-10 h-10 text-white/30 mx-auto mb-2" />
+                <ListMusic className="w-10 h-10 text-white/60 mx-auto mb-2" />
                 <p className="text-sm font-bold text-white">No custom playlists created</p>
                 <p className="text-xs text-white/50 mt-1">Click "New Playlist" above to start your first playlist.</p>
               </div>
@@ -398,158 +405,148 @@ const ProfilePage = () => {
 
         {/* SETTINGS & PLAYBACK PREFERENCES TAB */}
         {activeTab === 'settings' && (
-          <div className="space-y-6 max-w-4xl">
-            {/* THEME & APPEARANCE STUDIO */}
-            <ThemeStudioPanel />
-
-            {/* Header / Saved Feedback Bar */}
-            <div className="liquid-glass-elevated rounded-2xl p-6 border border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2.5">
-                  <Sliders className="w-5 h-5 text-[#39FF88]" />
-                  <h3 className="text-lg font-black text-white">Playback & Experience Preferences</h3>
-                </div>
-                <p className="text-xs sm:text-sm text-white/60 mt-1">
-                  Manage cinema trailer audio, hero action controls, and media autoplay behavior.
-                </p>
-              </div>
-
-              {savedFeedback ? (
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#39FF88]/20 border border-[#39FF88]/40 text-[#39FF88] text-xs font-bold animate-fade-in">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Preferences Saved</span>
-                </div>
-              ) : (
-                <span className="text-[11px] text-white/40 font-mono">Changes persist automatically</span>
-              )}
+          <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            {/* LEFT COLUMN: THEME & APPEARANCE STUDIO (7 cols) */}
+            <div className="xl:col-span-7">
+              <ThemeStudioPanel />
             </div>
 
-            {/* CINEMA & TRAILER SETTINGS CARD */}
-            <div className="liquid-glass rounded-3xl p-6 sm:p-8 border border-white/10 space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                <div className="flex items-center gap-2.5">
-                  <Film className="w-4 h-4 text-amber-400" />
-                  <h4 className="text-sm font-bold text-white uppercase tracking-wider">
-                    Movie Details & Live Trailer Experience
-                  </h4>
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400/80 bg-amber-400/10 px-2 py-0.5 rounded-md border border-amber-400/20">
-                  Cinema Engine
-                </span>
-              </div>
-
-              {/* Setting 1: Autoplay Trailer Audio */}
-              <div className="flex items-start justify-between gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-white/20 transition-all">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Volume2 className="w-4 h-4 text-[#39FF88]" />
-                    <span className="text-sm font-bold text-white">Autoplay Trailer Audio</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#39FF88]/15 text-[#39FF88] font-bold border border-[#39FF88]/30">
-                      Recommended
-                    </span>
+            {/* RIGHT COLUMN: DYNAMIC ISLAND PLAYBACK & EXPERIENCE (5 cols) */}
+            <div className="xl:col-span-5 space-y-5">
+              {/* Dynamic Island Status Header Pill */}
+              <div className="flex justify-center sm:justify-between items-center rounded-full bg-[#090B10]/95 backdrop-blur-2xl px-5 py-3 border border-white/15 shadow-[0_12px_36px_rgba(0,0,0,0.75)] relative overflow-hidden">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 inset-x-8 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent"
+                />
+                <div className="flex items-center gap-3">
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="animate-smooth-aura absolute inline-flex h-full w-full rounded-full bg-[#39FF88] opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#39FF88]" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm sm:text-base font-black text-white leading-tight">
+                      Playback & Experience
+                    </h3>
+                    <p className="text-[11px] text-white/50">
+                      Movies, Games & Anime Trailer Controls
+                    </p>
                   </div>
-                  <p className="text-xs text-white/60 leading-relaxed max-w-xl">
-                    When opening any movie details page, immediately start playing the background trailer with sound active.
-                  </p>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleTogglePref('vibe_autoplay_trailer_audio', !prefTrailerAudio, setPrefTrailerAudio)}
-                  className={`w-13 h-7 rounded-full p-1 transition-colors duration-300 relative flex-shrink-0 cursor-pointer ${
-                    prefTrailerAudio ? 'bg-[#39FF88]' : 'bg-white/20'
-                  }`}
-                  aria-label="Toggle Autoplay Trailer Audio"
-                >
-                  <div
-                    className={`w-5 h-5 rounded-full bg-black shadow-md transition-transform duration-300 ${
-                      prefTrailerAudio ? 'translate-x-6' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-              </div>
-
-              {/* Setting 2: Show Floating Sound Control Button (Hidden by default) */}
-              <div className="flex items-start justify-between gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-white/20 transition-all">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Eye className="w-4 h-4 text-sky-400" />
-                    <span className="text-sm font-bold text-white">Show Trailer Audio Button</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white/60 font-semibold border border-white/15">
-                      Default: Hidden
-                    </span>
+                {savedFeedback && (
+                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#39FF88]/20 border border-[#39FF88]/40 text-[#39FF88] text-[11px] font-bold animate-login-card-enter whitespace-nowrap">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Synced</span>
                   </div>
-                  <p className="text-xs text-white/60 leading-relaxed max-w-xl">
-                    Display the floating <code className="text-sky-300 font-mono text-[11px] bg-black/40 px-1 py-0.5 rounded border border-white/10">[🔊 Unmute / Mute Trailer]</code> button in the top-right header of movie pages. When disabled, the button is hidden for a clean cinematic view.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleTogglePref('vibe_show_trailer_sound_btn', !prefShowTrailerBtn, setPrefShowTrailerBtn)}
-                  className={`w-13 h-7 rounded-full p-1 transition-colors duration-300 relative flex-shrink-0 cursor-pointer ${
-                    prefShowTrailerBtn ? 'bg-[#39FF88]' : 'bg-white/20'
-                  }`}
-                  aria-label="Toggle Show Trailer Audio Button"
-                >
-                  <div
-                    className={`w-5 h-5 rounded-full bg-black shadow-md transition-transform duration-300 ${
-                      prefShowTrailerBtn ? 'translate-x-6' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
+                )}
               </div>
 
-              {/* Setting 3: Ambient Video Trailer Loop */}
-              <div className="flex items-start justify-between gap-4 p-4 rounded-2xl bg-white/[0.03] border border-white/10 hover:border-white/20 transition-all">
-                <div className="space-y-1">
+              {/* DYNAMIC ISLAND CONTROL CAPSULE */}
+              <div className="rounded-[28px] bg-[#090B10]/90 backdrop-blur-2xl p-5 sm:p-6 border border-white/15 shadow-[0_20px_50px_rgba(0,0,0,0.8)] space-y-3.5 relative overflow-hidden">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-0 inset-x-12 h-px bg-gradient-to-r from-transparent via-[#39FF88]/40 to-transparent"
+                />
+                <div className="flex items-center justify-between pb-3 border-b border-white/10">
                   <div className="flex items-center gap-2">
-                    <Sparkles className="w-4 h-4 text-amber-400" />
-                    <span className="text-sm font-bold text-white">Ambient Background Video</span>
+                    <Film className="w-4 h-4 text-amber-400" />
+                    <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                      Trailer Engine
+                    </h4>
                   </div>
-                  <p className="text-xs text-white/60 leading-relaxed max-w-xl">
-                    Stream video trailers in the hero background behind movie information. If disabled, a crisp static backdrop image will be displayed instead.
-                  </p>
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400/90 bg-amber-400/10 px-2.5 py-0.5 rounded-full border border-amber-400/25">
+                    Movies • Games • Anime
+                  </span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleTogglePref('vibe_ambient_trailer_video', !prefAmbientVideo, setPrefAmbientVideo)}
-                  className={`w-13 h-7 rounded-full p-1 transition-colors duration-300 relative flex-shrink-0 cursor-pointer ${
-                    prefAmbientVideo ? 'bg-[#39FF88]' : 'bg-white/20'
-                  }`}
-                  aria-label="Toggle Ambient Background Video"
-                >
-                  <div
-                    className={`w-5 h-5 rounded-full bg-black shadow-md transition-transform duration-300 ${
-                      prefAmbientVideo ? 'translate-x-6' : 'translate-x-0'
-                    }`}
-                  />
-                </button>
-              </div>
-            </div>
+                {[
+                  {
+                    key: 'vibe_ambient_trailer_video',
+                    title: 'Background Trailer Playback',
+                    desc: 'Play or stop background video trailers on Movie, Game, and Anime pages.',
+                    enabled: prefAmbientVideo,
+                    setter: setPrefAmbientVideo,
+                    onLabel: 'Playing',
+                    offLabel: 'Stopped',
+                    icon: Sparkles,
+                    iconColor: 'text-amber-400'
+                  },
+                  {
+                    key: 'vibe_autoplay_trailer_audio',
+                    title: 'Background Trailer Audio',
+                    desc: 'Unmute or mute background trailer audio across Movie, Game, and Anime pages.',
+                    enabled: prefTrailerAudio,
+                    setter: setPrefTrailerAudio,
+                    onLabel: 'Unmuted',
+                    offLabel: 'Muted',
+                    icon: prefTrailerAudio ? Volume2 : VolumeX,
+                    iconColor: prefTrailerAudio ? 'text-[#39FF88]' : 'text-white/50'
+                  },
+                  {
+                    key: 'vibe_show_trailer_sound_btn',
+                    title: 'Show Trailer Audio Button',
+                    desc: 'Display the floating Unmute / Mute button in the top-right header of movie pages.',
+                    enabled: prefShowTrailerBtn,
+                    setter: setPrefShowTrailerBtn,
+                    onLabel: 'Visible',
+                    offLabel: 'Hidden',
+                    icon: Eye,
+                    iconColor: 'text-sky-400'
+                  }
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.key}
+                      onClick={() => handleTogglePref(item.key, !item.enabled, item.setter)}
+                      className={`group flex items-center justify-between gap-4 p-4 rounded-2xl border transition-all duration-300 cursor-pointer ${
+                        item.enabled
+                          ? 'bg-white/[0.06] border-[#39FF88]/30 shadow-[0_8px_24px_rgba(57,255,136,0.08)]'
+                          : 'bg-white/[0.025] border-white/10 hover:bg-white/[0.05] hover:border-white/20'
+                      }`}
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Icon className={`w-4 h-4 ${item.iconColor}`} />
+                          <span className="text-sm font-bold text-white">{item.title}</span>
+                          <span
+                            className={`text-[10px] px-2.5 py-0.5 rounded-full font-bold border transition-colors ${
+                              item.enabled
+                                ? 'bg-[#39FF88]/15 text-[#39FF88] border-[#39FF88]/30'
+                                : 'bg-white/10 text-white/55 border-white/15'
+                            }`}
+                          >
+                            {item.enabled ? item.onLabel : item.offLabel}
+                          </span>
+                        </div>
+                        <p className="text-xs text-white/55 leading-relaxed">
+                          {item.desc}
+                        </p>
+                      </div>
 
-            {/* AUDIO & MUSIC PLAYER CARD */}
-            <div className="liquid-glass rounded-3xl p-6 sm:p-8 border border-white/10 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-white/10">
-                <div className="flex items-center gap-2.5">
-                  <Music className="w-4 h-4 text-[#E10600]" />
-                  <h4 className="text-sm font-bold text-white uppercase tracking-wider">
-                    Audio Streaming Fidelity
-                  </h4>
-                </div>
-                <span className="text-[10px] font-mono text-white/50">320kbps Hi-Fi Enabled</span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
-                  <span className="text-xs font-bold text-white block">Lossless Sound Processing</span>
-                  <p className="text-[11px] text-white/50 mt-0.5">High-definition audio equalization and spatial separation.</p>
-                </div>
-                <div className="p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
-                  <span className="text-xs font-bold text-white block">Persistent Global Music Player</span>
-                  <p className="text-[11px] text-white/50 mt-0.5">Continuous music playback while navigating across movies and anime.</p>
-                </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleTogglePref(item.key, !item.enabled, item.setter);
+                        }}
+                        className={`w-12 h-7 rounded-full p-1 transition-all duration-300 relative flex-shrink-0 cursor-pointer ${
+                          item.enabled
+                            ? 'bg-[#39FF88] shadow-[0_0_16px_rgba(57,255,136,0.45)]'
+                            : 'bg-white/20'
+                        }`}
+                        aria-label={`Toggle ${item.title}`}
+                      >
+                        <div
+                          className={`w-5 h-5 rounded-full bg-[#090B10] shadow-md transition-transform duration-300 ease-out ${
+                            item.enabled ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -576,12 +573,79 @@ const ProfilePage = () => {
             />
           </div>
 
+          {/* Avatar Preview & Upload / Presets */}
+          <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 space-y-3">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-amber-400 flex-shrink-0 bg-black">
+                <img
+                  src={avatar || PRESET_AVATARS[0]}
+                  alt="Avatar Preview"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+              <div className="flex-1 space-y-1.5">
+                <span className="text-xs font-bold text-white block">Profile Avatar Icon</span>
+                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/30 text-xs font-bold cursor-pointer transition-colors">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Upload Image</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+                      if (!allowedTypes.includes(file.type)) {
+                        alert('Please select a valid image file (JPEG, PNG, WebP, or GIF).');
+                        return;
+                      }
+                      if (file.size > 2 * 1024 * 1024) {
+                        alert('Avatar image must be 2 MB or smaller.');
+                        return;
+                      }
+                      const reader = new FileReader();
+                      reader.onloadend = () => {
+                        if (typeof reader.result === 'string') {
+                          setAvatar(reader.result);
+                        }
+                      };
+                      reader.readAsDataURL(file);
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* Quick Preset Avatars */}
+            <div>
+              <span className="text-[11px] font-semibold text-white/50 block mb-2">Or choose a preset icon:</span>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                {PRESET_AVATARS.map((presetUrl, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setAvatar(presetUrl)}
+                    className={`w-10 h-10 rounded-full overflow-hidden border-2 transition-all cursor-pointer ${
+                      avatar === presetUrl
+                        ? 'border-amber-400 scale-110 shadow-[0_0_12px_rgba(251,191,36,0.5)]'
+                        : 'border-white/15 opacity-70 hover:opacity-100 hover:border-white/40'
+                    }`}
+                  >
+                    <img src={presetUrl} alt={`Preset ${idx + 1}`} className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-white/70 mb-1.5">
               Avatar Image URL
             </label>
             <input
-              type="url"
+              type="text"
+              placeholder="https://..."
               value={avatar}
               onChange={(e) => setAvatar(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl liquid-glass text-sm text-white focus:outline-none focus:ring-1 focus:ring-amber-400"

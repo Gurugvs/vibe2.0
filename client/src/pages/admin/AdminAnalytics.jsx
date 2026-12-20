@@ -5,21 +5,27 @@ import API from '../../services/api';
 const AdminAnalytics = () => {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  const fetchAnalytics = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await API.get('/admin/analytics');
+      if (res.data.success) {
+        setAnalytics(res.data.data);
+      } else {
+        setError('Failed to load analytics.');
+      }
+    } catch (err) {
+      console.error('[Analytics Fetch Error]', err);
+      setError(err.response?.data?.message || 'Failed to load analytics data.');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchAnalytics = async () => {
-      try {
-        setLoading(true);
-        const res = await API.get('/admin/analytics');
-        if (res.data.success) {
-          setAnalytics(res.data.data);
-        }
-      } catch (err) {
-        console.error('[Analytics Fetch Error]', err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchAnalytics();
   }, []);
 
@@ -40,14 +46,27 @@ const AdminAnalytics = () => {
           <BarChart3 className="w-5 h-5 text-[#39FF88]" />
           <span>Platform Telemetry & Engagement Analytics</span>
         </h2>
-        <p className="text-xs text-[#6D8F63]">Real aggregate metrics across all entertainment sectors</p>
+        <p className="text-xs text-[#94B88A]">Real aggregate metrics across all entertainment sectors</p>
       </div>
+
+      {error && (
+        <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-between gap-3">
+          <span className="text-xs text-red-200 font-semibold">{error}</span>
+          <button
+            type="button"
+            onClick={fetchAnalytics}
+            className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-xs font-bold text-red-200 cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Aggregate Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
         <div className="p-6 rounded-2xl bg-[#000000] border border-[#6D8F63]/30 shadow-xl">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-[#6D8F63] uppercase tracking-wider">Total Video Views</span>
+            <span className="text-xs font-semibold text-[#94B88A] uppercase tracking-wider">Total Video Views</span>
             <Eye className="w-5 h-5 text-[#39FF88]" />
           </div>
           <p className="text-3xl font-black text-white font-mono">
@@ -58,7 +77,7 @@ const AdminAnalytics = () => {
 
         <div className="p-6 rounded-2xl bg-[#000000] border border-[#6D8F63]/30 shadow-xl">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-[#6D8F63] uppercase tracking-wider">Total Audio Streams</span>
+            <span className="text-xs font-semibold text-[#94B88A] uppercase tracking-wider">Total Audio Streams</span>
             <Headphones className="w-5 h-5 text-[#39FF88]" />
           </div>
           <p className="text-3xl font-black text-white font-mono">
@@ -69,7 +88,7 @@ const AdminAnalytics = () => {
 
         <div className="p-6 rounded-2xl bg-[#000000] border border-[#6D8F63]/30 shadow-xl">
           <div className="flex items-center justify-between mb-3">
-            <span className="text-xs font-semibold text-[#6D8F63] uppercase tracking-wider">Saved Library Items</span>
+            <span className="text-xs font-semibold text-[#94B88A] uppercase tracking-wider">Saved Library Items</span>
             <BookmarkCheck className="w-5 h-5 text-[#39FF88]" />
           </div>
           <p className="text-3xl font-black text-white font-mono">

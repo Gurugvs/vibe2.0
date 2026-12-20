@@ -10,6 +10,7 @@
  * - Official YouTube Trailer & 1080p Backdrop
  * - Plot / Synopsis
  */
+import { fetchWithTimeout } from './security.js';
 
 export const KNOWN_PEOPLE = {
   'keerthiswaran': {
@@ -87,7 +88,41 @@ export const KNOWN_PEOPLE = {
     image: 'https://m.media-amazon.com/images/M/MV5BNzg1MTUyNDYxOF5BMl5BanBnXkFtZTgwNTQ4MTE2MjE@._V1_FMjpg_UX600_.jpg',
     role: 'Lead Actor',
     character: 'Tony Stark / Iron Man',
-    department: 'Starring Artist'
+    department: 'Starring Artist',
+    bio: 'Academy Award-winning American actor known for portraying Tony Stark / Iron Man in the Marvel Cinematic Universe and Lewis Strauss in Oppenheimer.'
+  },
+  'jon favreau': {
+    name: 'Jon Favreau',
+    image: 'https://m.media-amazon.com/images/M/MV5BNjM2NjIzMDk4N15BMl5BanBnXkFtZTgwODk0NjI1MjE@._V1_FMjpg_UX600_.jpg',
+    role: 'Director & Actor',
+    character: 'Happy Hogan',
+    details: 'Direction & Executive Production',
+    department: 'Directing',
+    bio: 'American filmmaker and actor who launched the Marvel Cinematic Universe by directing Iron Man and Iron Man 2.'
+  },
+  'gwyneth paltrow': {
+    name: 'Gwyneth Paltrow',
+    image: 'https://m.media-amazon.com/images/M/MV5BNzIxOTQ3NTYtM2E1NS00ODZhLTgyYzAtOWZlOTc2YzQ0YzA4XkEyXkFqcGc@._V1_FMjpg_UX600_.jpg',
+    role: 'Lead Actress',
+    character: 'Pepper Potts',
+    department: 'Starring Artist',
+    bio: 'Academy Award-winning actress known for her role as Pepper Potts across the Iron Man and Avengers films.'
+  },
+  'jeff bridges': {
+    name: 'Jeff Bridges',
+    image: 'https://m.media-amazon.com/images/M/MV5BNTU1NjM4MDYzMl5BMl5BanBnXkFtZTcwMjIwMjMyMw@@._V1_FMjpg_UX600_.jpg',
+    role: 'Supporting Lead',
+    character: 'Obadiah Stane / Iron Monger',
+    department: 'Starring Artist',
+    bio: 'Academy Award-winning actor known for Iron Man, The Big Lebowski, and Crazy Heart.'
+  },
+  'terrence howard': {
+    name: 'Terrence Howard',
+    image: 'https://m.media-amazon.com/images/M/MV5BMTk3NTY4NDQ3N15BMl5BanBnXkFtZTcwOTk5MTk0Mw@@._V1_FMjpg_UX600_.jpg',
+    role: 'Supporting Lead',
+    character: 'Col. James "Rhodey" Rhodes',
+    department: 'Starring Artist',
+    bio: 'Academy Award-nominated actor known for Iron Man, Hustle & Flow, and Crash.'
   }
 };
 
@@ -134,7 +169,7 @@ export async function resolvePerson(name, defaultRole = 'Starring Artist', defau
   try {
     const slug = lowerKey.replace(/[^a-z0-9\s]/g, '').trim().replace(/\s+/g, '_');
     const url = `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(slug)}.json`;
-    const res = await fetch(url, {
+    const res = await fetchWithTimeout(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
       }
@@ -165,16 +200,18 @@ export async function resolvePerson(name, defaultRole = 'Starring Artist', defau
   // 2. Try Wikipedia summary API for photo
   try {
     const wikiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanName.replace(/\s+/g, '_'))}`;
-    const wikiRes = await fetch(wikiUrl);
+    const wikiRes = await fetchWithTimeout(wikiUrl);
     if (wikiRes.ok) {
       const wiki = await wikiRes.json();
       const img = wiki.thumbnail?.source || wiki.originalimage?.source || '';
+      const bio = wiki.extract ? wiki.extract.slice(0, 220).trim() + (wiki.extract.length > 220 ? '...' : '') : '';
       return {
         name: wiki.title || cleanName,
         image: img,
         role: defaultRole,
         character: '',
-        department: defaultDept
+        department: defaultDept,
+        bio
       };
     }
   } catch (e) {
@@ -193,11 +230,12 @@ export async function resolvePerson(name, defaultRole = 'Starring Artist', defau
 /**
  * Resolves cast and crew members into structured rich data with photos
  */
-export async function resolveCastAndCrew(directorName, castInput) {
+export async function resolveCastAndCrew(directorName, castInput, writerInput = '') {
   let director = directorName ? directorName.trim() : 'Unknown';
   let directorImage = '';
   let directorRole = 'Director & Writer';
   let directorDetails = 'Screenplay & Direction';
+  let directorBio = '';
 
   if (director && director !== 'Unknown') {
     const dirRes = await resolvePerson(director, 'Director & Writer', 'Directing');
@@ -206,6 +244,7 @@ export async function resolveCastAndCrew(directorName, castInput) {
       directorImage = dirRes.image || '';
       if (dirRes.role) directorRole = dirRes.role;
       if (dirRes.details) directorDetails = dirRes.details;
+      if (dirRes.bio) directorBio = dirRes.bio;
     }
   }
 
@@ -217,7 +256,7 @@ export async function resolveCastAndCrew(directorName, castInput) {
   }
 
   const castMembers = await Promise.all(
-    actorNames.slice(0, 10).map(async (name, idx) => {
+    actorNames.slice(0, 12).map(async (name, idx) => {
       const defaultRole = idx === 0 ? 'Lead Actor' : idx === 1 ? 'Lead Actress' : 'Supporting Lead';
       const person = await resolvePerson(name, defaultRole, 'Starring Artist');
       return {
@@ -225,18 +264,46 @@ export async function resolveCastAndCrew(directorName, castInput) {
         image: person.image || '',
         role: person.role || defaultRole,
         character: person.character || '',
-        department: person.department || 'Starring Artist'
+        department: person.department || 'Starring Artist',
+        bio: person.bio || ''
       };
     })
   );
+
+  // Resolve writers / key crew if provided
+  let crewMembers = [];
+  if (writerInput && typeof writerInput === 'string' && writerInput !== 'N/A') {
+    const rawWriters = writerInput.split(',').map(s => s.trim()).filter(Boolean).slice(0, 4);
+    const seen = new Set([director.toLowerCase()]);
+    crewMembers = (await Promise.all(
+      rawWriters.map(async (entry) => {
+        const match = entry.match(/^([^(]+)(?:\(([^)]+)\))?/);
+        const cleanName = match ? match[1].trim() : entry;
+        const creditDetail = match && match[2] ? match[2].trim() : 'Screenplay & Story';
+        if (!cleanName || seen.has(cleanName.toLowerCase())) return null;
+        seen.add(cleanName.toLowerCase());
+        const person = await resolvePerson(cleanName, 'Writer', 'Writing');
+        return {
+          name: person.name || cleanName,
+          image: person.image || '',
+          role: 'Writer',
+          department: 'Writing',
+          details: creditDetail,
+          bio: person.bio || ''
+        };
+      })
+    )).filter(Boolean);
+  }
 
   return {
     director,
     directorImage,
     directorRole,
     directorDetails,
+    directorBio,
     cast: actorNames,
-    castMembers
+    castMembers,
+    crewMembers
   };
 }
 
@@ -257,16 +324,21 @@ export async function fetchMovieMetadata(queryInput) {
     cleanQuery = imdbId || rawQuery;
   }
 
-  const omdbKeys = ['b9a5e69d', 'trilogy', 'a9b2b5c8', '3a8f59d9'];
+  const omdbKeys = (process.env.OMDB_API_KEYS || process.env.OMDB_API_KEY || '')
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean);
   let omdbData = null;
   let imdbSuggestItem = null;
 
-  // 2. Query IMDb suggestion engine
-  if (!imdbId && cleanQuery) {
+  // 2. Query IMDb suggestion engine (works for both title queries and IMDb IDs like tt0371746)
+  if (cleanQuery) {
     try {
-      const sanitized = cleanQuery.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim().replace(/\s+/g, '_');
+      const sanitized = imdbId
+        ? imdbId
+        : cleanQuery.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').trim().replace(/\s+/g, '_');
       const imdbSuggestUrl = `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(sanitized)}.json`;
-      const res = await fetch(imdbSuggestUrl, {
+      const res = await fetchWithTimeout(imdbSuggestUrl, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
           'Accept': 'application/json'
@@ -275,8 +347,10 @@ export async function fetchMovieMetadata(queryInput) {
       if (res.ok) {
         const json = await res.json();
         if (json && Array.isArray(json.d) && json.d.length > 0) {
-          imdbSuggestItem = json.d.find(item => item.qid === 'movie' || item.q === 'feature') || json.d[0];
-          if (imdbSuggestItem && imdbSuggestItem.id && imdbSuggestItem.id.startsWith('tt')) {
+          imdbSuggestItem = imdbId
+            ? (json.d.find((item) => item.id === imdbId) || json.d[0])
+            : (json.d.find((item) => item.qid === 'movie' || item.q === 'feature') || json.d[0]);
+          if (!imdbId && imdbSuggestItem && imdbSuggestItem.id && imdbSuggestItem.id.startsWith('tt')) {
             imdbId = imdbSuggestItem.id;
           }
         }
@@ -293,7 +367,7 @@ export async function fetchMovieMetadata(queryInput) {
         ? `https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${key}`
         : `https://www.omdbapi.com/?t=${encodeURIComponent(cleanQuery)}&apikey=${key}`;
 
-      const res = await fetch(url, { headers: { 'User-Agent': 'Vibe-Platform/1.0' } });
+      const res = await fetchWithTimeout(url, { headers: { 'User-Agent': 'Vibe-Platform/1.0' } });
       const data = await res.json();
       if (data && data.Response === 'True') {
         omdbData = data;
@@ -301,6 +375,47 @@ export async function fetchMovieMetadata(queryInput) {
       }
     } catch (e) {
       // Try next key
+    }
+  }
+
+  // 3b. Fallback: Parse IMDb JSON-LD if OMDb returned no data and we have an IMDb ID
+  if (!omdbData && imdbId) {
+    try {
+      const imdbRes = await fetchWithTimeout(`https://www.imdb.com/title/${encodeURIComponent(imdbId)}/`, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept-Language': 'en-US,en;q=0.9'
+        }
+      });
+      if (imdbRes.ok) {
+        const html = await imdbRes.text();
+        const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
+        if (ldMatch && ldMatch[1]) {
+          const ld = JSON.parse(ldMatch[1]);
+          const isoDur = typeof ld.duration === 'string' ? ld.duration : '';
+          const hMatch = isoDur.match(/(\d+)H/i);
+          const mMatch = isoDur.match(/(\d+)M/i);
+          const totalMins = (hMatch ? parseInt(hMatch[1], 10) * 60 : 0) + (mMatch ? parseInt(mMatch[1], 10) : 0);
+          const directors = Array.isArray(ld.director) ? ld.director.map((d) => d.name).filter(Boolean).join(', ') : (ld.director?.name || '');
+          const actors = Array.isArray(ld.actor) ? ld.actor.map((a) => a.name).filter(Boolean).join(', ') : '';
+          const genres = Array.isArray(ld.genre) ? ld.genre.join(', ') : (ld.genre || '');
+          const yearMatch = typeof ld.datePublished === 'string' ? ld.datePublished.match(/\d{4}/) : null;
+          omdbData = {
+            Title: ld.name || imdbSuggestItem?.l,
+            Year: yearMatch ? yearMatch[0] : (imdbSuggestItem?.y ? String(imdbSuggestItem.y) : ''),
+            Runtime: totalMins > 0 ? `${totalMins} min` : '120 min',
+            Genre: genres || 'Action, Adventure, Drama',
+            Director: directors,
+            Actors: actors,
+            imdbRating: ld.aggregateRating?.ratingValue ? String(ld.aggregateRating.ratingValue) : '8.0',
+            imdbID: imdbId,
+            Poster: ld.image || imdbSuggestItem?.i?.imageUrl || '',
+            Plot: ld.description || ''
+          };
+        }
+      }
+    } catch (e) {
+      // Non-blocking fallback to IMDb suggestion item
     }
   }
 
@@ -312,7 +427,7 @@ export async function fetchMovieMetadata(queryInput) {
   try {
     const searchTerms = `${movieTitle} ${movieYear} official trailer`.trim();
     const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchTerms)}`;
-    const ytRes = await fetch(searchUrl, {
+    const ytRes = await fetchWithTimeout(searchUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept-Language': 'en-US,en;q=0.9'
@@ -349,7 +464,8 @@ export async function fetchMovieMetadata(queryInput) {
     // Enrich Cast & Crew with Headshots and Roles
     const rawDirector = omdbData.Director && omdbData.Director !== 'N/A' ? omdbData.Director : '';
     const rawCast = omdbData.Actors && omdbData.Actors !== 'N/A' ? omdbData.Actors : (imdbSuggestItem?.s || '');
-    const enrichedPeople = await resolveCastAndCrew(rawDirector, rawCast);
+    const rawWriter = omdbData.Writer && omdbData.Writer !== 'N/A' ? omdbData.Writer : '';
+    const enrichedPeople = await resolveCastAndCrew(rawDirector, rawCast, rawWriter);
 
     return {
       title: omdbData.Title || movieTitle,
@@ -361,8 +477,10 @@ export async function fetchMovieMetadata(queryInput) {
       directorImage: enrichedPeople.directorImage,
       directorRole: enrichedPeople.directorRole,
       directorDetails: enrichedPeople.directorDetails,
+      directorBio: enrichedPeople.directorBio,
       cast: enrichedPeople.cast,
       castMembers: enrichedPeople.castMembers,
+      crewMembers: enrichedPeople.crewMembers,
       rating: parseFloat(omdbData.imdbRating) || 8.0,
       ratingSource: 'IMDb',
       studio: normalizeStudio(omdbData.Production, omdbData.Title || cleanQuery),
@@ -430,7 +548,7 @@ export async function fetchMovieMetadata(queryInput) {
   // 7. Fallback with Wikipedia
   try {
     const wikiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanQuery.replace(/\s+/g, '_'))}_(film)`;
-    const wikiRes = await fetch(wikiUrl);
+    const wikiRes = await fetchWithTimeout(wikiUrl);
     if (wikiRes.ok) {
       const wiki = await wikiRes.json();
       const enrichedPeople = await resolveCastAndCrew('', '');
@@ -516,7 +634,7 @@ export async function searchMovieCandidates(queryInput) {
     try {
       const sanitized = v.replace(/[^a-z0-9\s]/g, ' ').trim().replace(/\s+/g, '_');
       const imdbSuggestUrl = `https://v3.sg.media-imdb.com/suggestion/x/${encodeURIComponent(sanitized)}.json`;
-      const res = await fetch(imdbSuggestUrl, {
+      const res = await fetchWithTimeout(imdbSuggestUrl, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
           'Accept': 'application/json'
@@ -551,11 +669,14 @@ export async function searchMovieCandidates(queryInput) {
   }
 
   // 3. Query OMDb Search for rich title coverage
-  const omdbKeys = ['b9a5e69d', 'trilogy', 'a9b2b5c8', '3a8f59d9'];
+  const omdbKeys = (process.env.OMDB_API_KEYS || process.env.OMDB_API_KEY || '')
+    .split(',')
+    .map((k) => k.trim())
+    .filter(Boolean);
   for (const v of variations) {
     for (const key of omdbKeys) {
       try {
-        const res = await fetch(`https://www.omdbapi.com/?s=${encodeURIComponent(v)}&apikey=${key}`);
+        const res = await fetchWithTimeout(`https://www.omdbapi.com/?s=${encodeURIComponent(v)}&apikey=${key}`);
         const omdbRes = await res.json();
         if (omdbRes && omdbRes.Search && Array.isArray(omdbRes.Search)) {
           for (const item of omdbRes.Search) {

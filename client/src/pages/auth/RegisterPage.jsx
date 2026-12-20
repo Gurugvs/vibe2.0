@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail, User, ShieldCheck, Sparkles } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import GlassButton from '../../components/common/GlassButton';
+import AuthBackdrop from '../../components/auth/AuthBackdrop';
 
 const RegisterPage = () => {
   const { register } = useAuth();
@@ -49,16 +50,37 @@ const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="liquid-glass-elevated rounded-3xl p-8 border border-white/15 shadow-2xl relative overflow-hidden">
-          <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/30 to-transparent" />
+    <div className="relative min-h-screen w-full flex items-center justify-center px-4 py-12 overflow-hidden bg-[#06080D]">
+      <AuthBackdrop />
+
+      {/* ========================================================
+          ANIMATED REGISTER CARD
+         ======================================================== */}
+      <div className="relative z-10 w-full max-w-md animate-login-card-enter">
+        {/* Smooth Breathing Ambient Glow Behind Card */}
+        <div className="absolute -inset-1.5 rounded-[30px] bg-gradient-to-r from-[#FFC900]/25 via-[#22D3EE]/15 to-[#A855F7]/25 blur-2xl animate-smooth-aura pointer-events-none" />
+
+        <div className="liquid-glass-living bg-[#0B0E14]/75 backdrop-blur-2xl rounded-3xl p-8 border border-white/15 shadow-2xl relative overflow-hidden transition-all duration-500 ease-out hover:border-[#FFC900]/35">
+          {/* Silky Smooth Glass Sheen Sweep */}
+          <div
+            className="absolute inset-0 pointer-events-none overflow-hidden"
+            aria-hidden="true"
+          >
+            <div
+              className="w-2/3 h-full bg-gradient-to-r from-transparent via-white/[0.04] to-transparent"
+              style={{ animation: 'glassSheenSweep 9s cubic-bezier(0.4, 0, 0.2, 1) infinite' }}
+            />
+          </div>
+
+          <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-amber-400/50 to-transparent" />
 
           {/* Brand Header */}
-          <div className="text-center mb-6">
-            <Link to="/login" className="inline-flex items-center gap-2 mb-2">
-              <span className="text-3xl font-black tracking-widest text-white">VIBE</span>
-              <span className="w-2.5 h-2.5 rounded-full bg-[#FFC900] shadow-glow-gold" />
+          <div className="text-center mb-6 relative z-10">
+            <Link to="/login" className="inline-flex items-center gap-2 mb-2 group">
+              <span className="text-3xl font-black tracking-widest text-white group-hover:text-[#FFC900] transition-colors">
+                VIBE
+              </span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FFC900] shadow-glow-gold animate-pulse" />
             </Link>
             <h2 className="text-xl font-bold text-white tracking-tight">Create Your Account</h2>
             <p className="text-xs text-white/50 mt-1">One unified account for Movies, Anime, Music & Games</p>

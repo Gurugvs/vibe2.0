@@ -120,7 +120,7 @@ const SearchResultsPage = () => {
           {(activeFilter === 'all' || activeFilter === 'movies') && results.movies?.length > 0 && (
             <section>
               <div className="flex items-center gap-2 mb-4 pb-2 border-b border-white/10">
-                <Film className="w-5 h-5 text-[#D21319]" />
+                <Film className="w-5 h-5 text-[#6366F1]" />
                 <h3 className="text-lg font-bold text-white">Movies ({results.movies.length})</h3>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -135,7 +135,7 @@ const SearchResultsPage = () => {
           {(activeFilter === 'all' || activeFilter === 'anime') && results.anime?.length > 0 && (
             <section>
               <div className="flex items-center gap-2 mb-4 pb-2 border-b border-white/10">
-                <Tv className="w-5 h-5 text-[#D41514]" />
+                <Tv className="w-5 h-5 text-[#F43F5E]" />
                 <h3 className="text-lg font-bold text-white">Anime ({results.anime.length})</h3>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -150,7 +150,7 @@ const SearchResultsPage = () => {
           {(activeFilter === 'all' || activeFilter === 'music') && results.music?.length > 0 && (
             <section>
               <div className="flex items-center gap-2 mb-4 pb-2 border-b border-white/10">
-                <Music className="w-5 h-5 text-[#E10600]" />
+                <Music className="w-5 h-5 text-[#A855F7]" />
                 <h3 className="text-lg font-bold text-white">Music ({results.music.length})</h3>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
@@ -165,7 +165,7 @@ const SearchResultsPage = () => {
           {(activeFilter === 'all' || activeFilter === 'games') && results.games?.length > 0 && (
             <section>
               <div className="flex items-center gap-2 mb-4 pb-2 border-b border-white/10">
-                <Gamepad2 className="w-5 h-5 text-[#A31C1B]" />
+                <Gamepad2 className="w-5 h-5 text-[#22D3EE]" />
                 <h3 className="text-lg font-bold text-white">Games ({results.games.length})</h3>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">

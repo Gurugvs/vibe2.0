@@ -1,4 +1,8 @@
 @echo off
+if /i not "%~1"=="--hidden" if /i not "%~1"=="--console" (
+    powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath 'cmd.exe' -ArgumentList '/c', '\"%~f0\" --hidden'"
+    exit /b 0
+)
 TITLE VIBE Platform - One platform. Every vibe.
 COLOR 0E
 cls
@@ -22,11 +26,16 @@ if %errorlevel% neq 0 (
 
 :: 2. Ensure MongoDB service is running
 echo [*] Checking MongoDB local database service...
-net start MongoDB >nul 2>&1
+sc query MongoDB | findstr /C:"RUNNING" >nul 2>&1
 if %errorlevel% equ 0 (
     echo [OK] MongoDB service is active.
 ) else (
-    echo [i] MongoDB service already active or managed externally on 127.0.0.1:27017.
+    net start MongoDB >nul 2>&1
+    if %errorlevel% equ 0 (
+        echo [OK] MongoDB service started.
+    ) else (
+        echo [!] Could not start MongoDB Windows service ^(try running as Administrator, or ensure mongod is running on 127.0.0.1:27017^).
+    )
 )
 
 :: 3. Check and install dependencies if missing
@@ -51,7 +60,7 @@ if not exist "client\node_modules\" (
 
 :: 4. Auto-launch the web browser to VIBE after a short delay
 echo [*] Launching VIBE Web Application in your default browser...
-start "" cmd /c "ping 127.0.0.1 -n 4 >nul && start http://localhost:5173"
+powershell -NoProfile -WindowStyle Hidden -Command "Start-Process -WindowStyle Hidden -FilePath 'powershell.exe' -ArgumentList '-NoProfile','-WindowStyle','Hidden','-Command','Start-Sleep -Seconds 3; Start-Process \"http://localhost:5173\"'"
 
 echo [*] Starting Backend (port 5000) and Frontend (port 5173)...
 echo.
@@ -62,11 +71,15 @@ echo  - Backend REST API: http://localhost:5000/api
 echo ==============================================================================
 echo.
 
-:: 5. Launch both server and client concurrently in this single terminal
-call npx concurrently --kill-others --names "BACKEND,FRONTEND" --prefix-colors "green,cyan" "npm run dev --prefix server" "npm run dev --prefix client"
+:: 5. Launch both server and client concurrently (log to vibe.log when hidden)
+if /i "%~1"=="--hidden" (
+    call npx concurrently --kill-others --names "BACKEND,FRONTEND" "npm run dev --prefix server" "npm run dev --prefix client" > "%~dp0vibe.log" 2>&1
+) else (
+    call npx concurrently --kill-others --names "BACKEND,FRONTEND" --prefix-colors "green,cyan" "npm run dev --prefix server" "npm run dev --prefix client"
+)
 
 if %errorlevel% neq 0 (
     echo.
     echo [!] Server or client process exited.
-    pause
+    if /i not "%~1"=="--hidden" pause
 )

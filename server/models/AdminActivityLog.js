@@ -12,7 +12,7 @@ const adminActivityLogSchema = new mongoose.Schema({
   },
   targetType: {
     type: String,
-    enum: ['Movie', 'Anime', 'Song', 'Game', 'User', 'Settings', 'Banner', 'Category', 'Section'],
+    enum: ['Movie', 'Anime', 'Song', 'Album', 'Game', 'User', 'Settings', 'Banner', 'Category', 'Section'],
     required: true
   },
   targetId: {

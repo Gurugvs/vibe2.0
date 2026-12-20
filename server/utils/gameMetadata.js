@@ -5,6 +5,7 @@
  * Download Link, Launch Link, Developer, and Description)
  * using the official Steam Store API, YouTube, and Wikipedia.
  */
+import { fetchWithTimeout } from './security.js';
 
 function cleanHtml(text) {
   if (!text) return '';
@@ -53,7 +54,7 @@ export async function fetchGameMetadata(queryTitle) {
   try {
     const searchTarget = targetAppId ? cleanTitle.replace(/https?:\/\/[^\s]+/g, '').trim() || 'game' : cleanTitle;
     const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(searchTarget + ' game official trailer')}`;
-    const ytRes = await fetch(searchUrl, {
+    const ytRes = await fetchWithTimeout(searchUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
         'Accept-Language': 'en-US,en;q=0.9'
@@ -79,7 +80,7 @@ export async function fetchGameMetadata(queryTitle) {
       // Step 3a: Fast community search
       try {
         const commSearchUrl = `https://steamcommunity.com/actions/SearchApps/${encodeURIComponent(cleanTitle)}`;
-        const cRes = await fetch(commSearchUrl, {
+        const cRes = await fetchWithTimeout(commSearchUrl, {
           headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
             'Accept-Language': 'en-US,en;q=0.9'
@@ -96,7 +97,7 @@ export async function fetchGameMetadata(queryTitle) {
       // Step 3b: Fallback to storesearch API
       if (!appId) {
         const searchUrl = `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(cleanTitle)}&l=english&cc=US`;
-        const sRes = await fetch(searchUrl, {
+        const sRes = await fetchWithTimeout(searchUrl, {
           headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
             'Accept-Language': 'en-US,en;q=0.9'
@@ -114,7 +115,7 @@ export async function fetchGameMetadata(queryTitle) {
 
     if (appId) {
       const detailsUrl = `https://store.steampowered.com/api/appdetails?appids=${appId}&l=english`;
-      const dRes = await fetch(detailsUrl, {
+      const dRes = await fetchWithTimeout(detailsUrl, {
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
           'Accept-Language': 'en-US,en;q=0.9'
@@ -208,13 +209,13 @@ export async function fetchGameMetadata(queryTitle) {
   // 3. Secondary Fallback Engine: Wikipedia Video Game Summary API
   try {
     const wikiSearchUrl = `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleanTitle + ' video game')}&format=json&origin=*`;
-    const wSearchRes = await fetch(wikiSearchUrl);
+    const wSearchRes = await fetchWithTimeout(wikiSearchUrl);
     if (wSearchRes.ok) {
       const wSearchData = await wSearchRes.json();
       const pageTitle = wSearchData.query?.search?.[0]?.title;
       if (pageTitle) {
         const sumUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(pageTitle)}`;
-        const sumRes = await fetch(sumUrl);
+        const sumRes = await fetchWithTimeout(sumUrl);
         if (sumRes.ok) {
           const wiki = await sumRes.json();
           const banner = videoId

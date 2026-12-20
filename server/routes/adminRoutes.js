@@ -17,7 +17,8 @@ import {
   getCategories,
   createCategory,
   updateCategory,
-  deleteCategory
+  deleteCategory,
+  testProviderConnection
 } from '../controllers/adminController.js';
 import {
   getAdminMovieUniverses,
@@ -45,6 +46,7 @@ router.put('/users/:id/suspend', authorize('admin', 'super_admin'), toggleSuspen
 // Settings (Super Admin only for sensitive changes)
 router.get('/settings', getSettings);
 router.put('/settings', authorize('admin', 'super_admin'), updateSettings);
+router.post('/sources/test', authorize('admin', 'super_admin'), testProviderConnection);
 
 // Homepage Sections & Banners
 router.get('/homepage-sections', getHomepageSections);

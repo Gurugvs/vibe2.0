@@ -5,23 +5,26 @@ import PlaybackHistory from '../models/PlaybackHistory.js';
 import Movie from '../models/Movie.js';
 import Anime from '../models/Anime.js';
 import Song from '../models/Song.js';
+import Album from '../models/Album.js';
 import Game from '../models/Game.js';
 
 // @desc    Get user personal library grouped by section
 // @route   GET /api/library
 export const getUserLibrary = async (req, res, next) => {
   try {
-    const items = await UserLibrary.find({ user: req.user._id }).sort({ addedAt: -1 });
+    const items = await UserLibrary.find({ user: req.user._id }).sort({ addedAt: -1 }).limit(200);
 
     const movieIds = items.filter(i => i.itemType === 'movie').map(i => i.itemId);
     const animeIds = items.filter(i => i.itemType === 'anime').map(i => i.itemId);
     const songIds = items.filter(i => i.itemType === 'song').map(i => i.itemId);
+    const albumIds = items.filter(i => i.itemType === 'album').map(i => i.itemId);
     const gameIds = items.filter(i => i.itemType === 'game').map(i => i.itemId);
 
-    const [movies, anime, songs, games] = await Promise.all([
+    const [movies, anime, songs, albums, games] = await Promise.all([
       Movie.find({ _id: { $in: movieIds } }),
       Anime.find({ _id: { $in: animeIds } }),
       Song.find({ _id: { $in: songIds } }),
+      Album.find({ _id: { $in: albumIds } }),
       Game.find({ _id: { $in: gameIds } })
     ]);
 
@@ -31,6 +34,7 @@ export const getUserLibrary = async (req, res, next) => {
         movies,
         anime,
         songs,
+        albums,
         games,
         total: items.length
       }
@@ -54,6 +58,7 @@ export const addToLibrary = async (req, res, next) => {
       movie: 'Movie',
       anime: 'Anime',
       song: 'Song',
+      album: 'Album',
       game: 'Game'
     };
 
@@ -198,26 +203,21 @@ export const getContinueWatching = async (req, res, next) => {
       completed: false
     })
       .sort({ lastWatchedAt: -1 })
-      .limit(10);
+      .limit(10)
+      .populate('itemId');
 
-    const populated = await Promise.all(
-      history.map(async (item) => {
-        let content = null;
-        if (item.itemType === 'movie') {
-          content = await Movie.findById(item.itemId);
-        } else if (item.itemType === 'anime') {
-          content = await Anime.findById(item.itemId);
-        } else if (item.itemType === 'song') {
-          content = await Song.findById(item.itemId);
-        }
+    const populated = history
+      .filter((item) => item.itemId && typeof item.itemId === 'object')
+      .map((item) => {
+        const obj = item.toObject();
         return {
-          ...item.toObject(),
-          content
+          ...obj,
+          itemId: item.itemId._id,
+          content: item.itemId
         };
-      })
-    );
+      });
 
-    res.json({ success: true, data: populated.filter(p => p.content !== null) });
+    res.json({ success: true, data: populated });
   } catch (error) {
     next(error);
   }

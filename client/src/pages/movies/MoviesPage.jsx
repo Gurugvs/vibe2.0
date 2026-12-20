@@ -41,80 +41,6 @@ import AdminUniverseModal from '../../components/admin/AdminUniverseModal';
 import { useLibrary } from '../../context/LibraryContext';
 import { useAuth } from '../../context/AuthContext';
 
-// 10 Curated Genres with curated cinematic aesthetic photography
-const GENRE_COLLECTIONS = [
-  {
-    id: 'Action',
-    label: 'Action',
-    tagline: 'High stakes, pulse-pounding thrills',
-    image: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=700&q=80',
-    color: '#D9A441'
-  },
-  {
-    id: 'Adventure',
-    label: 'Adventure',
-    tagline: 'Vast horizons & epic journeys',
-    image: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=700&q=80',
-    color: '#E5A93C'
-  },
-  {
-    id: 'Thriller',
-    label: 'Thriller',
-    tagline: 'Psychological mystery & suspense',
-    image: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=700&q=80',
-    color: '#C9912E'
-  },
-  {
-    id: 'Science Fiction',
-    label: 'Science Fiction',
-    tagline: 'Cosmic frontiers & dystopian futures',
-    image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=700&q=80',
-    color: '#85B6FF'
-  },
-  {
-    id: 'Comedy',
-    label: 'Comedy',
-    tagline: 'Irreverent humor & lighthearted joy',
-    image: 'https://images.unsplash.com/photo-1514306191717-452ec28c7814?auto=format&fit=crop&w=700&q=80',
-    color: '#F4C542'
-  },
-  {
-    id: 'Romance',
-    label: 'Romance',
-    tagline: 'Intimate passions & memorable love',
-    image: 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=700&q=80',
-    color: '#E06D7A'
-  },
-  {
-    id: 'Horror',
-    label: 'Horror',
-    tagline: 'Dark shadows & chilling nightmares',
-    image: 'https://images.unsplash.com/photo-1509248961158-e54f6934749c?auto=format&fit=crop&w=700&q=80',
-    color: '#D21319'
-  },
-  {
-    id: 'Drama',
-    label: 'Drama',
-    tagline: 'Profound human emotion & storytelling',
-    image: 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=700&q=80',
-    color: '#A1A8B7'
-  },
-  {
-    id: 'Animation',
-    label: 'Animation',
-    tagline: 'Visually stunning imaginative artistry',
-    image: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?auto=format&fit=crop&w=700&q=80',
-    color: '#9C7CF8'
-  },
-  {
-    id: 'Documentary',
-    label: 'Documentary',
-    tagline: 'Real stories, histories & truths',
-    image: 'https://images.unsplash.com/photo-1478760329108-5c3ed9d495a0?auto=format&fit=crop&w=700&q=80',
-    color: '#65D3A5'
-  }
-];
-
 // Major Studios & Franchise Production Hubs
 const STUDIO_COLLECTIONS = [
   {
@@ -194,7 +120,7 @@ export const SERIES_COLLECTIONS = [
     universe: 'DC Studios',
     color: '#0078F0',
     badge: 'NOLAN TRILOGY',
-    image: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=700&q=80'
+    image: 'https://img.youtube.com/vi/EXeTwQWrcwY/maxresdefault.jpg'
   },
   {
     id: 'Spider-Man Saga',
@@ -234,7 +160,7 @@ export const SERIES_COLLECTIONS = [
     universe: 'DC Studios',
     color: '#3B82F6',
     badge: 'GOTHAM SAGA',
-    image: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=700&q=80'
+    image: 'https://img.youtube.com/vi/neY2xVmOfUM/maxresdefault.jpg'
   },
   {
     id: 'Iron Man Trilogy',
@@ -290,7 +216,7 @@ const DEFAULT_UNIVERSE_BARS = [
     badge: 'DC STUDIOS',
     subtitle: 'The Dark Knight Saga • Joker • Gotham Legends & DC Gods',
     logoUrl: '/logos/dc-studios.svg',
-    backdropUrl: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=1920&q=80',
+    backdropUrl: 'https://img.youtube.com/vi/EXeTwQWrcwY/maxresdefault.jpg',
     brandColor: '#0078F0',
     accentColor: '#3B82F6',
     filterKey: 'DC Studios',
@@ -308,6 +234,7 @@ const MoviesPage = () => {
   // Core Data States
   const [allMovies, setAllMovies] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState(null);
   const [activePlayer, setActivePlayer] = useState(null);
 
   // Dynamic Universe Bars (Managed by Admin)
@@ -345,13 +272,14 @@ const MoviesPage = () => {
   const studioSlateScrollRef = useRef(null);
 
   // Dynamic Genres controlled by Admin
-  const [genres, setGenres] = useState(GENRE_COLLECTIONS);
+  const [genres, setGenres] = useState([]);
+  const [genresLoaded, setGenresLoaded] = useState(false);
 
   // Fetch dynamic universe bars managed by admin
   const fetchUniverseBars = async () => {
     try {
       const res = await API.get('/movies/universes');
-      if (res.data?.success && Array.isArray(res.data?.data) && res.data.data.length > 0) {
+      if (res.data?.success && Array.isArray(res.data?.data)) {
         setUniverseBars(res.data.data);
       }
     } catch (err) {
@@ -369,12 +297,14 @@ const MoviesPage = () => {
   const fetchCatalog = async () => {
     try {
       setLoading(true);
-      const res = await API.get('/movies?limit=150&sort=trending');
+      setCatalogError(null);
+      const res = await API.get('/movies?limit=500&sort=trending');
       if (res.data.success) {
         setAllMovies(res.data.data);
       }
     } catch (err) {
       console.error('[Movies Catalog Error]', err);
+      setCatalogError(err.response?.data?.message || 'Unable to load the movies catalog. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -383,7 +313,7 @@ const MoviesPage = () => {
   const fetchGenres = async () => {
     try {
       const res = await API.get('/movies/genres');
-      if (res.data.success && Array.isArray(res.data.data) && res.data.data.length > 0) {
+      if (res.data.success && Array.isArray(res.data.data)) {
         const dynamicList = res.data.data.map((g) => ({
           id: g.name,
           label: g.name,
@@ -395,6 +325,8 @@ const MoviesPage = () => {
       }
     } catch (err) {
       console.error('[Genres Fetch Error]', err);
+    } finally {
+      setGenresLoaded(true);
     }
   };
 
@@ -655,6 +587,25 @@ const MoviesPage = () => {
 
   return (
     <div className="min-h-screen bg-[#090B10] text-[#FFFFFF] font-sans antialiased selection:bg-[#D9A441] selection:text-[#090B10] pb-28">
+      {catalogError && !loading && (
+        <div className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 pt-24">
+          <div className="rounded-2xl bg-red-500/10 border border-red-500/30 p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="text-xs sm:text-sm text-red-200">
+              <p className="font-bold text-red-300">Catalog Load Error</p>
+              <p className="text-red-200/80 mt-0.5">{catalogError}</p>
+            </div>
+            <button
+              type="button"
+              onClick={fetchCatalog}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-200 border border-red-500/40 text-xs font-bold transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Retry</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ─────────────────────────────────────────────────────────────
           1. CINEMATIC HERO SECTION (Multi-featured carousel with 8s rotation)
       ───────────────────────────────────────────────────────────── */}
@@ -882,44 +833,55 @@ const MoviesPage = () => {
               return (
                 <div
                   key={item._id || item.itemId}
-                  className="flex-shrink-0 w-64 sm:w-72 rounded-2xl bg-[#171B25] overflow-hidden border border-white/[0.08] hover:border-[#D9A441]/40 transition-all group shadow-md"
+                  className="group relative flex-shrink-0 w-64 sm:w-72 rounded-2xl bg-[#11141C] overflow-hidden border border-white/[0.08] hover:border-[#D9A441]/50 transition-all duration-300 ease-out hover:-translate-y-2 hover:shadow-[0_16px_32px_rgba(217,164,65,0.25)]"
                 >
-                  <div className="relative aspect-video w-full bg-[#11141C] overflow-hidden">
+                  <Link
+                    to={`/movies/${movie._id}`}
+                    className="block relative aspect-video w-full bg-[#11141C] overflow-hidden"
+                  >
                     <SafeImage
                       src={movie.backdropUrl || movie.posterUrl}
                       alt={movie.title}
                       type="movie"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                     />
+
+                    {/* Animated Gradient Overlay on Hover */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-[#090B10]/55 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-3.5 pb-4 z-10">
+                      <div className="transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300 ease-out">
+                        <h4 className="font-manrope font-bold text-sm text-white truncate drop-shadow-sm group-hover:text-[#D9A441] transition-colors">
+                          {movie.title}
+                        </h4>
+                        <p className="text-[11px] text-white/70 mt-0.5 font-sans">
+                          {pct}% watched • {movie.duration || 'Feature'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Center Animated Resume Play Button */}
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-15">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          openTrailerModal(movie);
+                        }}
+                        className="w-11 h-11 rounded-full bg-[#D9A441] text-[#090B10] flex items-center justify-center shadow-[0_0_24px_rgba(217,164,65,0.7)] transform scale-75 group-hover:scale-100 hover:scale-110 active:scale-95 transition-all duration-300 pointer-events-auto cursor-pointer"
+                        title="Resume"
+                      >
+                        <Play className="w-5 h-5 ml-0.5 fill-current" />
+                      </button>
+                    </div>
+
                     {/* Real Progress Bar */}
-                    <div className="absolute bottom-0 inset-x-0 h-1.5 bg-black/60">
+                    <div className="absolute bottom-0 inset-x-0 h-1.5 bg-black/70 z-20">
                       <div
-                        className="h-full bg-[#D9A441] transition-all"
+                        className="h-full bg-[#D9A441] shadow-[0_0_8px_#D9A441] transition-all duration-500"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                  </div>
-
-                  <div className="p-3.5 bg-[#171B25] flex items-center justify-between">
-                    <div className="min-w-0 pr-2">
-                      <Link to={`/movies/${movie._id}`}>
-                        <h4 className="font-manrope font-semibold text-sm text-white truncate hover:text-[#D9A441] transition-colors">
-                          {movie.title}
-                        </h4>
-                      </Link>
-                      <p className="text-xs text-[#707889] mt-0.5 font-sans">
-                        {pct}% watched • {movie.duration || 'Feature'}
-                      </p>
-                    </div>
-
-                    <button
-                      onClick={() => openTrailerModal(movie)}
-                      className="p-2 rounded-xl bg-white/[0.06] hover:bg-[#D9A441] hover:text-[#090B10] text-white/80 transition-colors flex-shrink-0 cursor-pointer"
-                      title="Resume"
-                    >
-                      <Play className="w-4 h-4 fill-current" />
-                    </button>
-                  </div>
+                  </Link>
                 </div>
               );
             })}
@@ -982,7 +944,7 @@ const MoviesPage = () => {
             ? Array(6)
                 .fill(0)
                 .map((_, i) => (
-                  <div key={i} className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0">
+                  <div key={i} className="w-[190px] flex-shrink-0">
                     <CardSkeleton />
                   </div>
                 ))
@@ -991,7 +953,7 @@ const MoviesPage = () => {
                   key={movie._id}
                   movie={movie}
                   onPlay={openTrailerModal}
-                  className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                  className="w-[190px] flex-shrink-0"
                 />
               ))}
         </div>
@@ -1000,6 +962,7 @@ const MoviesPage = () => {
       {/* ─────────────────────────────────────────────────────────────
           6. EXPLORE BY GENRE (Admin Dynamic Visual Cards)
       ───────────────────────────────────────────────────────────── */}
+      {(genres.length > 0 || (genresLoaded && isAdmin)) && (
       <section id="explore-genres" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
           <div>
@@ -1016,7 +979,7 @@ const MoviesPage = () => {
           </div>
 
           {/* Admin Control Link */}
-          {(user?.role === 'admin' || user?.role === 'super_admin' || user?.role === 'content_manager') && (
+          {isAdmin && (
             <Link
               to="/admin/categories?type=movie"
               className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-[#D9A441] hover:text-[#ECC266] border border-white/[0.08] hover:border-[#D9A441]/40 text-xs font-semibold transition-all shadow-sm self-start sm:self-auto cursor-pointer"
@@ -1029,6 +992,7 @@ const MoviesPage = () => {
         </div>
 
         {/* Dynamic Genre Visual Cards Grid (Cinematic 2-Row Balanced Grid) */}
+        {genres.length > 0 ? (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-5">
           {genres.map((genre) => {
             const isSelected = selectedGenre === genre.id;
@@ -1073,7 +1037,13 @@ const MoviesPage = () => {
             );
           })}
         </div>
+        ) : (
+          <div className="p-6 rounded-2xl bg-[#11141C]/60 border border-dashed border-white/10 text-center text-xs text-white/50">
+            No movie genre bars are currently active. Click <span className="text-[#D9A441] font-semibold">Manage Genres</span> above to add genre bars.
+          </div>
+        )}
       </section>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           7. CINEMATIC UNIVERSES (Marvel Studios, DC Studios & Franchise Bars)
@@ -1149,19 +1119,16 @@ const MoviesPage = () => {
                   boxShadow: isSelected ? `0 0 25px ${bar.brandColor}55` : undefined
                 }}
               >
-                {/* Background Backdrop Image with Atmospheric Gradient */}
+                {/* Background Backdrop Image with Neutral Dark Gradient */}
                 {bar.backdropUrl && (
                   <img
                     src={bar.backdropUrl}
                     alt={bar.title}
-                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-30 group-hover:opacity-45"
+                    className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-20 group-hover:opacity-30"
                   />
                 )}
                 <div
-                  className="absolute inset-0 pointer-events-none"
-                  style={{
-                    background: `linear-gradient(135deg, ${bar.brandColor}bb 0%, #090B10ea 65%, #090B10 100%)`
-                  }}
+                  className="absolute inset-0 pointer-events-none bg-gradient-to-t from-[#090B10] via-[#090B10]/85 to-[#090B10]/50"
                 />
 
                 {/* Top Header: Badge, Logo, and Film Count */}
@@ -1188,14 +1155,6 @@ const MoviesPage = () => {
                   </div>
 
                   <div className="flex items-center gap-3">
-                    {/* Authentic Brand Logo Image */}
-                    {bar.logoUrl && (
-                      <img
-                        src={bar.logoUrl}
-                        alt={`${bar.name} Logo`}
-                        className="h-7 sm:h-8 max-w-[130px] sm:max-w-[160px] object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] filter"
-                      />
-                    )}
                     <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/10 text-white/90 shadow">
                       {count} {count === 1 ? 'Film' : 'Films'}
                     </span>
@@ -1261,7 +1220,7 @@ const MoviesPage = () => {
                   key={movie._id}
                   movie={movie}
                   onPlay={openTrailerModal}
-                  className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                  className="w-[190px] flex-shrink-0"
                 />
               ))}
             </div>
@@ -1322,7 +1281,7 @@ const MoviesPage = () => {
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                      className="w-[190px] flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1383,7 +1342,7 @@ const MoviesPage = () => {
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                      className="w-[190px] flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1394,135 +1353,10 @@ const MoviesPage = () => {
       </section>
 
       {/* ─────────────────────────────────────────────────────────────
-          7B. LEGENDARY FILM SERIES & SAGAS (Franchise Collections)
+          7B. CINEMATIC TV SERIES & SHOWS
       ───────────────────────────────────────────────────────────── */}
-      <section id="film-series" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-          <div>
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D9A441] uppercase tracking-wider mb-1">
-              <Layers className="w-3.5 h-3.5" />
-              <span>Franchise Sagas</span>
-            </div>
-            <h2 className="font-manrope text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              Legendary Film Series & Sagas
-            </h2>
-            <p className="text-xs sm:text-sm text-[#707889] mt-0.5">
-              Explore multipart cinematic franchises and sequential story arcs across Marvel, DC & timeless epics
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {selectedSeries !== 'All' && (
-              <button
-                onClick={() => setSelectedSeries('All')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-[#D9A441] border border-[#D9A441]/30 text-xs font-semibold transition-all shadow-sm cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Show All Series</span>
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* Series Sagas Hub Quick Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5 sm:gap-4 mb-8">
-          {SERIES_COLLECTIONS.map((ser) => {
-            const isSelected = selectedSeries === ser.id;
-            const count = allMovies.filter((m) => m.series && m.series.toLowerCase() === ser.id.toLowerCase()).length;
-            return (
-              <button
-                key={ser.id}
-                onClick={() => setSelectedSeries(selectedSeries === ser.id ? 'All' : ser.id)}
-                className={`group relative h-40 sm:h-44 rounded-2xl overflow-hidden border text-left transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl cursor-pointer ${
-                  isSelected
-                    ? 'border-[#D9A441] ring-2 ring-[#D9A441]/50 shadow-[0_0_20px_rgba(217,164,65,0.4)]'
-                    : 'border-white/[0.08] hover:border-white/25'
-                }`}
-              >
-                <img
-                  src={ser.image}
-                  alt={ser.title}
-                  className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 ease-out"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#090B10] via-[#090B10]/75 to-transparent" />
-                <div className="absolute inset-0 p-3.5 flex flex-col justify-end z-10">
-                  <div className="flex items-center justify-between mb-1">
-                    <span
-                      className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider text-white shadow"
-                      style={{ backgroundColor: ser.color }}
-                    >
-                      {ser.badge}
-                    </span>
-                    <span className="text-[11px] font-semibold text-[#A1A8B7]">
-                      {count} {count === 1 ? 'Title' : 'Titles'}
-                    </span>
-                  </div>
-                  <h3 className="font-manrope font-bold text-sm sm:text-base text-white group-hover:text-[#D9A441] transition-colors line-clamp-1">
-                    {ser.shortName}
-                  </h3>
-                  <p className="text-[11px] text-[#A1A8B7] line-clamp-1 mt-0.5 font-normal">
-                    {ser.subtitle}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Selected Series Slate in Sequential Chronological Order */}
-        {selectedSeries !== 'All' ? (
-          <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#171B25] to-[#11141C] border border-[#D9A441]/30 shadow-2xl mb-8">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <span className="text-xs font-semibold text-[#D9A441] uppercase tracking-wider flex items-center gap-1.5 mb-1">
-                  <Layers className="w-3.5 h-3.5" /> Sequential Franchise Order
-                </span>
-                <h3 className="font-manrope text-xl sm:text-2xl font-bold text-white">
-                  {selectedSeries}
-                </h3>
-                <p className="text-xs text-[#707889] mt-0.5">
-                  Showing {activeSeriesMovies.length} cinematic titles in story order
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => scrollShelf(seriesSlateScrollRef, 'left')}
-                  className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  onClick={() => scrollShelf(seriesSlateScrollRef, 'right')}
-                  className="p-2 rounded-xl bg-[#171B25] hover:bg-[#1C2230] text-white/70 hover:text-white border border-white/[0.08]"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div
-              ref={seriesSlateScrollRef}
-              className="flex gap-4 sm:gap-6 overflow-x-auto pb-4 pt-1 no-scrollbar scroll-smooth"
-            >
-              {activeSeriesMovies.map((movie, idx) => (
-                <div key={movie._id} className="relative flex-shrink-0">
-                  <div className="absolute top-2 left-2 z-30 px-2.5 py-0.5 rounded-md bg-[#090B10]/90 backdrop-blur-md text-[10px] font-black text-[#D9A441] border border-white/[0.12] shadow">
-                    Part {movie.seriesOrder || idx + 1}
-                  </div>
-                  <MovieCard
-                    movie={movie}
-                    onPlay={openTrailerModal}
-                    className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        {/* Dedicated Cinematic TV Series Shelf (Loki, The Penguin, WandaVision, Peacemaker, etc.) */}
-        {tvSeriesList.length > 0 && (
+      {tvSeriesList.length > 0 && (
+        <section id="film-series" className="w-full px-4 sm:px-8 lg:px-12 xl:px-16 2xl:px-20 mt-16">
           <div className="mt-8 mb-4">
             <div className="flex items-end justify-between mb-4">
               <div className="flex items-center gap-3">
@@ -1575,13 +1409,13 @@ const MoviesPage = () => {
                   key={show._id}
                   movie={show}
                   onPlay={openTrailerModal}
-                  className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                  className="w-[190px] flex-shrink-0"
                 />
               ))}
             </div>
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
       {/* ─────────────────────────────────────────────────────────────
           8. MAJOR PRODUCTION STUDIOS & BRAND HUBS
@@ -1712,7 +1546,7 @@ const MoviesPage = () => {
                     key={movie._id}
                     movie={movie}
                     onPlay={openTrailerModal}
-                    className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                    className="w-[190px] flex-shrink-0"
                   />
                 ))
               ) : (
@@ -1776,7 +1610,7 @@ const MoviesPage = () => {
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                      className="w-[190px] flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1834,7 +1668,7 @@ const MoviesPage = () => {
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                      className="w-[190px] flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1892,7 +1726,7 @@ const MoviesPage = () => {
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                      className="w-[190px] flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -1950,7 +1784,7 @@ const MoviesPage = () => {
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                      className="w-[190px] flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -2008,7 +1842,7 @@ const MoviesPage = () => {
                       key={movie._id}
                       movie={movie}
                       onPlay={openTrailerModal}
-                      className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                      className="w-[190px] flex-shrink-0"
                     />
                   ))}
                 </div>
@@ -2064,7 +1898,7 @@ const MoviesPage = () => {
                 key={movie._id}
                 movie={movie}
                 onPlay={openTrailerModal}
-                className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                className="w-[190px] flex-shrink-0"
               />
             ))}
           </div>
@@ -2117,7 +1951,7 @@ const MoviesPage = () => {
                 key={movie._id}
                 movie={movie}
                 onPlay={openTrailerModal}
-                className="w-56 sm:w-64 md:w-72 lg:w-80 flex-shrink-0"
+                className="w-[190px] flex-shrink-0"
               />
             ))}
           </div>
@@ -2295,7 +2129,7 @@ const MoviesPage = () => {
 
         {/* Responsive Poster Grid (Full Screen Expansion) */}
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-5 sm:gap-6 lg:gap-7">
+          <div className="grid grid-cols-[repeat(auto-fill,190px)] justify-center sm:justify-start gap-5">
             {Array(12)
               .fill(0)
               .map((_, i) => (
@@ -2303,13 +2137,13 @@ const MoviesPage = () => {
               ))}
           </div>
         ) : filteredMovies.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-5 sm:gap-6 lg:gap-7">
+          <div className="grid grid-cols-[repeat(auto-fill,190px)] justify-center sm:justify-start gap-5">
             {filteredMovies.map((movie) => (
               <MovieCard
                 key={movie._id}
                 movie={movie}
                 onPlay={openTrailerModal}
-                className="w-full"
+                className="w-[190px]"
               />
             ))}
           </div>

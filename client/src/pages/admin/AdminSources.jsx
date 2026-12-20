@@ -8,6 +8,7 @@ const AdminSources = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [testResult, setTestResult] = useState({});
+  const [statusMsg, setStatusMsg] = useState(null);
 
   useEffect(() => {
     fetchSettings();
@@ -39,21 +40,38 @@ const AdminSources = () => {
 
   const handleSave = async () => {
     setSaving(true);
+    setStatusMsg(null);
     try {
       await API.put('/admin/settings', settings);
-      alert('Content source configurations saved');
+      setStatusMsg({ type: 'success', text: 'Content source configurations saved' });
     } catch (err) {
-      alert('Failed to save settings');
+      setStatusMsg({ type: 'error', text: err.response?.data?.message || 'Failed to save settings' });
     } finally {
       setSaving(false);
     }
   };
 
-  const testProvider = (providerName) => {
-    setTestResult(prev => ({ ...prev, [providerName]: 'testing' }));
-    setTimeout(() => {
-      setTestResult(prev => ({ ...prev, [providerName]: 'success' }));
-    }, 800);
+  const testProvider = async (providerName) => {
+    setTestResult(prev => ({ ...prev, [providerName]: { status: 'testing', message: 'Pinging...' } }));
+    try {
+      const payload = { provider: providerName };
+      if (providerName === 'youtube') {
+        payload.apiKey = settings?.providers?.youtubeApiKey || '';
+      }
+      const res = await API.post('/admin/sources/test', payload);
+      setTestResult(prev => ({
+        ...prev,
+        [providerName]: { status: 'success', message: res.data?.message || 'Operational' }
+      }));
+    } catch (err) {
+      setTestResult(prev => ({
+        ...prev,
+        [providerName]: {
+          status: 'error',
+          message: err.response?.data?.message || 'Connection test failed'
+        }
+      }));
+    }
   };
 
   if (loading || !settings) {
@@ -61,14 +79,14 @@ const AdminSources = () => {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 w-full">
       <div className="flex items-center justify-between pb-4 border-b border-[#6D8F63]/25">
         <div>
           <h2 className="text-xl font-bold text-white flex items-center gap-2">
             <Radio className="w-5 h-5 text-[#39FF88]" />
             <span>Content Sources & Provider Integration</span>
           </h2>
-          <p className="text-xs text-[#6D8F63]">Authorized external metadata providers and video trailer discovery connections</p>
+          <p className="text-xs text-[#94B88A]">Authorized external metadata providers and video trailer discovery connections</p>
         </div>
 
         <button
@@ -77,11 +95,21 @@ const AdminSources = () => {
           className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#39FF88] text-black text-xs font-bold shadow-glow-emerald hover:bg-[#52ff97] transition-all"
         >
           <Save className="w-4 h-4" />
-          <span>Save Changes</span>
+          <span>{saving ? 'Saving...' : 'Save Changes'}</span>
         </button>
       </div>
 
-      <div className="space-y-4">
+      {statusMsg && (
+        <div className={`px-4 py-2.5 rounded-xl text-xs font-semibold border ${
+          statusMsg.type === 'error'
+            ? 'bg-red-500/10 border-red-500/30 text-red-300'
+            : 'bg-[#39FF88]/10 border-[#39FF88]/30 text-[#39FF88]'
+        }`}>
+          {statusMsg.text}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {/* YouTube API Provider */}
         <div className="p-5 rounded-2xl bg-black border border-[#6D8F63]/30 space-y-3">
           <div className="flex items-center justify-between">
@@ -93,10 +121,19 @@ const AdminSources = () => {
               <p className="text-xs text-white/50 mt-0.5">Permitted trailers, video discovery, and official channel metadata</p>
             </div>
             <button
+              type="button"
               onClick={() => testProvider('youtube')}
-              className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-mono text-[#39FF88] border border-white/10"
+              className={`px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-mono border border-white/10 ${
+                testResult.youtube?.status === 'error' ? 'text-red-400 border-red-500/30' : 'text-[#39FF88]'
+              }`}
             >
-              {testResult.youtube === 'testing' ? 'Pinging...' : testResult.youtube === 'success' ? '✓ Operational (42ms)' : 'Test Connection'}
+              {testResult.youtube?.status === 'testing'
+                ? 'Pinging...'
+                : testResult.youtube?.status === 'success'
+                  ? `✓ ${testResult.youtube.message}`
+                  : testResult.youtube?.status === 'error'
+                    ? `✕ ${testResult.youtube.message}`
+                    : 'Test Connection'}
             </button>
           </div>
 

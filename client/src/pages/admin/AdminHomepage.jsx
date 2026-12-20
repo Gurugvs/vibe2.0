@@ -23,6 +23,7 @@ import {
   Check
 } from 'lucide-react';
 import API from '../../services/api';
+import AdminConfirmModal, { AdminToast } from '../../components/admin/AdminConfirmModal';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
 
@@ -127,6 +128,13 @@ const AdminHomepage = () => {
   const [autofillLoading, setAutofillLoading] = useState(false);
   const [autofillQuery, setAutofillQuery] = useState('');
   const [autofillStatus, setAutofillStatus] = useState('');
+  const [toast, setToast] = useState(null);
+  const [confirmBannerId, setConfirmBannerId] = useState(null);
+
+  const showToast = (text, type = 'success') => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 3200);
+  };
 
   useEffect(() => {
     fetchHomepageConfig();
@@ -177,7 +185,7 @@ const AdminHomepage = () => {
       });
       fetchHomepageConfig();
     } catch (err) {
-      alert('Failed to toggle section');
+      showToast('Failed to toggle section', 'error');
     }
   };
 
@@ -238,7 +246,7 @@ const AdminHomepage = () => {
   const handleAutofillBanner = async () => {
     const query = (autofillQuery || bannerForm.title || '').trim();
     if (!query) {
-      alert('Please enter a title to auto-fill (e.g. Interstellar, Inception, Solo Leveling, Cyberpunk 2077)');
+      showToast('Please enter a title to auto-fill (e.g. Interstellar, Inception, Solo Leveling, Cyberpunk 2077)', 'error');
       return;
     }
 
@@ -288,10 +296,10 @@ const AdminHomepage = () => {
         setAutofillStatus(`Auto-filled metadata for "${meta.title}"!`);
         setTimeout(() => setAutofillStatus(''), 4500);
       } else {
-        alert(`Could not find details for "${query}". You can customize the fields manually.`);
+        showToast(`Could not find details for "${query}". You can customize the fields manually.`, 'error');
       }
     } catch (err) {
-      alert('Could not auto-fill details. Please enter manually.');
+      showToast('Could not auto-fill details. Please enter manually.', 'error');
     } finally {
       setAutofillLoading(false);
     }
@@ -300,9 +308,10 @@ const AdminHomepage = () => {
   const handleToggleBannerActive = async (b) => {
     try {
       await API.put(`/admin/banners/${b._id}`, { isActive: !b.isActive });
+      showToast(`Banner ${b.isActive ? 'hidden' : 'activated'}`);
       fetchHomepageConfig();
     } catch (err) {
-      alert('Failed to update banner visibility');
+      showToast('Failed to update banner visibility', 'error');
     }
   };
 
@@ -320,17 +329,24 @@ const AdminHomepage = () => {
       ]);
       fetchHomepageConfig();
     } catch (err) {
-      alert('Failed to reorder banner');
+      showToast('Failed to reorder banner', 'error');
     }
   };
 
-  const handleDeleteBanner = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this hero banner?')) return;
+  const handleDeleteBanner = (id) => {
+    setConfirmBannerId(id);
+  };
+
+  const confirmDeleteBanner = async () => {
+    if (!confirmBannerId) return;
     try {
-      await API.delete(`/admin/banners/${id}`);
+      await API.delete(`/admin/banners/${confirmBannerId}`);
+      showToast('Hero banner deleted');
+      setConfirmBannerId(null);
       fetchHomepageConfig();
     } catch (err) {
-      alert('Failed to delete banner');
+      showToast('Failed to delete banner', 'error');
+      setConfirmBannerId(null);
     }
   };
 
@@ -344,9 +360,10 @@ const AdminHomepage = () => {
         await API.post('/admin/banners', bannerForm);
       }
       setIsBannerModalOpen(false);
+      showToast(editingBanner ? 'Hero banner updated' : 'Hero banner created');
       fetchHomepageConfig();
     } catch (err) {
-      alert('Failed to save banner');
+      showToast('Failed to save banner', 'error');
     } finally {
       setActionLoading(false);
     }
@@ -354,6 +371,15 @@ const AdminHomepage = () => {
 
   return (
     <div className="space-y-10">
+      <AdminToast toast={toast} />
+      <AdminConfirmModal
+        isOpen={!!confirmBannerId}
+        title="Delete Hero Banner"
+        message="Are you sure you want to delete this hero banner?"
+        confirmText="Delete"
+        onConfirm={confirmDeleteBanner}
+        onCancel={() => setConfirmBannerId(null)}
+      />
       {/* 1. HERO BANNERS MANAGEMENT ("WHAT'S NEW & CHANGES") */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#6D8F63]/25">
@@ -362,7 +388,7 @@ const AdminHomepage = () => {
               <Sparkles className="w-5 h-5 text-[#39FF88]" />
               <span>Homepage Hero Banner Controls</span>
             </h2>
-            <p className="text-xs text-[#6D8F63]">
+            <p className="text-xs text-[#94B88A]">
               Full administrative control to showcase What's New, updates, movies, anime, and announcements
             </p>
           </div>
@@ -388,7 +414,7 @@ const AdminHomepage = () => {
         </div>
 
         {/* Banners Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
           {banners.map((b, idx) => (
             <div
               key={b._id}
@@ -498,7 +524,7 @@ const AdminHomepage = () => {
             <Sliders className="w-5 h-5 text-[#39FF88]" />
             <span>Homepage Section Controls</span>
           </h2>
-          <p className="text-xs text-[#6D8F63]">Toggle sections or update custom section headings</p>
+          <p className="text-xs text-[#94B88A]">Toggle sections or update custom section headings</p>
         </div>
 
         <div className="rounded-2xl border border-[#6D8F63]/30 overflow-hidden bg-black divide-y divide-white/5">
@@ -506,7 +532,7 @@ const AdminHomepage = () => {
             <div key={sec._id} className="p-4 flex items-center justify-between hover:bg-white/5 transition-colors">
               <div>
                 <h4 className="text-sm font-bold text-white">{sec.title}</h4>
-                <p className="text-xs text-white/40 font-mono">Key: {sec.sectionKey} • Order: {sec.order}</p>
+                <p className="text-xs text-white/60 font-mono">Key: {sec.sectionKey} • Order: {sec.order}</p>
               </div>
 
               <div className="flex items-center gap-3">
@@ -602,7 +628,7 @@ const AdminHomepage = () => {
                 <RefreshCw className="w-3.5 h-3.5 text-[#39FF88]" />
                 <span>Import / Auto-Fill from Movie, Anime, or Game Title</span>
               </label>
-              <span className="text-[10px] text-white/40 font-mono">Optional Fast Fill</span>
+              <span className="text-[10px] text-white/60 font-mono">Optional Fast Fill</span>
             </div>
             <div className="flex gap-2">
               <input
@@ -704,7 +730,7 @@ const AdminHomepage = () => {
                 <Play className="w-3.5 h-3.5 text-[#39FF88]" />
                 <span>Streamable Video URL / Trailer Link (Optional)</span>
               </span>
-              <span className="text-[10px] text-white/40 font-mono">MP4 stream or YouTube link to play on Watch</span>
+              <span className="text-[10px] text-white/60 font-mono">MP4 stream or YouTube link to play on Watch</span>
             </label>
             <input
               type="url"

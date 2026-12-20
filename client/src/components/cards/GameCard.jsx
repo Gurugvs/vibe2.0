@@ -23,7 +23,7 @@ const GameCard = ({ game, className = '', onPlayLaunch = null }) => {
   };
 
   const isCustomWidth = className?.includes('w-');
-  const widthClasses = isCustomWidth ? '' : 'flex-shrink-0 w-48 sm:w-56 md:w-64';
+  const widthClasses = isCustomWidth ? '' : 'flex-shrink-0 w-[190px]';
 
   return (
     <div

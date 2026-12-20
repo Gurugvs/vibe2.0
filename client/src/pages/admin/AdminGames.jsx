@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Gamepad2, Plus, Edit, Trash2, Search, ExternalLink, Play, Film, Download, Rocket, Sparkles, CheckCircle, Cpu, HardDrive, Monitor, Camera, Image as ImageIcon, X, Wand2 } from 'lucide-react';
 import API from '../../services/api';
+import AdminConfirmModal, { AdminToast } from '../../components/admin/AdminConfirmModal';
+import SectorPageControl from './SectorPageControl';
 import GlassModal from '../../components/common/GlassModal';
 import GlassButton from '../../components/common/GlassButton';
 
@@ -12,6 +14,7 @@ const AdminGames = () => {
   const [genreFilter, setGenreFilter] = useState('All');
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
+  const [viewMode, setViewMode] = useState(() => (searchParams.get('tab') === 'page-control' ? 'page-control' : 'catalog'));
 
   useEffect(() => {
     if (searchParams.get('create') === 'true') {
@@ -26,6 +29,13 @@ const AdminGames = () => {
   const [editingGame, setEditingGame] = useState(null);
   const [newScreenshotUrl, setNewScreenshotUrl] = useState('');
   const [featuredFilter, setFeaturedFilter] = useState('all'); // 'all' | 'featured'
+  const [toast, setToast] = useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
+
+  const showToast = (text, type = 'success') => {
+    setToast({ text, type });
+    setTimeout(() => setToast(null), 3200);
+  };
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -43,6 +53,7 @@ const AdminGames = () => {
     screenshots: [],
     downloadUrl: '',
     launchUrl: '',
+    canIRunItUrl: '',
     systemRequirements: {
       os: 'Windows 10/11 64-bit',
       processor: 'Intel Core i5-8400 / AMD Ryzen 5 2600',
@@ -70,7 +81,7 @@ const AdminGames = () => {
   const handleAutofill = async (customTitle) => {
     const query = (customTitle || formData.title || '').trim();
     if (!query) {
-      alert('Please enter a game title first (e.g. Cyberpunk 2077, Elden Ring, Hollow Knight, GTA V)');
+      showToast('Please enter a game title first (e.g. Cyberpunk 2077, Elden Ring, Hollow Knight, GTA V)', 'error');
       return;
     }
 
@@ -104,7 +115,7 @@ const AdminGames = () => {
         setTimeout(() => setAutofillStatus(''), 4500);
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Could not find details for this game title. Please enter details manually.');
+      showToast(err.response?.data?.message || 'Could not find details for this game title. Please enter details manually.', 'error');
     } finally {
       setAutofillLoading(false);
     }
@@ -160,6 +171,7 @@ const AdminGames = () => {
       screenshots: [],
       downloadUrl: '',
       launchUrl: '',
+      canIRunItUrl: '',
       systemRequirements: {
         os: 'Windows 10/11 64-bit',
         processor: 'Intel Core i5-8400 / AMD Ryzen 5 2600',
@@ -194,6 +206,7 @@ const AdminGames = () => {
       screenshots: Array.isArray(game.screenshots) ? game.screenshots : [],
       downloadUrl: game.downloadUrl || '',
       launchUrl: game.launchUrl || '',
+      canIRunItUrl: game.canIRunItUrl || '',
       systemRequirements: game.systemRequirements || {
         os: 'Windows 10/11 64-bit',
         processor: 'Intel Core i5-8400 / AMD Ryzen 5 2600',
@@ -260,26 +273,34 @@ const AdminGames = () => {
         fetchGames();
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Could not toggle featured spotlight');
+      showToast(err.response?.data?.message || 'Could not toggle featured spotlight', 'error');
     }
   };
 
   const handleTogglePublish = async (game) => {
     try {
       await API.put(`/games/${game._id}`, { isPublished: !game.isPublished });
+      showToast(`${game.title} ${game.isPublished ? 'unpublished' : 'published'}`);
       fetchGames();
     } catch (err) {
-      alert('Could not update status');
+      showToast('Could not update status', 'error');
     }
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('Delete this game title?')) return;
+  const handleDelete = (id) => {
+    setConfirmDeleteId(id);
+  };
+
+  const confirmDelete = async () => {
+    if (!confirmDeleteId) return;
     try {
-      await API.delete(`/games/${id}`);
+      await API.delete(`/games/${confirmDeleteId}`);
+      showToast('Game title deleted');
+      setConfirmDeleteId(null);
       fetchGames();
     } catch (err) {
-      alert('Delete failed');
+      showToast('Delete failed', 'error');
+      setConfirmDeleteId(null);
     }
   };
 
@@ -303,9 +324,10 @@ const AdminGames = () => {
       }
 
       setIsModalOpen(false);
+      showToast(editingGame ? 'Game updated' : 'Game created');
       fetchGames();
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to save game');
+      showToast(err.response?.data?.message || 'Failed to save game', 'error');
     } finally {
       setActionLoading(false);
     }
@@ -313,6 +335,15 @@ const AdminGames = () => {
 
   return (
     <div className="space-y-6">
+      <AdminToast toast={toast} />
+      <AdminConfirmModal
+        isOpen={!!confirmDeleteId}
+        title="Delete Game Title"
+        message="Are you sure you want to delete this game title?"
+        confirmText="Delete"
+        onConfirm={confirmDelete}
+        onCancel={() => setConfirmDeleteId(null)}
+      />
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2.5">
@@ -333,6 +364,43 @@ const AdminGames = () => {
         </button>
       </div>
 
+      <div className="flex items-center gap-2 border-b border-white/10 pb-3">
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('catalog');
+            searchParams.delete('tab');
+            setSearchParams(searchParams, { replace: true });
+          }}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            viewMode === 'catalog'
+              ? 'bg-[#22D3EE] text-black shadow-[0_0_15px_rgba(34,211,238,0.35)]'
+              : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+          }`}
+        >
+          Catalog Manager ({total})
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setViewMode('page-control');
+            searchParams.set('tab', 'page-control');
+            setSearchParams(searchParams, { replace: true });
+          }}
+          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+            viewMode === 'page-control'
+              ? 'bg-[#22D3EE] text-black shadow-[0_0_15px_rgba(34,211,238,0.35)]'
+              : 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+          }`}
+        >
+          Games Page Control (Banners, Spotlights & Genres)
+        </button>
+      </div>
+
+      {viewMode === 'page-control' ? (
+        <SectorPageControl sector="games" embedded />
+      ) : (
+        <>
       {/* Filter Tabs & Search Toolbar */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -362,7 +430,7 @@ const AdminGames = () => {
 
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <form onSubmit={handleSearchSubmit} className="relative sm:w-80">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/60" />
             <input
               type="text"
               placeholder="Search game title or developer..."
@@ -404,10 +472,10 @@ const AdminGames = () => {
             <tbody className="divide-y divide-white/5">
               {games.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-white/40">
+                  <td colSpan={6} className="py-12 text-center text-white/60">
                     <Gamepad2 className="w-8 h-8 mx-auto mb-2 opacity-30 text-[#22D3EE]" />
                     <p className="text-sm font-semibold text-white/60">No game records found</p>
-                    <p className="text-xs text-white/40 mt-1">Use "+ Add Game" to publish browser or launchable games.</p>
+                    <p className="text-xs text-white/60 mt-1">Use "+ Add Game" to publish browser or launchable games.</p>
                   </td>
                 </tr>
               ) : (
@@ -450,7 +518,7 @@ const AdminGames = () => {
                   </td>
                   <td className="py-3 px-4 font-mono">
                     <span className="font-bold text-amber-400">{g.rating} ★</span>
-                    <span className="text-white/40 block text-[10px]">{g.plays?.toLocaleString() || 0} plays</span>
+                    <span className="text-white/60 block text-[10px]">{g.plays?.toLocaleString() || 0} plays</span>
                   </td>
                   <td className="py-3 px-4">
                     <button
@@ -531,12 +599,15 @@ const AdminGames = () => {
           </table>
         </div>
       </div>
+        </>
+      )}
 
       {/* Modal */}
       <GlassModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
         title={editingGame ? `Edit Game: ${editingGame.title}` : 'Add New Game'}
+        fullScreen
       >
         <form onSubmit={handleSave} className="space-y-4">
           {/* Game Title with 1-Click Steam Store Fetch */}
@@ -584,7 +655,7 @@ const AdminGames = () => {
                 className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-white/10 text-xs text-white placeholder-white/40 focus:outline-none focus:border-[#66C0F4] focus:ring-1 focus:ring-[#66C0F4] transition-all"
               />
             </div>
-            <p className="text-[10px] text-white/40 flex items-center gap-1.5">
+            <p className="text-[10px] text-white/60 flex items-center gap-1.5">
               <span>💡 Tip: Enter any game name or paste a Steam Store URL to instantly auto-fill all Steam data.</span>
             </p>
             {autofillStatus && (
@@ -699,7 +770,7 @@ const AdminGames = () => {
                 <Film className="w-3.5 h-3.5 text-[#22D3EE]" />
                 <span>Game Trailer Video Link (YouTube / MP4)</span>
               </span>
-              <span className="text-[10px] text-white/40 font-mono">Supports YouTube & MP4</span>
+              <span className="text-[10px] text-white/60 font-mono">Supports YouTube & MP4</span>
             </label>
             <input
               type="url"
@@ -726,7 +797,7 @@ const AdminGames = () => {
               onChange={(e) => setFormData({ ...formData, steamUrl: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-[#66C0F4]/30 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#66C0F4] focus:bg-white/[0.07] transition-all font-mono"
             />
-            <p className="text-[10px] text-white/40 mt-1">
+            <p className="text-[10px] text-white/60 mt-1">
               Opens the official Steam store page or app when users click the "Steam" button on the game details page.
             </p>
           </div>
@@ -746,8 +817,8 @@ const AdminGames = () => {
               Direct download link (PC Installer, Steam, ZIP, APK, ROM, or setup package) provided to players for 1-click download.
             </p>
             <input
-              type="url"
-              placeholder="https://example.com/game-setup.exe or direct download link"
+              type="text"
+              placeholder="https://example.com/game-setup.exe, Google Drive, or magnet:?xt=..."
               value={formData.downloadUrl || ''}
               onChange={(e) => setFormData({ ...formData, downloadUrl: e.target.value })}
               className="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-[#39FF88]/40 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#39FF88] focus:ring-1 focus:ring-[#39FF88] transition-all font-mono"
@@ -859,7 +930,7 @@ const AdminGames = () => {
                 ))}
               </div>
             ) : (
-              <div className="p-3 text-center rounded-xl bg-black/20 border border-dashed border-white/10 text-xs text-white/40">
+              <div className="p-3 text-center rounded-xl bg-black/20 border border-dashed border-white/10 text-xs text-white/60">
                 No screenshots added yet. Paste image URLs below or auto-extract from trailer.
               </div>
             )}
@@ -1063,6 +1134,23 @@ const AdminGames = () => {
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Can I Run It? External Link */}
+            <div className="p-3 rounded-xl bg-black/40 border border-[#22D3EE]/20 space-y-1.5">
+              <label className="text-[10px] font-black uppercase tracking-wider text-[#22D3EE] block">
+                Can I Run It? Link (Optional)
+              </label>
+              <input
+                type="url"
+                value={formData.canIRunItUrl || ''}
+                onChange={(e) => setFormData({ ...formData, canIRunItUrl: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg bg-black/50 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-[#22D3EE] font-mono"
+                placeholder="https://www.systemrequirementslab.com/cyri/requirements/..."
+              />
+              <p className="text-[10px] text-white/40">
+                If provided, clicking &quot;Can I Run It?&quot; opens this link; otherwise it opens the built-in PC benchmark test.
+              </p>
             </div>
           </div>
 

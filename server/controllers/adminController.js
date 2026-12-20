@@ -10,6 +10,15 @@ import AdminActivityLog from '../models/AdminActivityLog.js';
 import Settings from '../models/Settings.js';
 import UserLibrary from '../models/UserLibrary.js';
 import { logAdminActivity } from '../utils/logger.js';
+import { escapeRegex, pickFields, parsePagination, fetchWithTimeout } from '../utils/security.js';
+
+const VALID_ROLES = new Set(['user', 'moderator', 'content_manager', 'admin', 'super_admin']);
+const SECTION_ALLOWED_FIELDS = ['title', 'isEnabled', 'order', 'customHeading', 'itemLimit'];
+const BANNER_ALLOWED_FIELDS = [
+  'title', 'subtitle', 'tag', 'backdropUrl', 'posterUrl', 'videoUrl',
+  'ctaText', 'ctaLink', 'secondaryText', 'secondaryLink', 'sectionType', 'isActive', 'order'
+];
+const CATEGORY_ALLOWED_FIELDS = ['name', 'slug', 'type', 'tagline', 'image', 'color', 'order', 'description', 'isActive'];
 
 // @desc    Get Admin Dashboard Overview Metrics
 // @route   GET /api/admin/dashboard
@@ -78,25 +87,26 @@ export const getUsers = async (req, res, next) => {
     }
 
     if (search) {
+      const safeSearch = escapeRegex(String(search));
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } }
+        { name: { $regex: safeSearch, $options: 'i' } },
+        { email: { $regex: safeSearch, $options: 'i' } }
       ];
     }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const { page: safePage, limit: safeLimit, skip } = parsePagination(page, limit, 20, 100);
     const total = await User.countDocuments(query);
     const users = await User.find(query)
       .select('-password')
       .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(safeLimit);
 
     res.json({
       success: true,
       total,
-      page: parseInt(page),
-      pages: Math.ceil(total / parseInt(limit)),
+      page: safePage,
+      pages: Math.ceil(total / safeLimit),
       data: users
     });
   } catch (error) {
@@ -109,20 +119,28 @@ export const getUsers = async (req, res, next) => {
 export const updateUserRole = async (req, res, next) => {
   try {
     const { role } = req.body;
+    if (!role || !VALID_ROLES.has(role)) {
+      return res.status(400).json({ success: false, message: 'Invalid or missing role specified.' });
+    }
+
+    if (String(req.params.id) === String(req.user._id)) {
+      return res.status(403).json({ success: false, message: 'Cannot change your own role.' });
+    }
+
     const targetUser = await User.findById(req.params.id);
 
     if (!targetUser) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    // Protection: Prevent demoting the super_admin
-    if (targetUser.role === 'super_admin' && req.user.role !== 'super_admin') {
-      return res.status(403).json({ success: false, message: 'Only super_admin can modify a super_admin account.' });
+    // Protection: Only super_admin can modify admin or super_admin accounts
+    if ((targetUser.role === 'super_admin' || targetUser.role === 'admin') && req.user.role !== 'super_admin') {
+      return res.status(403).json({ success: false, message: 'Only super_admin can modify admin accounts.' });
     }
 
-    // Prevent non-super_admins from granting super_admin
-    if (role === 'super_admin' && req.user.role !== 'super_admin') {
-      return res.status(403).json({ success: false, message: 'Cannot promote to super_admin.' });
+    // Prevent non-super_admins from granting admin or super_admin
+    if ((role === 'super_admin' || role === 'admin') && req.user.role !== 'super_admin') {
+      return res.status(403).json({ success: false, message: 'Only super_admin can grant admin or super_admin roles.' });
     }
 
     targetUser.role = role;
@@ -147,6 +165,10 @@ export const updateUserRole = async (req, res, next) => {
 // @route   PUT /api/admin/users/:id/suspend
 export const toggleSuspendUser = async (req, res, next) => {
   try {
+    if (String(req.params.id) === String(req.user._id)) {
+      return res.status(403).json({ success: false, message: 'Cannot suspend your own account.' });
+    }
+
     const targetUser = await User.findById(req.params.id);
 
     if (!targetUser) {
@@ -155,6 +177,10 @@ export const toggleSuspendUser = async (req, res, next) => {
 
     if (targetUser.role === 'super_admin') {
       return res.status(403).json({ success: false, message: 'Cannot suspend a super admin account.' });
+    }
+
+    if (targetUser.role === 'admin' && req.user.role !== 'super_admin') {
+      return res.status(403).json({ success: false, message: 'Only super_admin can suspend an admin account.' });
     }
 
     targetUser.isSuspended = !targetUser.isSuspended;
@@ -249,15 +275,15 @@ export const updateSettings = async (req, res, next) => {
 
     const { siteName, tagline, contactEmail, allowRegistration, maintenanceMode, defaultHeroTitle, providers } = req.body;
 
-    if (siteName) settings.siteName = siteName;
-    if (tagline) settings.tagline = tagline;
-    if (contactEmail) settings.contactEmail = contactEmail;
+    if (siteName !== undefined) settings.siteName = siteName;
+    if (tagline !== undefined) settings.tagline = tagline;
+    if (contactEmail !== undefined) settings.contactEmail = contactEmail;
     if (allowRegistration !== undefined) settings.allowRegistration = allowRegistration;
     if (maintenanceMode !== undefined) settings.maintenanceMode = maintenanceMode;
-    if (defaultHeroTitle) settings.defaultHeroTitle = defaultHeroTitle;
+    if (defaultHeroTitle !== undefined) settings.defaultHeroTitle = defaultHeroTitle;
 
     if (providers) {
-      if (providers.youtubeApiKey && !providers.youtubeApiKey.startsWith('••••')) {
+      if (providers.youtubeApiKey !== undefined && !String(providers.youtubeApiKey).startsWith('••••')) {
         settings.providers.youtubeApiKey = providers.youtubeApiKey;
       }
       if (providers.enableTmdb !== undefined) settings.providers.enableTmdb = providers.enableTmdb;
@@ -300,7 +326,7 @@ export const getActivityLogs = async (req, res, next) => {
 // @route   GET /api/admin/homepage-sections
 export const getHomepageSections = async (req, res, next) => {
   try {
-    const sections = await HomepageSection.find().sort({ order: 1 });
+    const sections = await HomepageSection.find().sort({ order: 1 }).limit(200);
     res.json({ success: true, data: sections });
   } catch (error) {
     next(error);
@@ -311,7 +337,11 @@ export const getHomepageSections = async (req, res, next) => {
 // @route   PUT /api/admin/homepage-sections/:id
 export const updateHomepageSection = async (req, res, next) => {
   try {
-    const section = await HomepageSection.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const section = await HomepageSection.findByIdAndUpdate(
+      req.params.id,
+      pickFields(req.body, SECTION_ALLOWED_FIELDS),
+      { new: true, runValidators: true }
+    );
     if (!section) {
       return res.status(404).json({ success: false, message: 'Section not found' });
     }
@@ -335,7 +365,7 @@ export const updateHomepageSection = async (req, res, next) => {
 // @route   GET /api/admin/banners
 export const getBanners = async (req, res, next) => {
   try {
-    const banners = await Banner.find().sort({ sectionType: 1, order: 1 });
+    const banners = await Banner.find().sort({ sectionType: 1, order: 1 }).limit(200);
     res.json({ success: true, data: banners });
   } catch (error) {
     next(error);
@@ -344,7 +374,7 @@ export const getBanners = async (req, res, next) => {
 
 export const createBanner = async (req, res, next) => {
   try {
-    const banner = await Banner.create(req.body);
+    const banner = await Banner.create(pickFields(req.body, BANNER_ALLOWED_FIELDS));
 
     await logAdminActivity({
       adminId: req.user._id,
@@ -363,7 +393,11 @@ export const createBanner = async (req, res, next) => {
 
 export const updateBanner = async (req, res, next) => {
   try {
-    const banner = await Banner.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const banner = await Banner.findByIdAndUpdate(
+      req.params.id,
+      pickFields(req.body, BANNER_ALLOWED_FIELDS),
+      { new: true, runValidators: true }
+    );
     if (!banner) {
       return res.status(404).json({ success: false, message: 'Banner not found' });
     }
@@ -410,7 +444,7 @@ export const deleteBanner = async (req, res, next) => {
 // @route   GET /api/admin/categories
 export const getCategories = async (req, res, next) => {
   try {
-    const categories = await Category.find().sort({ type: 1, name: 1 });
+    const categories = await Category.find().sort({ type: 1, name: 1 }).limit(200);
     res.json({ success: true, data: categories });
   } catch (error) {
     next(error);
@@ -419,7 +453,7 @@ export const getCategories = async (req, res, next) => {
 
 export const createCategory = async (req, res, next) => {
   try {
-    const category = await Category.create(req.body);
+    const category = await Category.create(pickFields(req.body, CATEGORY_ALLOWED_FIELDS));
 
     await logAdminActivity({
       adminId: req.user._id,
@@ -438,7 +472,11 @@ export const createCategory = async (req, res, next) => {
 
 export const updateCategory = async (req, res, next) => {
   try {
-    const category = await Category.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const category = await Category.findByIdAndUpdate(
+      req.params.id,
+      pickFields(req.body, CATEGORY_ALLOWED_FIELDS),
+      { new: true, runValidators: true }
+    );
     if (!category) {
       return res.status(404).json({ success: false, message: 'Category not found' });
     }
@@ -476,6 +514,60 @@ export const deleteCategory = async (req, res, next) => {
     });
 
     res.json({ success: true, message: 'Category deleted' });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// @desc    Test external metadata/video provider connection
+// @route   POST /api/admin/sources/test
+export const testProviderConnection = async (req, res, next) => {
+  try {
+    const { provider, apiKey: bodyKey } = req.body || {};
+    const startedAt = Date.now();
+    const settings = await Settings.findOne();
+
+    if (provider === 'youtube') {
+      const key = (bodyKey || settings?.providers?.youtubeApiKey || process.env.YOUTUBE_API_KEY || '').trim();
+      if (!key) {
+        return res.status(400).json({
+          success: false,
+          message: 'YouTube API key is not configured.'
+        });
+      }
+      const ytUrl = `https://www.googleapis.com/youtube/v3/videos?part=id&id=dQw4w9WgXcQ&key=${encodeURIComponent(key)}`;
+      const response = await fetchWithTimeout(ytUrl, {}, 6000);
+      const latencyMs = Date.now() - startedAt;
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        return res.status(400).json({
+          success: false,
+          latencyMs,
+          message: errData?.error?.message || `YouTube API returned HTTP ${response.status}`
+        });
+      }
+      return res.json({ success: true, latencyMs, message: `Operational (${latencyMs}ms)` });
+    }
+
+    if (provider === 'jikan') {
+      const response = await fetchWithTimeout('https://api.jikan.moe/v4/anime?q=naruto&limit=1', {}, 6000);
+      const latencyMs = Date.now() - startedAt;
+      if (!response.ok) {
+        return res.status(502).json({ success: false, latencyMs, message: `Jikan returned HTTP ${response.status}` });
+      }
+      return res.json({ success: true, latencyMs, message: `Operational (${latencyMs}ms)` });
+    }
+
+    if (provider === 'freetogame') {
+      const response = await fetchWithTimeout('https://www.freetogame.com/api/games?platform=browser', {}, 6000);
+      const latencyMs = Date.now() - startedAt;
+      if (!response.ok) {
+        return res.status(502).json({ success: false, latencyMs, message: `FreeToGame returned HTTP ${response.status}` });
+      }
+      return res.json({ success: true, latencyMs, message: `Operational (${latencyMs}ms)` });
+    }
+
+    return res.status(400).json({ success: false, message: `Unsupported provider "${provider}"` });
   } catch (error) {
     next(error);
   }

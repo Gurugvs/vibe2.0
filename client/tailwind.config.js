@@ -29,22 +29,22 @@ export default {
           'admin-bg': '#000000',
           'admin-moss': '#6D8F63',
           'admin-accent': '#39FF88',
-          // Anime
-          'anime-bg': '#080808',
-          'anime-silver': '#CDCBCA',
-          'anime-crimson': '#D41514',
-          // Games
-          'games-bg': '#171717',
+          // Anime (Rose)
+          'anime-bg': '#0A0A0F',
+          'anime-silver': '#EDECEB',
+          'anime-crimson': '#F43F5E',
+          // Games (Neon Cyan)
+          'games-bg': '#080F0A',
           'games-forest': '#06110C',
-          'games-crimson': '#A31C1B',
-          // Music
-          'music-bg': '#2A2A2A',
-          'music-silver': '#C0C0C0',
-          'music-signal': '#E10600',
-          // Movies
-          'movies-bg': '#1B1E4A',
+          'games-crimson': '#22D3EE',
+          // Music (Purple)
+          'music-bg': '#0E0B14',
+          'music-silver': '#E0DEE4',
+          'music-signal': '#A855F7',
+          // Movies (Indigo)
+          'movies-bg': '#0C0E1A',
           'movies-stone': '#AFAEA2',
-          'movies-crimson': '#D21319',
+          'movies-crimson': '#6366F1',
         }
       },
       fontFamily: {
@@ -60,8 +60,8 @@ export default {
         'glass-lg': '0 12px 40px 0 rgba(0, 0, 0, 0.55)',
         'glow-gold': '0 0 25px -5px rgba(255, 201, 0, 0.4)',
         'glow-emerald': '0 0 25px -5px rgba(57, 255, 136, 0.4)',
-        'glow-crimson': '0 0 25px -5px rgba(212, 21, 20, 0.4)',
-        'glow-signal': '0 0 25px -5px rgba(225, 6, 0, 0.4)',
+        'glow-crimson': '0 0 25px -5px rgba(244, 63, 94, 0.4)',
+        'glow-signal': '0 0 25px -5px rgba(168, 85, 247, 0.4)',
       }
     },
   },

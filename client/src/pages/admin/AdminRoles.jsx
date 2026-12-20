@@ -17,13 +17,13 @@ const PERMISSIONS = [
 
 const AdminRoles = () => {
   return (
-    <div className="space-y-8 max-w-5xl">
+    <div className="space-y-8 w-full">
       <div className="pb-4 border-b border-[#6D8F63]/25">
         <h2 className="text-xl font-bold text-white flex items-center gap-2">
           <Shield className="w-5 h-5 text-[#39FF88]" />
           <span>Roles & Security Permissions Matrix</span>
         </h2>
-        <p className="text-xs text-[#6D8F63]">Role-Based Access Control (RBAC) rules enforced across all backend mutation endpoints</p>
+        <p className="text-xs text-[#94B88A]">Role-Based Access Control (RBAC) rules enforced across all backend mutation endpoints</p>
       </div>
 
       {/* Security alert card */}
@@ -66,7 +66,7 @@ const AdminRoles = () => {
                         <Check className="w-3.5 h-3.5" />
                       </span>
                     ) : (
-                      <span className="inline-flex p-1 rounded-md bg-white/5 text-white/30">
+                      <span className="inline-flex p-1 rounded-md bg-white/5 text-white/60">
                         <X className="w-3.5 h-3.5" />
                       </span>
                     )}
@@ -77,7 +77,7 @@ const AdminRoles = () => {
                         <Check className="w-3.5 h-3.5" />
                       </span>
                     ) : (
-                      <span className="inline-flex p-1 rounded-md bg-white/5 text-white/30">
+                      <span className="inline-flex p-1 rounded-md bg-white/5 text-white/60">
                         <X className="w-3.5 h-3.5" />
                       </span>
                     )}
@@ -88,13 +88,13 @@ const AdminRoles = () => {
                         <Check className="w-3.5 h-3.5" />
                       </span>
                     ) : (
-                      <span className="inline-flex p-1 rounded-md bg-white/5 text-white/30">
+                      <span className="inline-flex p-1 rounded-md bg-white/5 text-white/60">
                         <X className="w-3.5 h-3.5" />
                       </span>
                     )}
                   </td>
                   <td className="py-3 px-4 text-center">
-                    <span className="inline-flex p-1 rounded-md bg-white/5 text-white/20">
+                    <span className="inline-flex p-1 rounded-md bg-white/5 text-white/60">
                       <X className="w-3.5 h-3.5" />
                     </span>
                   </td>

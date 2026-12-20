@@ -11,7 +11,7 @@ import {
   getMovieGenres
 } from '../controllers/movieController.js';
 import { getMovieUniverses } from '../controllers/movieUniverseController.js';
-import { protect, authorize } from '../middleware/auth.js';
+import { protect, optionalAuth, authorize } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -27,15 +27,15 @@ router.get('/search-imdb', protect, authorize('admin', 'super_admin', 'content_m
 // Auto-fill movie metadata by title or IMDb ID (Admin only)
 router.get('/autofill', protect, authorize('admin', 'super_admin', 'content_manager'), autofillMovie);
 
-// Resolve stream pages (e.g. onestream.today) to extract direct video stream URL
-router.get('/resolve-stream', resolveStream);
+// Resolve stream pages (e.g. onestream.today) to extract direct video stream URL (Authenticated users only)
+router.get('/resolve-stream', protect, resolveStream);
 
 router.route('/')
-  .get(getMovies)
+  .get(optionalAuth, getMovies)
   .post(protect, authorize('admin', 'super_admin', 'content_manager'), createMovie);
 
 router.route('/:id')
-  .get(getMovieById)
+  .get(optionalAuth, getMovieById)
   .put(protect, authorize('admin', 'super_admin', 'content_manager'), updateMovie)
   .delete(protect, authorize('admin', 'super_admin'), deleteMovie);
 

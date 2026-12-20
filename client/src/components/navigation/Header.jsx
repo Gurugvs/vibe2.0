@@ -5,7 +5,6 @@ import { Search, User, Shield, LogOut, Bookmark, Play, X, ChevronDown, Volume2, 
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../themes/ThemeContext';
 import { useMusicPlayer } from '../../context/MusicPlayerContext';
-import { ThemeQuickDropdown } from '../common/ThemeSelector';
 import API from '../../services/api';
 
 const Header = () => {
@@ -21,7 +20,6 @@ const Header = () => {
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [themeOpen, setThemeOpen] = useState(false);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
   const [isHeaderHovered, setIsHeaderHovered] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -30,69 +28,71 @@ const Header = () => {
   const searchRef = useRef(null);
   const inputRef = useRef(null);
   const profileRef = useRef(null);
-  const themeRef = useRef(null);
   const lastScrollY = useRef(0);
 
-  // When details should expand: mouse hovered over header, search focused, query typed, suggestions open, profile open, or theme open
-  const isDetailsVisible = isHeaderHovered || isSearchFocused || searchQuery.trim().length > 0 || showSuggestions || profileOpen || themeOpen;
+  // When details should expand: mouse hovered over header, search focused, query typed, suggestions open, or profile open
+  const isDetailsVisible = isHeaderHovered || isSearchFocused || searchQuery.trim().length > 0 || showSuggestions || profileOpen;
 
-  // Dynamic Island Scroll Physics & Auto-Hide on deep scroll down
+  // Scroll Physics & Auto-Hide: Full-width Box Bar at top -> Auto-hiding Dynamic Island Pill on scroll
   useEffect(() => {
-    if (isAdmin) return;
+    let idleTimer = null;
+
+    const scheduleAutoHide = (scrollY) => {
+      if (idleTimer) clearTimeout(idleTimer);
+      if (scrollY > 100 && !isDetailsVisible) {
+        idleTimer = setTimeout(() => {
+          setIsHeaderVisible(false);
+        }, 2200);
+      }
+    };
 
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
+      setIsScrolled(currentScrollY > 40);
 
-      // Track scroll state for island compaction
-      if (currentScrollY > 40) {
-        setIsScrolled(true);
-      } else {
-        setIsScrolled(false);
-      }
-
-      // Always show when near the very top of the page
       if (currentScrollY <= 60) {
+        if (idleTimer) clearTimeout(idleTimer);
         setIsHeaderVisible(true);
         lastScrollY.current = currentScrollY;
         return;
       }
 
-      // Keep island visible when actively searching, profile open, or hovering
-      if (showSuggestions || profileOpen || themeOpen || isHeaderHovered || isSearchFocused || searchQuery.trim()) {
+      if (isDetailsVisible) {
+        if (idleTimer) clearTimeout(idleTimer);
         setIsHeaderVisible(true);
         lastScrollY.current = currentScrollY;
         return;
       }
 
       const diff = currentScrollY - lastScrollY.current;
-
-      // Smooth auto-hide on deep, fast scroll down
-      if (diff > 20 && currentScrollY > 240) {
+      if (diff > 15 && currentScrollY > 160) {
         setIsHeaderVisible(false);
-      }
-      // Fluidly reveal on scroll up
-      else if (diff < -12) {
+      } else if (diff < -10) {
         setIsHeaderVisible(true);
+        scheduleAutoHide(currentScrollY);
       }
 
       lastScrollY.current = currentScrollY;
     };
 
     const handleMouseMove = (e) => {
-      // Auto-reveal when cursor approaches top 50px
-      if (e.clientY < 50) {
+      if (e.clientY < 56) {
         setIsHeaderVisible(true);
+        scheduleAutoHide(window.scrollY);
       }
     };
 
+    handleScroll();
+    scheduleAutoHide(window.scrollY);
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('mousemove', handleMouseMove);
 
     return () => {
+      if (idleTimer) clearTimeout(idleTimer);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('mousemove', handleMouseMove);
     };
-  }, [showSuggestions, profileOpen, isHeaderHovered, isSearchFocused, searchQuery, isAdmin]);
+  }, [isDetailsVisible]);
 
   // Close dropdowns when clicking outside
   useEffect(() => {
@@ -103,9 +103,6 @@ const Header = () => {
       }
       if (profileRef.current && !profileRef.current.contains(e.target)) {
         setProfileOpen(false);
-      }
-      if (themeRef.current && !themeRef.current.contains(e.target)) {
-        setThemeOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
@@ -146,7 +143,11 @@ const Header = () => {
     setShowSuggestions(false);
     setIsSearchFocused(false);
     setSearchQuery('');
-    navigate(`/${item.type}/${item.id}`);
+    if (item.type === 'music') {
+      navigate(`/music?search=${encodeURIComponent(item.title)}`);
+    } else {
+      navigate(`/${item.type}/${item.id}`);
+    }
   };
 
   // Open & focus search immediately
@@ -229,8 +230,12 @@ const Header = () => {
         onMouseEnter={() => setIsHeaderVisible(true)}
       />
 
-      {/* TOP DYNAMIC ISLAND CAPSULE HEADER */}
-      <div className="fixed top-2.5 sm:top-3.5 inset-x-0 flex justify-center z-50 pointer-events-none px-3">
+      {/* TOP NAVIGATION BAR (Box at top -> Morphs into Dynamic Island on scroll) */}
+      <div
+        className={`fixed inset-x-0 flex justify-center z-50 pointer-events-none transition-all duration-300 ease-out ${
+          isScrolled ? 'top-2.5 sm:top-3.5 px-3 sm:px-5' : 'top-0 px-0'
+        }`}
+      >
         <motion.header
           layout
           onMouseEnter={() => setIsHeaderHovered(true)}
@@ -240,55 +245,69 @@ const Header = () => {
             opacity: isHeaderVisible ? 1 : 0
           }}
           transition={{
-            layout: { type: 'spring', stiffness: 360, damping: 28, mass: 0.8 },
+            layout: { type: 'spring', stiffness: 320, damping: 28, mass: 0.85 },
             y: { type: 'spring', stiffness: 400, damping: 30 }
           }}
           className={`
             pointer-events-auto relative select-none
             transition-[max-width,width] duration-300 ease-out
             ${
-              isDetailsVisible
-                ? 'w-full max-w-2xl sm:max-w-3xl md:max-w-4xl'
-                : 'w-auto'
+              !isScrolled
+                ? 'w-full max-w-none'
+                : isDetailsVisible
+                  ? 'w-full max-w-2xl sm:max-w-3xl md:max-w-4xl'
+                  : 'w-auto'
             }
             ${!isHeaderVisible ? 'pointer-events-none' : ''}
           `}
         >
-          {/* Dynamic Island Ambient Halo Glow */}
+          {/* Ambient Halo Glow */}
           <motion.div
             layout
-            className="absolute -inset-1 rounded-full blur-xl pointer-events-none transition-colors duration-500"
+            className={`absolute -inset-1 blur-xl pointer-events-none transition-all duration-500 ${
+              isScrolled ? 'rounded-full' : 'rounded-none'
+            }`}
             style={{
               backgroundColor: `${accentColor}35`
             }}
             animate={{
-              opacity: isDetailsVisible ? 0.6 : 0.28,
-              scale: isDetailsVisible ? 1.03 : 0.98
+              opacity: isDetailsVisible || !isScrolled ? 0.45 : 0.28,
+              scale: isDetailsVisible ? 1.02 : 0.99
             }}
             transition={{ duration: 0.35 }}
           />
 
-          {/* Dynamic Island Capsule Shell (OLED Jet Black with specular highlight & spring layout) */}
+          {/* Morphing Shell: Full-Width Box Bar -> Dynamic Island Capsule */}
           <motion.div
             layout
             transition={{
               type: 'spring',
-              stiffness: 360,
+              stiffness: 320,
               damping: 28,
-              mass: 0.8
+              mass: 0.85
             }}
-            className="
+            className={`
               relative flex items-center justify-between gap-3 sm:gap-6
-              px-3.5 py-1.5 sm:px-5 sm:py-2
-              bg-[#000000]/92 backdrop-blur-3xl rounded-full
-              border border-white/15
-            "
+              bg-[#000000]/92 backdrop-blur-3xl
+              transition-[border-radius,padding] duration-300 ease-out
+              ${
+                isScrolled
+                  ? 'px-3.5 py-1.5 sm:px-5 sm:py-2 rounded-full border border-white/15'
+                  : 'px-4 py-2.5 sm:px-8 sm:py-3 rounded-none border-b border-white/15 border-x-0 border-t-0'
+              }
+            `}
             style={{
-              boxShadow: `0 20px 50px rgba(0, 0, 0, 0.95), 0 0 25px -4px ${accentColor}35, inset 0 1px 1px rgba(255, 255, 255, 0.2)`
+              boxShadow: isScrolled
+                ? `0 20px 50px rgba(0, 0, 0, 0.95), 0 0 25px -4px ${accentColor}35, inset 0 1px 1px rgba(255, 255, 255, 0.2)`
+                : `0 12px 32px rgba(0, 0, 0, 0.75), inset 0 -1px 0 rgba(255, 255, 255, 0.08)`
             }}
           >
             {/* Specular Liquid Glass Top Highlight Ridge */}
-            <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none rounded-full" />
+            <div
+              className={`absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-white/35 to-transparent pointer-events-none ${
+                isScrolled ? 'rounded-full' : 'rounded-none'
+              }`}
+            />
 
             {/* 1. LEFT TOP SIDE: VIBE Brand Icon */}
             <motion.div layout className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
@@ -312,84 +331,93 @@ const Header = () => {
               </Link>
             </motion.div>
 
-            {/* 2. MIDDLE TOP SIDE: Search Bar (First icon only, expands on mouse move in) */}
-            <motion.div
-              layout
-              ref={searchRef}
-              className="relative flex items-center justify-center flex-1 max-w-md mx-2"
-            >
-              <AnimatePresence initial={false} mode="wait">
-                {isDetailsVisible ? (
-                  /* Expanded Full Search Input Bar on Mouse Move In */
-                  <motion.div
-                    key="search-expanded"
-                    initial={{ opacity: 0, scale: 0.92, width: 36 }}
-                    animate={{ opacity: 1, scale: 1, width: '100%' }}
-                    exit={{ opacity: 0, scale: 0.92, width: 36 }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-                    className="relative w-full"
-                  >
-                    <form onSubmit={handleSearchSubmit} className="relative w-full">
-                      <Search
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors duration-200"
-                        style={{ color: isSearchFocused ? accentColor : 'rgba(255, 255, 255, 0.5)' }}
-                      />
-                      <input
-                        ref={inputRef}
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        onFocus={() => {
-                          setIsSearchFocused(true);
-                          if (suggestions.length > 0) setShowSuggestions(true);
-                        }}
-                        placeholder="Search movies, anime, music, games..."
-                        className="
-                          w-full pl-9 pr-8 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm
-                          bg-white/5 text-white placeholder-white/40 border
-                          focus:bg-white/10 focus:outline-none transition-all duration-200
-                        "
-                        style={{
-                          borderColor: isSearchFocused || showSuggestions ? accentColor : 'rgba(255, 255, 255, 0.1)',
-                          boxShadow: isSearchFocused ? `0 0 14px ${accentColor}25` : undefined
-                        }}
-                      />
-                      {searchQuery && (
-                        <button
-                          type="button"
-                          onClick={() => setSearchQuery('')}
-                          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
-                        >
-                          <X className="w-4 h-4" />
-                        </button>
-                      )}
-                    </form>
+            {/* 2. MIDDLE TOP SIDE: Search Bar (Hidden in Box Bar, revealed in Dynamic Island) */}
+            <AnimatePresence initial={false}>
+              {isScrolled && (
+                <motion.div
+                  key="header-search-container"
+                  layout
+                  initial={{ opacity: 0, scale: 0.85, width: 0 }}
+                  animate={{ opacity: 1, scale: 1, width: 'auto' }}
+                  exit={{ opacity: 0, scale: 0.85, width: 0 }}
+                  transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+                  ref={searchRef}
+                  className="relative flex items-center justify-center flex-1 max-w-2xl mx-2 sm:mx-4"
+                >
+                  <AnimatePresence initial={false} mode="wait">
+                    {isDetailsVisible ? (
+                      /* Expanded Full Search Input Bar on Mouse Move In */
+                      <motion.div
+                        key="search-expanded"
+                        initial={{ opacity: 0, scale: 0.92, width: 36 }}
+                        animate={{ opacity: 1, scale: 1, width: '100%' }}
+                        exit={{ opacity: 0, scale: 0.92, width: 36 }}
+                        transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                        className="relative w-full"
+                      >
+                        <form onSubmit={handleSearchSubmit} className="relative w-full">
+                          <Search
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors duration-200"
+                            style={{ color: isSearchFocused ? accentColor : 'rgba(255, 255, 255, 0.5)' }}
+                          />
+                          <input
+                            ref={inputRef}
+                            type="text"
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            onFocus={() => {
+                              setIsSearchFocused(true);
+                              if (suggestions.length > 0) setShowSuggestions(true);
+                            }}
+                            placeholder="Search movies, anime, music, games..."
+                            className="
+                              w-full pl-9 pr-8 py-1.5 sm:py-2 rounded-full text-xs sm:text-sm
+                              bg-white/5 text-white placeholder-white/40 border
+                              focus:bg-white/10 focus:outline-none transition-all duration-200
+                            "
+                            style={{
+                              borderColor: isSearchFocused || showSuggestions ? accentColor : 'rgba(255, 255, 255, 0.1)',
+                              boxShadow: isSearchFocused ? `0 0 14px ${accentColor}25` : undefined
+                            }}
+                          />
+                          {searchQuery && (
+                            <button
+                              type="button"
+                              onClick={() => setSearchQuery('')}
+                              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white"
+                            >
+                              <X className="w-4 h-4" />
+                            </button>
+                          )}
+                        </form>
 
-                    {renderSuggestionsDropdown('center')}
-                  </motion.div>
-                ) : (
-                  /* First: Search Icon Only */
-                  <motion.button
-                    key="search-icon-only"
-                    initial={{ opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.8 }}
-                    transition={{ type: 'spring', stiffness: 400, damping: 26 }}
-                    type="button"
-                    onClick={handleOpenSearch}
-                    className="
-                      flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full
-                      bg-white/5 hover:bg-white/15 border border-white/10 hover:border-white/25
-                      text-white/70 hover:text-white transition-all shadow-sm
-                    "
-                    title="Search movies, anime, music, games..."
-                    aria-label="Search"
-                  >
-                    <Search className="w-4 h-4" />
-                  </motion.button>
-                )}
-              </AnimatePresence>
-            </motion.div>
+                        {renderSuggestionsDropdown('center')}
+                      </motion.div>
+                    ) : (
+                      /* First: Search Icon Only */
+                      <motion.button
+                        key="search-icon-only"
+                        initial={{ opacity: 0, scale: 0.8 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.8 }}
+                        transition={{ type: 'spring', stiffness: 400, damping: 26 }}
+                        type="button"
+                        onClick={handleOpenSearch}
+                        className="
+                          flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full
+                          bg-white/5 hover:bg-white/15 border border-white/10 hover:border-white/25
+                          text-white/70 hover:text-white transition-all shadow-sm
+                        "
+                        title="Search movies, anime, music, games..."
+                        aria-label="Search"
+                      >
+                        <Search className="w-4 h-4" />
+                      </motion.button>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             {/* 3. RIGHT TOP SIDE: User Icon & Live Music (First icon only, expands on mouse move in) */}
             <motion.div layout className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
@@ -422,39 +450,6 @@ const Header = () => {
                 )}
               </AnimatePresence>
 
-              {/* Website Theme Quick Switcher Button & Dropdown */}
-              <div ref={themeRef} className="relative">
-                <motion.button
-                  layout
-                  whileTap={{ scale: 0.92 }}
-                  onClick={() => {
-                    setThemeOpen(!themeOpen);
-                    setProfileOpen(false);
-                  }}
-                  className={`
-                    flex items-center justify-center rounded-full bg-white/5 border border-white/15 hover:border-white/30 hover:bg-white/10 transition-all text-white/80 hover:text-white
-                    ${isDetailsVisible ? 'px-2.5 py-1.5 gap-1.5 text-xs font-semibold' : 'p-1.5'}
-                  `}
-                  title="Change Website Theme"
-                >
-                  <Palette
-                    className="w-4 h-4 transition-transform hover:rotate-12"
-                    style={{ color: accentColor }}
-                  />
-                  {isDetailsVisible && (
-                    <span className="hidden sm:inline text-[11px] font-bold tracking-wider uppercase text-white/70">
-                      Theme
-                    </span>
-                  )}
-                </motion.button>
-
-                <ThemeQuickDropdown
-                  isOpen={themeOpen}
-                  onClose={() => setThemeOpen(false)}
-                  align="right"
-                />
-              </div>
-
               {/* User Icon & Profile Menu */}
               {user ? (
                 <div ref={profileRef} className="relative">
@@ -483,7 +478,7 @@ const Header = () => {
                           className="flex items-center gap-1 overflow-hidden"
                         >
                           <span className="text-xs font-semibold text-white max-w-[90px] truncate whitespace-nowrap">
-                            {user.name.split(' ')[0]}
+                            {(user.name || 'User').split(' ')[0]}
                           </span>
                           <ChevronDown className="w-3.5 h-3.5 text-white/60 flex-shrink-0" />
                         </motion.div>

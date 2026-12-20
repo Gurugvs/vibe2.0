@@ -4,25 +4,25 @@ import { Film, Sparkles, Music2, Gamepad2, Tv, Image as ImageIcon } from 'lucide
 const PALETTES = {
   movie: {
     bg: 'from-[#0d102b] via-[#1B1E4A] to-[#2b0f16]',
-    accent: '#D21319',
+    accent: '#6366F1',
     icon: Film,
     label: 'CINEMA'
   },
   anime: {
     bg: 'from-[#080808] via-[#1c0808] to-[#2d0505]',
-    accent: '#D41514',
+    accent: '#F43F5E',
     icon: Sparkles,
     label: 'ANIME'
   },
   music: {
     bg: 'from-[#1a1a1a] via-[#2A2A2A] to-[#3a0d0d]',
-    accent: '#E10600',
+    accent: '#A855F7',
     icon: Music2,
     label: 'AUDIO'
   },
   game: {
     bg: 'from-[#06110C] via-[#171717] to-[#2a0e0e]',
-    accent: '#A31C1B',
+    accent: '#22D3EE',
     icon: Gamepad2,
     label: 'GAME'
   },
@@ -55,6 +55,8 @@ const SafeImage = ({
   const imgRef = useRef(null);
 
   useEffect(() => {
+    setHasError(false);
+    setIsLoaded(false);
     if (imgRef.current && imgRef.current.complete && imgRef.current.naturalWidth > 0) {
       setIsLoaded(true);
     }

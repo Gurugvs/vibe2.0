@@ -70,5 +70,7 @@ const songSchema = new mongoose.Schema({
 });
 
 songSchema.index({ title: 'text', artist: 'text', album: 'text' });
+songSchema.index({ isPublished: 1, trending: -1, plays: -1 });
+songSchema.index({ isPublished: 1, createdAt: -1 });
 
 export default mongoose.model('Song', songSchema);

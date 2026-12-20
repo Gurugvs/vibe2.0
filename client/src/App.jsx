@@ -1,6 +1,5 @@
-import React from 'react';
-import { Routes, Route, useLocation } from 'react-router-dom';
-import { AnimatePresence } from 'framer-motion';
+import React, { Suspense, lazy } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './themes/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { MusicPlayerProvider } from './context/MusicPlayerContext';
@@ -15,40 +14,47 @@ import RouteProgressBar from './components/common/RouteProgressBar';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import { ProtectedRoute, GuestRoute } from './components/common/ProtectedRoute';
 
-// Public Pages
-import HomePage from './pages/home/HomePage';
-import MoviesPage from './pages/movies/MoviesPage';
-import MovieDetailsPage from './pages/movies/MovieDetailsPage';
-import AnimePage from './pages/anime/AnimePage';
-import AnimeDetailsPage from './pages/anime/AnimeDetailsPage';
-import MusicPage from './pages/music/MusicPage';
-import GamesPage from './pages/games/GamesPage';
-import GameDetailsPage from './pages/games/GameDetailsPage';
-import SearchResultsPage from './pages/search/SearchResultsPage';
-import ProfilePage from './pages/profile/ProfilePage';
-import DockPreviewPage from './pages/preview/DockPreviewPage';
+// Public Pages (Route-level code splitting)
+const HomePage = lazy(() => import('./pages/home/HomePage'));
+const MoviesPage = lazy(() => import('./pages/movies/MoviesPage'));
+const MovieDetailsPage = lazy(() => import('./pages/movies/MovieDetailsPage'));
+const AnimePage = lazy(() => import('./pages/anime/AnimePage'));
+const AnimeDetailsPage = lazy(() => import('./pages/anime/AnimeDetailsPage'));
+const MusicPage = lazy(() => import('./pages/music/MusicPage'));
+const SongDetailsPage = lazy(() => import('./pages/music/SongDetailsPage'));
+const GamesPage = lazy(() => import('./pages/games/GamesPage'));
+const GameDetailsPage = lazy(() => import('./pages/games/GameDetailsPage'));
+const SearchResultsPage = lazy(() => import('./pages/search/SearchResultsPage'));
+const ProfilePage = lazy(() => import('./pages/profile/ProfilePage'));
+const DockPreviewPage = lazy(() => import('./pages/preview/DockPreviewPage'));
 
 // Auth Pages
-import LoginPage from './pages/auth/LoginPage';
-import RegisterPage from './pages/auth/RegisterPage';
-import ForgotPasswordPage from './pages/auth/ForgotPasswordPage';
-import ResetPasswordPage from './pages/auth/ResetPasswordPage';
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/auth/RegisterPage'));
+const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 
 // Admin Control Pages (All 12 Platform Sections)
-import AdminLayout from './pages/admin/AdminLayout';
-import AdminOverview from './pages/admin/AdminOverview';
-import AdminUsers from './pages/admin/AdminUsers';
-import AdminMovies from './pages/admin/AdminMovies';
-import AdminAnime from './pages/admin/AdminAnime';
-import AdminMusic from './pages/admin/AdminMusic';
-import AdminGames from './pages/admin/AdminGames';
-import AdminHomepage from './pages/admin/AdminHomepage';
-import AdminCategories from './pages/admin/AdminCategories';
-import AdminSources from './pages/admin/AdminSources';
-import AdminAnalytics from './pages/admin/AdminAnalytics';
-import AdminRoles from './pages/admin/AdminRoles';
-import AdminActivity from './pages/admin/AdminActivity';
-import AdminSettings from './pages/admin/AdminSettings';
+const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'));
+const AdminOverview = lazy(() => import('./pages/admin/AdminOverview'));
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'));
+const AdminMovies = lazy(() => import('./pages/admin/AdminMovies'));
+const AdminAnime = lazy(() => import('./pages/admin/AdminAnime'));
+const AdminMusic = lazy(() => import('./pages/admin/AdminMusic'));
+const AdminGames = lazy(() => import('./pages/admin/AdminGames'));
+const AdminHomepage = lazy(() => import('./pages/admin/AdminHomepage'));
+const AdminCategories = lazy(() => import('./pages/admin/AdminCategories'));
+const AdminSources = lazy(() => import('./pages/admin/AdminSources'));
+const AdminAnalytics = lazy(() => import('./pages/admin/AdminAnalytics'));
+const AdminRoles = lazy(() => import('./pages/admin/AdminRoles'));
+const AdminActivity = lazy(() => import('./pages/admin/AdminActivity'));
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'));
+
+const RouteLoadingFallback = () => (
+  <div className="min-h-[60vh] flex items-center justify-center">
+    <div className="w-8 h-8 rounded-full border-2 border-white/20 border-t-amber-400 animate-spin" />
+  </div>
+);
 
 function App() {
   const location = useLocation();
@@ -68,7 +74,8 @@ function App() {
               {/* Main Routing Views with Animated Transitions */}
               <main className="flex-1 flex flex-col">
                 <ErrorBoundary>
-                  <Routes location={location}>
+                  <Suspense fallback={<RouteLoadingFallback />}>
+                    <Routes location={location}>
                     {/* Protected Entertainment Sections (Sign In / Login Required) */}
                     <Route path="/" element={<ProtectedRoute><PageTransition><HomePage /></PageTransition></ProtectedRoute>} />
                     <Route path="/movies" element={<ProtectedRoute><PageTransition><MoviesPage /></PageTransition></ProtectedRoute>} />
@@ -76,6 +83,7 @@ function App() {
                     <Route path="/anime" element={<ProtectedRoute><PageTransition><AnimePage /></PageTransition></ProtectedRoute>} />
                     <Route path="/anime/:id" element={<ProtectedRoute><PageTransition><AnimeDetailsPage /></PageTransition></ProtectedRoute>} />
                     <Route path="/music" element={<ProtectedRoute><PageTransition><MusicPage /></PageTransition></ProtectedRoute>} />
+                    <Route path="/music/:id" element={<ProtectedRoute><PageTransition><SongDetailsPage /></PageTransition></ProtectedRoute>} />
                     <Route path="/games" element={<ProtectedRoute><PageTransition><GamesPage /></PageTransition></ProtectedRoute>} />
                     <Route path="/games/:id" element={<ProtectedRoute><PageTransition><GameDetailsPage /></PageTransition></ProtectedRoute>} />
                     <Route path="/search" element={<ProtectedRoute><PageTransition><SearchResultsPage /></PageTransition></ProtectedRoute>} />
@@ -96,6 +104,10 @@ function App() {
                       <Route path="anime" element={<AdminAnime />} />
                       <Route path="music" element={<AdminMusic />} />
                       <Route path="games" element={<AdminGames />} />
+                      <Route path="movie-page" element={<Navigate to="/admin/movies?tab=page-control" replace />} />
+                      <Route path="anime-page" element={<Navigate to="/admin/anime?tab=page-control" replace />} />
+                      <Route path="game-page" element={<Navigate to="/admin/games?tab=page-control" replace />} />
+                      <Route path="music-page" element={<Navigate to="/admin/music?tab=page-control" replace />} />
                       <Route path="homepage" element={<AdminHomepage />} />
                       <Route path="categories" element={<AdminCategories />} />
                       <Route path="sources" element={<AdminSources />} />
@@ -118,6 +130,7 @@ function App() {
                       </PageTransition>
                     } />
                   </Routes>
+                  </Suspense>
                 </ErrorBoundary>
               </main>
 

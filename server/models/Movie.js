@@ -48,8 +48,8 @@ const movieSchema = new mongoose.Schema({
   },
   contentType: {
     type: String,
-    enum: ['movie', 'series'],
     default: 'movie',
+    trim: true,
     index: true
   },
   seasons: [{
@@ -79,6 +79,10 @@ const movieSchema = new mongoose.Schema({
     type: String,
     default: 'Screenplay & Direction'
   },
+  directorBio: {
+    type: String,
+    default: ''
+  },
   cast: [{
     type: String
   }],
@@ -87,7 +91,16 @@ const movieSchema = new mongoose.Schema({
     role: { type: String, default: 'Starring Artist' },
     character: { type: String, default: '' },
     image: { type: String, default: '' },
-    department: { type: String, default: 'Acting' }
+    department: { type: String, default: 'Acting' },
+    bio: { type: String, default: '' }
+  }],
+  crewMembers: [{
+    name: { type: String, required: true },
+    role: { type: String, default: 'Crew' },
+    department: { type: String, default: 'Production' },
+    image: { type: String, default: '' },
+    details: { type: String, default: '' },
+    bio: { type: String, default: '' }
   }],
   posterUrl: {
     type: String,
@@ -120,6 +133,15 @@ const movieSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  technicalSpecs: {
+    videoResolution: { type: String, default: '1080p Full HD / 4K UHD' },
+    videoDetails: { type: String, default: 'HEVC 10-bit color, 2.39:1 Anamorphic Cinema Scope' },
+    audioFormat: { type: String, default: 'Dolby Digital 5.1' },
+    audioDetails: { type: String, default: '192 Kbps Multi-channel Surround Sound' },
+    spokenLanguages: { type: String, default: 'Tamil (Original)' },
+    subtitleDetails: { type: String, default: 'English Subtitles [CC] • Telugu Dubbed' },
+    productionBannerNote: { type: String, default: 'Official Studio Theatrical Release' }
+  },
   isPublished: {
     type: Boolean,
     default: true
@@ -141,5 +163,7 @@ const movieSchema = new mongoose.Schema({
 });
 
 movieSchema.index({ title: 'text', description: 'text', director: 'text' });
+movieSchema.index({ isPublished: 1, trending: -1, views: -1 });
+movieSchema.index({ isPublished: 1, createdAt: -1 });
 
 export default mongoose.model('Movie', movieSchema);

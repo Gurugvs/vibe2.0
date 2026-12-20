@@ -147,7 +147,7 @@ const AnimePage = () => {
                 placeholder="Search anime..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 rounded-xl liquid-glass text-xs text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-[#D41514]"
+                className="w-full pl-9 pr-3 py-1.5 rounded-xl liquid-glass text-xs text-white placeholder-white/40 focus:outline-none focus:ring-1 focus:ring-[#F43F5E]"
               />
             </form>
 
@@ -187,13 +187,17 @@ const AnimePage = () => {
           </div>
 
           {loading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {Array(6).fill(0).map((_, i) => <CardSkeleton key={i} />)}
+            <div className="flex flex-wrap gap-4">
+              {Array(8).fill(0).map((_, i) => (
+                <div key={i} className="w-44 sm:w-52 flex-shrink-0">
+                  <CardSkeleton />
+                </div>
+              ))}
             </div>
           ) : animes.length > 0 ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <div className="flex flex-wrap gap-4">
               {animes.map((anime) => (
-                <AnimeCard key={anime._id} anime={anime} className="w-full" />
+                <AnimeCard key={anime._id} anime={anime} />
               ))}
             </div>
           ) : (
